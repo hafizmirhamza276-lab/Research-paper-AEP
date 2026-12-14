@@ -616,3 +616,54 @@ a first-class factor of the experiment and of the claim, because on a busy
 endpoint-wide aggregate the benefit goes to zero; (4) do not present it as
 replacing the third barrier: they compose, and the barrier needs no endpoint
 assumptions.
+
+---
+
+## 12. Deviations recorded by the implementation (phase 56, 2026-12-14)
+
+Phase 56 (N1.2) built §5 and the required rows of §6. Where the code differs
+from this document, the difference is recorded here; the rest of the document
+stands as the design of record. Full account:
+`reports/phase-report-56-n1-impl-2026-12-14.md`, section "Deviations from
+docs/38".
+
+1. **The schema version lives on the baseline, not on the envelope.** §6
+   bumps `CURRENT_SCHEMA_VERSION` 1.0.0 → 1.1.0 in `storage.py`. That file
+   was outside phase 56's bounds, and the author chose an intent-level
+   version: the baseline is a sub-document carrying its own
+   `baseline_schema_version = "aep.aggregate-baseline/1"`, written only for a
+   negative-only intent and omitted from the serialization when absent. A
+   record of any other class is byte-identical to one written before the
+   field existed. The cost: a reader older than phase 56 still rejects a
+   record that carries a baseline (`extra="forbid"`), so a negative-only
+   connector must not be enabled while an older reader can see its records.
+2. **A failed `a0` read refuses dispatch.** §5.1 recommended "record
+   UNAVAILABLE and dispatch anyway". The phase-56 prompt requires "if the read
+   fails or the key is missing, do not dispatch", so the runner raises before
+   any intent exists. Both rules are sound (§5.1 says so); this one gives up
+   availability for a recovery that always has a baseline.
+3. **The baseline's shape.** §6 lists `aggregate_id`, `value`, `read_at`,
+   `status`. As built it is `{baseline_schema_version, aggregate_key, a0, d}`.
+   `d` is recorded, so a later change to the connector's declared increment
+   cannot change how an existing intent is decided. There is no `status`,
+   because with deviation 2 an unavailable baseline is never written. There is
+   no `read_at`, because no decision uses it.
+4. **The recovery diagram in §5.1 conflicts with its own text and with §6 on a
+   null baseline.** The diagram says "baseline null → UNKNOWN → RETRY", but the
+   text and §6 say "treated exactly as NO_READBACK". The implementation follows
+   the text: a negative-only intent with no baseline goes to
+   `PERMANENTLY_AMBIGUOUS` with no query (`negative-only-baseline-missing`). A
+   failed `a1` read is `UNKNOWN` → retry within the budget, as the diagram
+   says.
+5. **Mock endpoint.** §6 describes stale reads as "a value from before the
+   last `k` writes" and foreign writes as ledger rows marked `foreign=1`. As
+   built, a stale read returns the value from before the most recent increment
+   (`k = 1`). Foreign writes are a seeded Poisson process that the harness
+   advances explicitly (`POST /v1/endpoints/{e}/aggregate/foreign-writes`).
+   They are kept out of the oracle ledger entirely and are logged as
+   `foreign_write` events. A non-monotone fault knob was added as a negative
+   control for S1.
+6. **Not built in phase 56:** the harness adapter, the
+   `REFUTED_BY_AGGREGATE` outcome class and its oracle check in
+   `experiments/harness/` (out of bounds), and the TLA+ model (`formal/`, the
+   next phase).

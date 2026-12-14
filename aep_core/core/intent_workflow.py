@@ -10,6 +10,12 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
 
+from aep_core.core.connector_contract import (
+    ConnectorContractError,
+    ReconciliationCapability,
+    declared_capability,
+    exact_decimal,
+)
 from aep_core.core.durability import (
     DurabilityAck,
     DurabilityBarrier,
@@ -18,6 +24,8 @@ from aep_core.core.durability import (
 )
 from aep_core.core.exceptions import LockAcquisitionError
 from aep_core.core.intents import (
+    AGGREGATE_BASELINE_SCHEMA_VERSION,
+    AggregateBaseline,
     IntentBindingError,
     IntentLedgerStore,
     IntentPreflightError,
@@ -325,6 +333,70 @@ class WriteAheadRunner:
             f"execution lease remained unavailable for {execution_id}"
         )
 
+    def _declares_negative_only(self) -> bool:
+        """True iff the connector declares NEGATIVE_ONLY_READBACK.
+
+        An undeclared or unrecognised capability is not this runner's to
+        reject -- recovery fails closed on it -- so it reads as "not
+        NEGATIVE_ONLY" and the dispatch path is exactly as before.
+        """
+
+        try:
+            return (
+                declared_capability(self.connector)
+                is ReconciliationCapability.NEGATIVE_ONLY_READBACK
+            )
+        except ConnectorContractError:
+            return False
+
+    async def _read_aggregate_baseline(self, target: str) -> AggregateBaseline:
+        """Read ``a0`` for a NEGATIVE_ONLY connector, or refuse to dispatch.
+
+        docs/38 S3: the baseline is read strictly before dispatch and written
+        in the intent CAS the barrier acknowledges. A failed read, a missing
+        key, an inexact value or an undeclared step stops the attempt here,
+        before any intent exists, so nothing is dispatched.
+        """
+
+        increment = getattr(self.connector, "aggregate_increment", None)
+        if type(increment) is not int or increment < 1:
+            raise WriteAheadWorkflowError(
+                "aggregate-baseline-rejected:increment-undeclared"
+            )
+        read_aggregate = getattr(self.connector, "read_aggregate", None)
+        if not callable(read_aggregate):
+            raise WriteAheadWorkflowError(
+                "aggregate-baseline-rejected:no-aggregate-read"
+            )
+        try:
+            observation = await read_aggregate(
+                target=target,
+                readback_timeout=self.policy.client_timeout_seconds,
+            )
+        except Exception as exc:
+            raise WriteAheadWorkflowError(
+                f"aggregate-baseline-unavailable:{type(exc).__name__}"
+            ) from None
+        key = getattr(observation, "aggregate_key", None)
+        value = getattr(observation, "value", None)
+        if type(key) is not str or not key:
+            raise WriteAheadWorkflowError("aggregate-baseline-rejected:key-missing")
+        if exact_decimal(value) is None:
+            raise WriteAheadWorkflowError(
+                "aggregate-baseline-rejected:value-not-exact-decimal"
+            )
+        try:
+            return AggregateBaseline(
+                baseline_schema_version=AGGREGATE_BASELINE_SCHEMA_VERSION,
+                aggregate_key=key,
+                a0=value,
+                d=str(increment),
+            )
+        except ValueError:
+            raise WriteAheadWorkflowError(
+                "aggregate-baseline-rejected:invalid"
+            ) from None
+
     async def _confirm_barrier(self, connection: Any) -> None:
         try:
             durable = await self.barrier.confirm_durable(
@@ -420,6 +492,18 @@ class WriteAheadRunner:
                     f"request-preparation-rejected:{exc}"
                 ) from None
 
+            # docs/38: NEGATIVE_ONLY reads a0 here -- under the lease, after
+            # the request is prepared, before the intent CAS and therefore
+            # before the barrier acknowledgement that authorises dispatch.
+            # Every other class skips this block and is unchanged.
+            negative_only = self._declares_negative_only()
+            aggregate_baseline = None
+            if negative_only:
+                aggregate_baseline = await self._read_aggregate_baseline(
+                    prepared.binding.safe_descriptor.redacted_target
+                )
+                await self._checkpoint("AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS")
+
             await self._checkpoint("DURING_INTENT_CAS")
             async with self.store.pinned_connection() as connection:
                 intent = await self.store.create_intent(
@@ -438,6 +522,8 @@ class WriteAheadRunner:
                     intent_id=intent_id,
                     correlation_id=correlation_id,
                     connection=connection,
+                    aggregate_baseline=aggregate_baseline,
+                    require_aggregate_baseline=negative_only,
                 )
                 await self._checkpoint(
                     "AFTER_INTENT_CAS_BEFORE_DURABILITY_BARRIER"

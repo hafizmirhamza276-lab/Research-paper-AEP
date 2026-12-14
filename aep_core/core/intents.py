@@ -15,11 +15,12 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from enum import Enum
-from typing import Any, AsyncIterator, Mapping
+from typing import Any, AsyncIterator, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from redis.asyncio import Redis
 
+from aep_core.core.connector_contract import exact_decimal
 from aep_core.core.durability import (
     DurabilityAck,
     consume_durability_ack,
@@ -137,6 +138,10 @@ class DispatchAuthorizationError(IntentStateError):
     """No durable-write acknowledgement authorises this dispatch attempt."""
 
 
+class AggregateBaselineError(IntentInvariantError):
+    """A NEGATIVE_ONLY intent lacks, or carries a malformed, aggregate baseline."""
+
+
 _SAFE_PERSISTED_VALUE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 
 
@@ -210,6 +215,51 @@ class ReconciliationProgress(BaseModel):
         return _safe_persisted_value(value, field="last_evidence_class")
 
 
+#: The versioned shape of the NEGATIVE_ONLY baseline (docs/38 section 6).
+#: Versioned on the record rather than on the execution envelope: the
+#: envelope's ``schema_version`` is not bumped (phase-56 report, deviation 1).
+AGGREGATE_BASELINE_SCHEMA_VERSION = "aep.aggregate-baseline/1"
+
+
+class AggregateBaseline(BaseModel):
+    """The aggregate read before dispatch, written in the intent CAS.
+
+    ``aggregate_key`` is the identity of the aggregate read (assumption S0);
+    ``a0`` is its value and ``d`` the declared minimum step of one successful
+    application, both exact decimal strings because aggregates may exceed
+    2**53 and Lua decodes JSON numbers as doubles. Immutable once written:
+    the intent CAS lists it with the other immutable fields.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, strict=True, hide_input_in_errors=True
+    )
+
+    baseline_schema_version: Literal["aep.aggregate-baseline/1"]
+    aggregate_key: str
+    a0: str
+    d: str
+
+    @field_validator("aggregate_key")
+    @classmethod
+    def _safe_key(cls, value: str) -> str:
+        return _safe_persisted_value(value, field="aggregate_key")
+
+    @field_validator("a0")
+    @classmethod
+    def _exact_a0(cls, value: str) -> str:
+        if exact_decimal(value) is None:
+            raise ValueError("a0 must be an exact non-negative decimal string")
+        return value
+
+    @field_validator("d")
+    @classmethod
+    def _exact_d(cls, value: str) -> str:
+        if exact_decimal(value, positive=True) is None:
+            raise ValueError("d must be an exact positive decimal string")
+        return value
+
+
 class IntentRecord(BaseModel):
     """The exact persisted record contract from design section 3."""
 
@@ -241,6 +291,12 @@ class IntentRecord(BaseModel):
     reconciliation: ReconciliationProgress | None = None
     transitions: tuple[IntentAuditEntry, ...] = Field(min_length=1)
     risk_acceptance_id: str | None = None
+    #: NEGATIVE_ONLY_READBACK only. Omitted from the serialization when
+    #: absent, so a record of any other class is byte-identical to one
+    #: written before this field existed.
+    aggregate_baseline: AggregateBaseline | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -466,8 +522,41 @@ local function count_entries(t)
     return n
 end
 
+-- docs/38: the NEGATIVE_ONLY aggregate baseline. Exact decimal strings only;
+-- nothing here converts them to numbers, because cjson numbers are doubles
+-- and 2^53 equals 2^53 + 1 as a double.
+local function valid_aggregate_baseline(b)
+    if type(b) ~= 'table' then return false end
+    for k, _ in pairs(b) do
+        if k ~= 'baseline_schema_version' and k ~= 'aggregate_key' and
+           k ~= 'a0' and k ~= 'd' then return false end
+    end
+    if b.baseline_schema_version ~= 'aep.aggregate-baseline/1' then
+        return false
+    end
+    if type(b.aggregate_key) ~= 'string' or #b.aggregate_key < 1 or
+       #b.aggregate_key > 128 then return false end
+    if type(b.a0) ~= 'string' or #b.a0 < 1 or #b.a0 > 64 or
+       not (b.a0 == '0' or string.match(b.a0, '^[1-9][0-9]*$')) then
+        return false
+    end
+    if type(b.d) ~= 'string' or #b.d < 1 or #b.d > 64 or
+       not string.match(b.d, '^[1-9][0-9]*$') then return false end
+    return true
+end
+
 if old_status == 'NONE' then
     if old_record ~= nil then return -5 end
+    -- ARGV[13] == '1': the runner's connector declares NEGATIVE_ONLY, so an
+    -- intent without a baseline is refused here, in the same atomic step
+    -- that would otherwise record it.
+    if has_value(new_record.aggregate_baseline) then
+        if not valid_aggregate_baseline(new_record.aggregate_baseline) then
+            return -14
+        end
+    elseif ARGV[13] == '1' then
+        return -14
+    end
     if type(new_record.canonical_request_binding) ~= 'string' or
        new_record.canonical_request_binding ~= ARGV[12] then return -9 end
     local ok_binding, binding = pcall(
@@ -533,7 +622,7 @@ else
     local immutable = {'intent_id','step_id','attempt','connector','target',
       'request_fingerprint','correlation_id','prepared_at',
       'client_timeout_seconds','settlement_lag_seconds','reconcile_after',
-      'prepared_state_version','risk_acceptance_id'}
+      'prepared_state_version','risk_acceptance_id','aggregate_baseline'}
     for _, field in ipairs(immutable) do
         if not deep_equal(old_record[field], new_record[field]) then
             return -5
@@ -777,6 +866,8 @@ class IntentLedgerStore:
         correlation_id: str | None = None,
         risk_acceptance_id: str | None = None,
         connection: Redis | None = None,
+        aggregate_baseline: AggregateBaseline | None = None,
+        require_aggregate_baseline: bool = False,
     ) -> IntentRecord:
         client = connection or self.redis
         if request_binding is None:
@@ -842,6 +933,7 @@ class IntentLedgerStore:
             prepared_state_version=expected_version + 1,
             transitions=(audit,),
             risk_acceptance_id=risk_acceptance_id,
+            aggregate_baseline=aggregate_baseline,
         )
         ledger = dict(current.intent_ledger)
         ledger[new_intent_id] = record
@@ -868,6 +960,7 @@ class IntentLedgerStore:
             expected_version=expected_version,
             lock_token=lock_token,
             connection=client,
+            require_aggregate_baseline=require_aggregate_baseline,
         )
         return record
 
@@ -980,6 +1073,7 @@ class IntentLedgerStore:
         lock_token: str,
         ttl_seconds: int | None = None,
         connection: Redis | None = None,
+        require_aggregate_baseline: bool = False,
     ) -> None:
         """Commit a typed candidate after the Lua script rechecks all rules."""
 
@@ -1016,6 +1110,7 @@ class IntentLedgerStore:
                     PHASE2_MANAGED_MARKER,
                     str(int(candidate.updated_at * 1000) + ttl * 1000),
                     canonical_binding,
+                    "1" if require_aggregate_baseline else "",
                 ],
                 client=client,
             )
@@ -1069,6 +1164,11 @@ class IntentLedgerStore:
         if code == -9:
             raise IntentBindingError(
                 "intent CAS rejected a missing, transplanted, or under-retained binding"
+            )
+        if code == -14:
+            raise AggregateBaselineError(
+                "intent CAS rejected a missing or malformed NEGATIVE_ONLY "
+                "aggregate baseline"
             )
         raise IntentStateError("intent state CAS returned an unrecognized result")
 

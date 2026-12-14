@@ -60,6 +60,7 @@ from fastapi import FastAPI, Header, Request, Response
 from fastapi.responses import JSONResponse
 
 from aep_core.core.connector_contract import (
+    AGGREGATE_READBACK_CAPABILITIES,
     PERMITTED_READBACK_RESULTS,
     ReadbackResult,
     ReconciliationCapability,
@@ -67,6 +68,7 @@ from aep_core.core.connector_contract import (
 )
 
 from experiments.mock_api.config import (
+    AggregateScope,
     DelayDistribution,
     EndpointConfig,
     MockApiConfig,
@@ -138,6 +140,19 @@ class MockLegacyAPI:
         #: The dispatch ordinal of amendment 8 §5, counted per identity rather
         #: than globally so that what another execution did cannot move it.
         self._dispatch_ordinals: dict[str, int] = {}
+        # Phase 56 (docs/38): the aggregate's own streams. Separate from the
+        # fault generator and from ``_auxiliary_random`` for the same reason
+        # amendment 8 separated those two: reading an aggregate, or advancing
+        # a foreign writer, must not move the fault any mutation meets.
+        # Nothing draws from either unless a knob that needs it is non-zero.
+        self._aggregate_random = random.Random(config.seed ^ 0xA6_6E_6A7E)
+        self._foreign_random = random.Random(config.seed ^ 0xF0_4E_1650)
+        #: Foreign increments per aggregate key. In memory: they are not
+        #: oracle mutations and never enter the ground-truth ledger.
+        self._foreign_totals: dict[str, int] = {}
+        #: The size of the most recent increment per aggregate key, which is
+        #: what a stale read subtracts.
+        self._last_step: dict[str, int] = {}
         self.run_log_path = Path(config.ledger_path).with_suffix(".run.jsonl")
 
     @classmethod
@@ -311,6 +326,10 @@ class MockLegacyAPI:
             before_commit=before_commit,
             after_commit=after_commit,
         )
+        if endpoint.aggregate is not None:
+            self._note_increment(
+                endpoint, str(envelope["target"]), endpoint.aggregate.increment
+            )
         self._append_event(
             {
                 "event": "mutation_applied",
@@ -323,6 +342,99 @@ class MockLegacyAPI:
             }
         )
         return applied
+
+    # -- the monotone aggregate (docs/38) ----------------------------------
+
+    @staticmethod
+    def aggregate_key(endpoint: EndpointConfig, target: str) -> str:
+        """The identity of the aggregate a read of ``target`` reaches (S0)."""
+        if endpoint.aggregate is None:
+            raise ValueError(f"endpoint {endpoint.name!r} has no aggregate")
+        if endpoint.aggregate.scope is AggregateScope.GLOBAL:
+            return f"{endpoint.name}:*"
+        return f"{endpoint.name}:{target}"
+
+    def _note_increment(self, endpoint: EndpointConfig, target: str, step: int) -> None:
+        if endpoint.aggregate is not None and step > 0:
+            self._last_step[self.aggregate_key(endpoint, target)] = step
+
+    def true_aggregate(self, endpoint: EndpointConfig, target: str) -> int:
+        """The exact aggregate. Blocking: run it off the event loop."""
+        profile = endpoint.aggregate
+        if profile is None:
+            raise ValueError(f"endpoint {endpoint.name!r} has no aggregate")
+        if profile.scope is AggregateScope.GLOBAL:
+            applications = sum(
+                1
+                for row in self.ledger.applied_mutations()
+                if row.endpoint == endpoint.name
+            )
+        else:
+            applications = len(
+                self.ledger.applications_for_resource(
+                    endpoint=endpoint.name, target=target
+                )
+            )
+        key = self.aggregate_key(endpoint, target)
+        return applications * profile.increment + self._foreign_totals.get(key, 0)
+
+    def read_aggregate(self, endpoint: EndpointConfig, target: str) -> tuple[str, str]:
+        """One read as the endpoint serves it, faults included.
+
+        Returns ``(aggregate_key, value)`` with ``value`` an exact decimal
+        string. A stale read returns the value from before the most recent
+        increment; a non-monotone read returns one less than the true value.
+        """
+        profile = endpoint.aggregate
+        assert profile is not None
+        key = self.aggregate_key(endpoint, target)
+        value = self.true_aggregate(endpoint, target)
+        if (
+            profile.stale_read_probability > 0
+            and self._aggregate_random.random() < profile.stale_read_probability
+        ):
+            value -= self._last_step.get(key, 0)
+        if (
+            profile.non_monotone_probability > 0
+            and self._aggregate_random.random() < profile.non_monotone_probability
+            and value > 0
+        ):
+            value -= 1
+        return key, str(value)
+
+    def advance_foreign_writer(
+        self, endpoint: EndpointConfig, target: str, seconds: float
+    ) -> int:
+        """Apply the foreign writes that arrive in ``seconds`` at rate rho.
+
+        Arrivals are a seeded Poisson process: exponential gaps at rate
+        ``foreign_writer_rate`` from the endpoint's own generator, so the
+        same seed and the same calls produce the same count. Each arrival
+        adds 1 to the aggregate and is logged; none is an oracle mutation.
+        """
+        profile = endpoint.aggregate
+        assert profile is not None
+        rate = profile.foreign_writer_rate
+        writes = 0
+        if rate > 0 and seconds > 0:
+            elapsed = self._foreign_random.expovariate(rate)
+            while elapsed <= seconds:
+                writes += 1
+                elapsed += self._foreign_random.expovariate(rate)
+        if writes:
+            key = self.aggregate_key(endpoint, target)
+            self._foreign_totals[key] = self._foreign_totals.get(key, 0) + writes
+            self._last_step[key] = 1
+            self._append_event(
+                {
+                    "event": "foreign_write",
+                    "endpoint": endpoint.name,
+                    "aggregate_key": key,
+                    "writes": writes,
+                    "seconds": seconds,
+                }
+            )
+        return writes
 
     def record_refusal(self, *, endpoint: str, reason: str, status: int) -> None:
         self._append_event(
@@ -548,6 +660,19 @@ def create_app(api: MockLegacyAPI) -> FastAPI:
                 {"detail": f"no endpoint named {endpoint_name!r}"}, status_code=404
             )
 
+        if endpoint.response_class in AGGREGATE_READBACK_CAPABILITIES:
+            # docs/38: this class cannot look a request up. Its table row
+            # permits NOT_APPLIED, but only as the protocol's conclusion from
+            # an unchanged aggregate -- answering NOT_APPLIED here, from the
+            # absence of a lookup it cannot do, would be a lie.
+            return JSONResponse(
+                {
+                    "detail": "this endpoint cannot look a request up; read "
+                    "its aggregate instead"
+                },
+                status_code=409,
+            )
+
         if not PERMITTED_READBACK_RESULTS[endpoint.response_class]:
             # The capability permits no evidence at all, so the endpoint has
             # no read-back to offer and must not invent one. Checked before
@@ -638,6 +763,63 @@ def create_app(api: MockLegacyAPI) -> FastAPI:
 
         return await _answer_readback(
             endpoint_name, client_reference=client_reference, identity=identity
+        )
+
+    @app.get("/v1/endpoints/{endpoint_name}/aggregate")
+    async def aggregate(endpoint_name: str, target: str) -> Response:
+        """The monotone aggregate, as an exact decimal string (docs/38)."""
+        try:
+            endpoint = api.config.endpoint(endpoint_name)
+        except Exception:
+            return JSONResponse(
+                {"detail": f"no endpoint named {endpoint_name!r}"}, status_code=404
+            )
+        if endpoint.aggregate is None:
+            return JSONResponse(
+                {"detail": "this endpoint exposes no aggregate"}, status_code=409
+            )
+        key, value = await asyncio.to_thread(api.read_aggregate, endpoint, target)
+        return JSONResponse(
+            {
+                "aggregate_key": key,
+                "value": value,
+                "aggregate_scope": endpoint.aggregate.scope.value,
+            }
+        )
+
+    @app.post("/v1/endpoints/{endpoint_name}/aggregate/foreign-writes")
+    async def foreign_writes(endpoint_name: str, request: Request) -> Response:
+        """The harness's foreign-writer hook: advance rho by ``seconds``."""
+        try:
+            endpoint = api.config.endpoint(endpoint_name)
+        except Exception:
+            return JSONResponse(
+                {"detail": f"no endpoint named {endpoint_name!r}"}, status_code=404
+            )
+        if endpoint.aggregate is None:
+            return JSONResponse(
+                {"detail": "this endpoint exposes no aggregate"}, status_code=409
+            )
+        try:
+            body = json.loads(await request.body() or b"{}")
+        except (ValueError, UnicodeDecodeError):
+            return JSONResponse({"detail": "body is not JSON"}, status_code=400)
+        target = body.get("target") if isinstance(body, dict) else None
+        seconds = body.get("seconds") if isinstance(body, dict) else None
+        if (
+            not isinstance(target, str)
+            or not target
+            or isinstance(seconds, bool)
+            or not isinstance(seconds, (int, float))
+            or seconds < 0
+        ):
+            return JSONResponse(
+                {"detail": "body must carry a target and non-negative seconds"},
+                status_code=422,
+            )
+        writes = api.advance_foreign_writer(endpoint, target, float(seconds))
+        return JSONResponse(
+            {"writes": writes, "aggregate_key": api.aggregate_key(endpoint, target)}
         )
 
     # -- the oracle. Never reachable by the protocol under evaluation. -----

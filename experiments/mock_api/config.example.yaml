@@ -62,3 +62,12 @@ endpoints:
   ledger_postings:
     response_class: NO_READBACK
     identity_fields: ["action", "amount_minor"]
+
+  # Cannot look a request up, but exposes a monotone aggregate (docs/38): an
+  # unchanged aggregate proves a mutation was not applied; an advanced one
+  # proves nothing. The per-request readback route refuses (409).
+  ledger_balances:
+    response_class: NEGATIVE_ONLY_READBACK
+    identity_fields: ["action", "amount_minor"]
+    aggregate_scope: per_resource
+    aggregate_increment: 1

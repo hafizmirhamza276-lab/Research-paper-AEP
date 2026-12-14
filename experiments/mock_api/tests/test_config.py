@@ -120,11 +120,17 @@ def test_per_endpoint_response_classes_are_independent(tmp_path):
                 "response_class": ReconciliationCapability.NO_READBACK.value,
                 "identity_fields": ["action"],
             },
+            "negative_only": {
+                "response_class": (
+                    ReconciliationCapability.NEGATIVE_ONLY_READBACK.value
+                ),
+                "identity_fields": ["action"],
+            },
         },
     }
 
     config = load(tmp_path, document)
-    assert len(config.endpoints) == 3
+    assert len(config.endpoints) == 4
     assert {endpoint.response_class for endpoint in config.endpoints.values()} == set(
         ReconciliationCapability
     )

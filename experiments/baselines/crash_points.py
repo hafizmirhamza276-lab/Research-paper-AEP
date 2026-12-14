@@ -105,6 +105,7 @@ from typing import Mapping
 
 from experiments.baselines.contract import SystemId
 from experiments.harness.crash_points import (
+    N1_CRASH_POINTS,
     ROADMAP_CRASH_POINTS,
     CrashPoint,
     resolve_crash_point,
@@ -226,6 +227,12 @@ NOT_APPLICABLE_REASONS: Mapping[str, str] = MappingProxyType(
         ),
         # B5's absence has a different cause and must not be reported with
         # B0-B2's reason: the record IS written, by the server, transactionally.
+        # docs/38: only a NEGATIVE_ONLY_READBACK connector under aep_core's
+        # runner reads an aggregate before recording its intent.
+        "after_aggregate_read_before_intent": (
+            "the system reads no aggregate before dispatching, so there is no "
+            "window between reading one and recording an intent"
+        ),
         "after_intent_before_barrier:B5": (
             "the worker issues an RPC and the server persists the record "
             "transactionally before replying, so no worker-side window exists "
@@ -265,6 +272,11 @@ def resolve_for_system(system: SystemId, name: str | None):
     if uses_aep_crash_points(system):
         return resolve_crash_point(name)
 
+    if name in N1_CRASH_POINTS:
+        raise CrashPointNotApplicable(
+            f"{system.value} has no position answering to {name!r}: "
+            f"{NOT_APPLICABLE_REASONS[name]}"
+        )
     mapping = ROADMAP_TO_BASELINE[system]
     if name in mapping:
         resolved = mapping[name]

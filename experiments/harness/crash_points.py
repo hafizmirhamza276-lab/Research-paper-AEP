@@ -68,6 +68,9 @@ class CrashPoint(str, Enum):
     AFTER_LEASE_ACQUISITION_BEFORE_INTENT_CAS = (
         "AFTER_LEASE_ACQUISITION_BEFORE_INTENT_CAS"
     )
+    #: NEGATIVE_ONLY_READBACK only (docs/38 section 5.2): a0 has been read,
+    #: nothing is written, nothing is dispatched.
+    AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS = "AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS"
     DURING_INTENT_CAS = "DURING_INTENT_CAS"
     AFTER_INTENT_CAS_BEFORE_DURABILITY_BARRIER = (
         "AFTER_INTENT_CAS_BEFORE_DURABILITY_BARRIER"
@@ -130,6 +133,23 @@ ROADMAP_CRASH_POINTS: Mapping[str, CrashPoint] = MappingProxyType(
     }
 )
 
+#: Crash points named outside the roadmap's six, for boundaries that exist
+#: only in an opt-in configuration. Kept apart from ROADMAP_CRASH_POINTS so the
+#: paper's six-point matrix, and every table laid out in its order, is
+#: unchanged by their existence.
+#:
+#: ``after_aggregate_read_before_intent`` (docs/38 section 5.2): reached only
+#: by a NEGATIVE_ONLY_READBACK connector. a0 has been read under the lease;
+#: no intent is written and nothing is dispatched, so a crash here leaves no
+#: effect and nothing to recover.
+N1_CRASH_POINTS: Mapping[str, CrashPoint] = MappingProxyType(
+    {
+        "after_aggregate_read_before_intent": (
+            CrashPoint.AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS
+        ),
+    }
+)
+
 #: The one crash point that cannot be delivered synchronously at its
 #: checkpoint, because the instant it names is inside a socket wait.
 DEFERRED_CRASH_POINTS = frozenset({CrashPoint.AFTER_PREFLIGHT_BEFORE_REQUEST_TRANSMISSION})
@@ -162,12 +182,15 @@ def resolve_crash_point(name: str | None) -> CrashPoint | None:
         return None
     if name in ROADMAP_CRASH_POINTS:
         return ROADMAP_CRASH_POINTS[name]
+    if name in N1_CRASH_POINTS:
+        return N1_CRASH_POINTS[name]
     try:
         return CrashPoint[name]
     except KeyError:
         raise KeyError(
             f"unknown crash point {name!r}; roadmap names: "
-            f"{sorted(ROADMAP_CRASH_POINTS)}; canonical names: "
+            f"{sorted(ROADMAP_CRASH_POINTS)}; opt-in names: "
+            f"{sorted(N1_CRASH_POINTS)}; canonical names: "
             f"{sorted(member.name for member in CrashPoint)}"
         ) from None
 

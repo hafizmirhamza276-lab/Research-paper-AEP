@@ -19,6 +19,7 @@ from aep_core.core.connector_contract import (
     ReadbackResult,
     ReconciliationCapability,
     ReconciliationOutcome,
+    classify_aggregate,
     classify_readback,
     declared_capability,
     parse_readback_result,
@@ -469,37 +470,53 @@ class IntentRecoveryService:
                     readback_performed=False,
                 )
 
-            try:
-                context = ReconciliationContext(
+            if capability is ReconciliationCapability.NEGATIVE_ONLY_READBACK:
+                baseline = intent.aggregate_baseline
+                if baseline is None:
+                    # docs/38 S3: no durable a0, so nothing can be refuted.
+                    # Escalate without a query, as NO_READBACK does.
+                    return await self._persist_recovery_resolution(
+                        execution_id=execution_id,
+                        intent=intent,
+                        expected_version=current_version,
+                        token=token,
+                        config=config,
+                        target=IntentStatus.PERMANENTLY_AMBIGUOUS,
+                        reason="negative-only-baseline-missing",
+                        evidence_class=capability.value,
+                        external_reference=None,
+                        reconciliation=intent.reconciliation,
+                        readback_performed=False,
+                    )
+                # docs/38 S4: a1 only once no dispatch of this intent can
+                # still land. Eligibility already implies it; checked here
+                # again, on a fresh clock, so a change to eligibility cannot
+                # make a1 early.
+                if await self.store.redis_time() < intent.reconcile_after:
+                    return None
+                try:
+                    observation = await config.connector.read_aggregate(
+                        target=intent.target,
+                        readback_timeout=config.policy.client_timeout_seconds,
+                    )
+                except Exception:
+                    observation = None
+                except BaseException:
+                    raise
+                external_reference = None
+                decision = classify_aggregate(
+                    aggregate_key=baseline.aggregate_key,
+                    a0=baseline.a0,
+                    d=baseline.d,
+                    observation=observation,
+                )
+            else:
+                decision, external_reference = await self._readback_decision(
+                    config=config,
+                    capability=capability,
                     execution_id=execution_id,
-                    step_id=intent.step_id,
-                    intent_id=intent.intent_id,
-                    correlation_id=intent.correlation_id,
-                    connector_operation=intent.connector,
-                    redacted_target=intent.target,
-                    request_fingerprint=intent.request_fingerprint,
-                    external_reference=None,
-                    attempt_count=(
-                        intent.reconciliation.attempt_count
-                        if intent.reconciliation is not None
-                        else 0
-                    ),
+                    intent=intent,
                 )
-                observation = await config.connector.read_back(
-                    context=context,
-                    readback_timeout=config.policy.client_timeout_seconds,
-                )
-            except Exception:
-                observation = None
-            except BaseException:
-                # Process/coroutine death must remain observable to crash tests.
-                raise
-            result = parse_readback_result(observation)
-            # No endpoint-profile rule exists for provider-returned opaque
-            # identifiers, so they are not persisted or fed back to readback.
-            external_reference = None
-
-            decision = classify_readback(capability, result)
             if decision.outcome is ReconciliationOutcome.RETRY:
                 previous = intent.reconciliation
                 if previous is None:
@@ -552,6 +569,50 @@ class IntentRecoveryService:
             )
         finally:
             await self.lock_manager.release_lock(execution_id, token)
+
+    async def _readback_decision(
+        self,
+        *,
+        config: RecoveryConnectorConfig,
+        capability: ReconciliationCapability,
+        execution_id: str,
+        intent: IntentRecord,
+    ):
+        """One read-back by request, classified. Unchanged since Phase 1B;
+        moved here only so the NEGATIVE_ONLY branch could sit beside it."""
+
+        try:
+            context = ReconciliationContext(
+                execution_id=execution_id,
+                step_id=intent.step_id,
+                intent_id=intent.intent_id,
+                correlation_id=intent.correlation_id,
+                connector_operation=intent.connector,
+                redacted_target=intent.target,
+                request_fingerprint=intent.request_fingerprint,
+                external_reference=None,
+                attempt_count=(
+                    intent.reconciliation.attempt_count
+                    if intent.reconciliation is not None
+                    else 0
+                ),
+            )
+            observation = await config.connector.read_back(
+                context=context,
+                readback_timeout=config.policy.client_timeout_seconds,
+            )
+        except Exception:
+            observation = None
+        except BaseException:
+            # Process/coroutine death must remain observable to crash tests.
+            raise
+        result = parse_readback_result(observation)
+        # No endpoint-profile rule exists for provider-returned opaque
+        # identifiers, so they are not persisted or fed back to readback.
+        external_reference = None
+
+        decision = classify_readback(capability, result)
+        return decision, external_reference
 
     async def _persist_recovery_resolution(
         self,

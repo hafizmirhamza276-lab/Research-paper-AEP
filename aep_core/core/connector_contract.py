@@ -1,7 +1,9 @@
 """Production connector contract for non-idempotent external mutations.
 
-The three reconciliation response classes are normative protocol vocabulary
-(``docs/06-phase2-design.md`` section 8.3), not test scaffolding.  This module
+The reconciliation response classes are normative protocol vocabulary
+(``docs/06-phase2-design.md`` section 8.3; the fourth,
+``NEGATIVE_ONLY_READBACK``, is ``docs/38-negative-only-readback.md``), not
+test scaffolding.  This module
 is their single definition; ``tests/mock_connector.py`` imports from here.
 
 The classification in :func:`classify_readback` is *total* over the declared
@@ -14,6 +16,7 @@ Import-side-effect-free: no I/O, no network, no logging config at import time.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Mapping, Protocol, runtime_checkable
@@ -42,6 +45,9 @@ class ReconciliationCapability(str, Enum):
     AUTHORITATIVE_READBACK = "AUTHORITATIVE_READBACK"
     POSITIVE_ONLY_READBACK = "POSITIVE_ONLY_READBACK"
     NO_READBACK = "NO_READBACK"
+    #: docs/38. Cannot look a request up; exposes a monotone aggregate whose
+    #: *unchanged* value proves the mutation absent. Never proves presence.
+    NEGATIVE_ONLY_READBACK = "NEGATIVE_ONLY_READBACK"
 
 
 class ReadbackResult(str, Enum):
@@ -94,6 +100,14 @@ PERMITTED_READBACK_RESULTS: Mapping[
         }
     ),
     ReconciliationCapability.NO_READBACK: frozenset(),
+    # docs/38 section 5.3: the dual of POSITIVE_ONLY. APPLIED is absent.
+    ReconciliationCapability.NEGATIVE_ONLY_READBACK: frozenset(
+        {
+            ReadbackResult.NOT_APPLIED,
+            ReadbackResult.UNKNOWN,
+            ReadbackResult.CONFLICT,
+        }
+    ),
 }
 
 
@@ -192,8 +206,17 @@ def classify_readback(
         )
 
     if result is ReadbackResult.APPLIED:
-        # Positive evidence is trusted for both querying classes: absence is
-        # what positive-only endpoints cannot prove, not presence.
+        if capability is ReconciliationCapability.NEGATIVE_ONLY_READBACK:
+            # The dual of the POSITIVE_ONLY violation below: an aggregate can
+            # never prove presence (docs/38 Proposition 2), so receiving it
+            # is a connector defect and the intent is escalated.
+            return ReconciliationDecision(
+                outcome=ReconciliationOutcome.PERMANENTLY_AMBIGUOUS,
+                reason="negative-only-positive-evidence-contract-violation",
+                evidence_class=result.value,
+            )
+        # Positive evidence is trusted for both other querying classes:
+        # absence is what positive-only endpoints cannot prove, not presence.
         reason = (
             "authoritative-readback-applied"
             if capability is ReconciliationCapability.AUTHORITATIVE_READBACK
@@ -210,6 +233,12 @@ def classify_readback(
             return ReconciliationDecision(
                 outcome=ReconciliationOutcome.REFUTED,
                 reason="authoritative-readback-not-applied",
+                evidence_class=result.value,
+            )
+        if capability is ReconciliationCapability.NEGATIVE_ONLY_READBACK:
+            return ReconciliationDecision(
+                outcome=ReconciliationOutcome.REFUTED,
+                reason="negative-only-readback-not-applied",
                 evidence_class=result.value,
             )
         # A positive-only endpoint is not permitted to assert absence
@@ -237,4 +266,107 @@ def classify_readback(
 
     raise ConnectorContractError(  # pragma: no cover - enum is exhaustive above
         "unhandled read-back result"
+    )
+
+
+# ---------------------------------------------------------------------------
+# NEGATIVE_ONLY_READBACK: the aggregate decision rule (docs/38 sections 1, 3)
+# ---------------------------------------------------------------------------
+
+#: An exact non-negative decimal integer: no sign, no leading zero, no
+#: fraction, at most 64 digits. Aggregates may exceed 2**53, so they are
+#: carried as these strings and compared only as Python ``int``.
+#: The classes whose only recovery evidence is a monotone aggregate read
+#: before and after dispatch (docs/38). A table, like
+#: PERMITTED_READBACK_RESULTS, so that callers outside the protocol -- the
+#: mock endpoint -- ask the contract instead of spelling a member name.
+AGGREGATE_READBACK_CAPABILITIES: frozenset[ReconciliationCapability] = frozenset(
+    {ReconciliationCapability.NEGATIVE_ONLY_READBACK}
+)
+
+EXACT_DECIMAL = re.compile(r"(?:0|[1-9][0-9]{0,63})")
+
+#: The same, strictly positive: the declared minimum step ``d``.
+EXACT_POSITIVE_DECIMAL = re.compile(r"[1-9][0-9]{0,63}")
+
+#: Evidence classes the aggregate rule persists beyond the four results.
+AGGREGATE_ADVANCED_EVIDENCE_CLASS = "AGGREGATE_ADVANCED"
+AGGREGATE_KEY_MISMATCH_EVIDENCE_CLASS = "AGGREGATE_KEY_MISMATCH"
+
+
+def exact_decimal(value: Any, *, positive: bool = False) -> int | None:
+    """``int(value)`` iff ``value`` is a ``str`` in exact decimal form.
+
+    Anything else -- an ``int``, a ``float``, a numeric string with a sign,
+    leading zero, exponent or fraction -- returns ``None``. Accepting an
+    ``int`` would invite a float to arrive by way of JSON; the contract is
+    the string.
+    """
+
+    if type(value) is not str:
+        return None
+    pattern = EXACT_POSITIVE_DECIMAL if positive else EXACT_DECIMAL
+    if pattern.fullmatch(value) is None:
+        return None
+    return int(value)
+
+
+def classify_aggregate(
+    *,
+    aggregate_key: str,
+    a0: str,
+    d: str,
+    observation: Any,
+) -> ReconciliationDecision:
+    """Decide one NEGATIVE_ONLY read-back from the recorded and observed aggregate.
+
+    ``aggregate_key``, ``a0`` and ``d`` come from the durable intent record;
+    ``observation`` is what the connector returned for the ``a1`` read and
+    must carry ``aggregate_key`` and ``value`` attributes. The protocol
+    compares, never the connector (docs/38 section 1).
+
+    * unusable observation (absent, key missing, value not exact) -> RETRY;
+    * observed key differs from the recorded one (S0) -> PERMANENTLY_AMBIGUOUS;
+    * ``a1 < a0`` (S1 or S5 violated) -> CONFLICT -> PERMANENTLY_AMBIGUOUS;
+    * ``a1 - a0 < d`` -> NOT_APPLIED -> REFUTED (docs/38 Proposition 1);
+    * otherwise -> PERMANENTLY_AMBIGUOUS at once: monotonicity makes the
+      advance permanent, so re-reading cannot help (docs/38 Proposition 2).
+
+    CONFIRMED is unreachable from this function by construction.
+    """
+
+    capability = ReconciliationCapability.NEGATIVE_ONLY_READBACK
+    recorded_a0 = exact_decimal(a0)
+    step = exact_decimal(d, positive=True)
+    if recorded_a0 is None or step is None or type(aggregate_key) is not str or not aggregate_key:
+        raise ConnectorContractError(
+            "a NEGATIVE_ONLY decision requires an exact recorded baseline"
+        )
+
+    observed_key = getattr(observation, "aggregate_key", None)
+    a1 = exact_decimal(getattr(observation, "value", None))
+    if observation is None or type(observed_key) is not str or not observed_key or a1 is None:
+        return classify_readback(capability, ReadbackResult.UNKNOWN)
+    if observed_key != aggregate_key:
+        return ReconciliationDecision(
+            outcome=ReconciliationOutcome.PERMANENTLY_AMBIGUOUS,
+            reason="negative-only-aggregate-key-mismatch",
+            evidence_class=AGGREGATE_KEY_MISMATCH_EVIDENCE_CLASS,
+        )
+    if a1 < recorded_a0:
+        return ReconciliationDecision(
+            outcome=ReconciliationOutcome.PERMANENTLY_AMBIGUOUS,
+            reason="negative-only-aggregate-regressed",
+            evidence_class=ReadbackResult.CONFLICT.value,
+        )
+    if a1 - recorded_a0 < step:
+        return ReconciliationDecision(
+            outcome=ReconciliationOutcome.REFUTED,
+            reason="negative-only-aggregate-unchanged",
+            evidence_class=ReadbackResult.NOT_APPLIED.value,
+        )
+    return ReconciliationDecision(
+        outcome=ReconciliationOutcome.PERMANENTLY_AMBIGUOUS,
+        reason="negative-only-aggregate-advanced",
+        evidence_class=AGGREGATE_ADVANCED_EVIDENCE_CLASS,
     )

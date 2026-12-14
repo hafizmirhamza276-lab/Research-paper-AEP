@@ -277,3 +277,30 @@ def test_b4b_records_no_dispatch_attempt_yet_applies_an_effect():
         "82 of 90 B4b executions recorded zero dispatch attempts and an "
         f"applied effect at {ABD}; got {len(both)}"
     )
+
+
+# ===========================================================================
+# Phase 56: the opt-in NEGATIVE_ONLY boundary exists only for aep_core systems
+# ===========================================================================
+
+N1 = "after_aggregate_read_before_intent"
+
+
+@pytest.mark.parametrize(
+    "system", [system for system in SystemId if uses_aep_crash_points(system)]
+)
+def test_aep_core_systems_resolve_the_negative_only_boundary(system):
+    assert resolve_for_system(system, N1) is (
+        CrashPoint.AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS
+    )
+
+
+@pytest.mark.parametrize(
+    "system", [system for system in SystemId if not uses_aep_crash_points(system)]
+)
+def test_baselines_have_no_negative_only_boundary(system):
+    from experiments.baselines.crash_points import CrashPointNotApplicable
+
+    with pytest.raises(CrashPointNotApplicable, match="reads no aggregate"):
+        resolve_for_system(system, N1)
+

@@ -16,6 +16,8 @@ from __future__ import annotations
 import pytest
 
 from experiments.harness.crash_points import (
+    DEFERRED_CRASH_POINTS,
+    N1_CRASH_POINTS,
     ROADMAP_CRASH_POINTS,
     CrashPoint,
     aep_core_checkpoint_names,
@@ -129,3 +131,44 @@ def test_an_unknown_name_is_refused_rather_than_ignored():
 def test_resolution_is_case_sensitive_for_canonical_names():
     with pytest.raises(KeyError):
         resolve_crash_point("during_resolution_cas")
+
+
+# ===========================================================================
+# The opt-in NEGATIVE_ONLY boundary (docs/38 section 5.2, phase 56)
+# ===========================================================================
+
+
+def test_the_opt_in_names_are_exactly_the_one_negative_only_boundary():
+    assert dict(N1_CRASH_POINTS) == {
+        "after_aggregate_read_before_intent": (
+            CrashPoint.AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS
+        )
+    }
+
+
+def test_the_opt_in_boundary_is_outside_the_roadmap_six():
+    """The paper's matrix and its table order stay six points."""
+    assert not set(N1_CRASH_POINTS) & set(ROADMAP_CRASH_POINTS)
+    assert not set(N1_CRASH_POINTS.values()) & set(ROADMAP_CRASH_POINTS.values())
+
+
+def test_the_opt_in_boundary_is_reached_by_aep_core():
+    for point in N1_CRASH_POINTS.values():
+        assert point.name in aep_core_checkpoint_names()
+
+
+def test_the_opt_in_name_resolves_and_is_delivered_immediately():
+    """No bytes can be in flight there, so the kill is synchronous."""
+    point = resolve_crash_point("after_aggregate_read_before_intent")
+    assert point is CrashPoint.AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS
+    assert point not in DEFERRED_CRASH_POINTS
+
+
+def test_the_new_member_sits_between_the_lease_and_the_intent_cas():
+    names = [member.name for member in CrashPoint]
+    assert (
+        names.index("AFTER_LEASE_ACQUISITION_BEFORE_INTENT_CAS")
+        < names.index("AFTER_AGGREGATE_READ_BEFORE_INTENT_CAS")
+        < names.index("DURING_INTENT_CAS")
+    )
+

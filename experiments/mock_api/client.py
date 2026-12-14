@@ -80,6 +80,22 @@ class ReadbackObservation:
     result: ReadbackResult
 
 
+@dataclass(frozen=True)
+class AggregateObservation:
+    """One read of the endpoint's monotone aggregate (docs/38).
+
+    ``value`` is the exact decimal string the endpoint sent, unconverted:
+    aggregates may exceed 2**53 and the protocol compares them as ``int``.
+    """
+
+    aggregate_key: str | None
+    value: str | None
+
+
+class MockLegacyApiAggregateUnavailable(Exception):
+    """The aggregate could not be read. Never evidence of anything."""
+
+
 class MockLegacyApiAmbiguity(Exception):
     """The call may or may not have applied. The only honest conclusion."""
 
@@ -107,6 +123,7 @@ class MockLegacyApiConnector:
         readback_identity_resolver: (
             Callable[[ReconciliationContext], Mapping[str, Any]] | None
         ) = None,
+        aggregate_increment: int | None = None,
     ) -> None:
         if not isinstance(reconciliation_capability, ReconciliationCapability):
             raise TypeError(
@@ -127,6 +144,10 @@ class MockLegacyApiConnector:
         # can; one that did not, cannot. The provider decides what it will
         # index by; see the module docstring and docs/24-readback-keying.md.
         self._readback_identity_resolver = readback_identity_resolver
+        #: ``d`` for a negative-only connector (docs/38): what one successful
+        #: application adds to the aggregate. Read by the runner only when
+        #: the declared class reads an aggregate.
+        self.aggregate_increment = aggregate_increment
 
     async def _http(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -261,6 +282,28 @@ class MockLegacyApiConnector:
         except ValueError:
             result = ReadbackResult.UNKNOWN
         return ReadbackObservation(intent_id=context.intent_id, result=result)
+
+    async def read_aggregate(
+        self, *, target: str, readback_timeout: float
+    ) -> AggregateObservation:
+        """Read the endpoint's monotone aggregate for ``target``."""
+        http = await self._http()
+        response = await http.get(
+            f"{self.base_url}/v1/endpoints/{self.endpoint}/aggregate",
+            params={"target": target},
+            timeout=readback_timeout,
+        )
+        if response.status_code != 200:
+            raise MockLegacyApiAggregateUnavailable(
+                f"aggregate read returned HTTP {response.status_code}"
+            )
+        body = self._json_or_none(response) or {}
+        key = body.get("aggregate_key")
+        value = body.get("value")
+        return AggregateObservation(
+            aggregate_key=key if isinstance(key, str) else None,
+            value=value if isinstance(value, str) else None,
+        )
 
     @staticmethod
     def _json_or_none(response: httpx.Response) -> dict[str, Any] | None:

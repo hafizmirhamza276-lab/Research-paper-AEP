@@ -46,7 +46,10 @@ from typing import Any, Mapping
 
 import yaml
 
-from aep_core.core.connector_contract import ReconciliationCapability
+from aep_core.core.connector_contract import (
+    AGGREGATE_READBACK_CAPABILITIES,
+    ReconciliationCapability,
+)
 
 #: The document schema this loader understands. A run collected under a
 #: different version is not comparable and is refused rather than coerced.
@@ -66,9 +69,21 @@ _TOP_LEVEL_KEYS = frozenset(
         "pair_seed",
     }
 )
+#: Phase 56 (docs/38 section 8): the monotone aggregate a NEGATIVE_ONLY
+#: connector reads. Optional; absent from every configuration written before
+#: it existed, and echoed only when in force.
+_AGGREGATE_KEYS = frozenset(
+    {
+        "aggregate_scope",
+        "aggregate_increment",
+        "aggregate_stale_read_probability",
+        "aggregate_foreign_writer_rate",
+        "aggregate_non_monotone_probability",
+    }
+)
 _ENDPOINT_KEYS = frozenset(
     {"response_class", "identity_fields", "faults", "crash_simulation"}
-)
+) | _AGGREGATE_KEYS
 _FAULT_KEYS = frozenset(
     {
         "delay",
@@ -340,6 +355,81 @@ class CrashSimulation:
         }
 
 
+class AggregateScope(str, Enum):
+    """What one aggregate counts.
+
+    ``per_resource``: the applications to one (endpoint, target), so only
+    writes to that resource move it. ``global``: every application on the
+    endpoint, so any other execution's write is a foreign increment.
+    """
+
+    PER_RESOURCE = "per_resource"
+    GLOBAL = "global"
+
+
+@dataclass(frozen=True)
+class AggregateProfile:
+    """The aggregate and its seeded faults (docs/38 sections 2 and 8).
+
+    * ``increment`` -- ``d``: what one application adds;
+    * ``stale_read_probability`` -- ``q``: a read returns the value from
+      before the most recent increment (S5 violated);
+    * ``foreign_writer_rate`` -- ``rho`` per second: arrivals the harness
+      advances through :meth:`MockLegacyAPI.advance_foreign_writer`, each
+      adding 1 and never entering the oracle's applied mutations;
+    * ``non_monotone_probability`` -- a read returns one less than the true
+      value (S1 violated). A negative control only.
+    """
+
+    scope: AggregateScope = AggregateScope.PER_RESOURCE
+    increment: int = 1
+    stale_read_probability: float = 0.0
+    foreign_writer_rate: float = 0.0
+    non_monotone_probability: float = 0.0
+
+    @classmethod
+    def parse(cls, document: Mapping[str, Any], where: str) -> "AggregateProfile":
+        raw_scope = document.get("aggregate_scope", AggregateScope.PER_RESOURCE.value)
+        try:
+            scope = AggregateScope(raw_scope)
+        except ValueError:
+            raise ConfigError(
+                f"{where}.aggregate_scope {raw_scope!r} is not a declared scope; "
+                f"permitted: {[member.value for member in AggregateScope]}"
+            ) from None
+        increment = document.get("aggregate_increment", 1)
+        if isinstance(increment, bool) or not isinstance(increment, int) or increment < 1:
+            raise ConfigError(
+                f"{where}.aggregate_increment must be a positive integer, "
+                f"got {increment!r}"
+            )
+        return cls(
+            scope=scope,
+            increment=increment,
+            stale_read_probability=_probability(
+                document.get("aggregate_stale_read_probability", 0.0),
+                "aggregate_stale_read_probability",
+            ),
+            foreign_writer_rate=_non_negative(
+                document.get("aggregate_foreign_writer_rate", 0.0),
+                "aggregate_foreign_writer_rate",
+            ),
+            non_monotone_probability=_probability(
+                document.get("aggregate_non_monotone_probability", 0.0),
+                "aggregate_non_monotone_probability",
+            ),
+        )
+
+    def echo(self) -> dict[str, Any]:
+        return {
+            "aggregate_scope": self.scope.value,
+            "aggregate_increment": self.increment,
+            "aggregate_stale_read_probability": self.stale_read_probability,
+            "aggregate_foreign_writer_rate": self.foreign_writer_rate,
+            "aggregate_non_monotone_probability": self.non_monotone_probability,
+        }
+
+
 @dataclass(frozen=True)
 class EndpointConfig:
     """One simulated legacy endpoint."""
@@ -349,6 +439,8 @@ class EndpointConfig:
     identity_fields: tuple[str, ...]
     faults: FaultProfile
     crash_simulation: CrashSimulation
+    #: ``None`` unless configured or the class reads an aggregate.
+    aggregate: AggregateProfile | None = None
 
     @classmethod
     def parse(
@@ -387,10 +479,17 @@ class EndpointConfig:
         if len(set(fields)) != len(fields):
             raise ConfigError(f"endpoints.{name}.identity_fields contains duplicates")
 
+        aggregate = None
+        if set(document) & _AGGREGATE_KEYS or (
+            capability in AGGREGATE_READBACK_CAPABILITIES
+        ):
+            aggregate = AggregateProfile.parse(document, f"endpoints.{name}")
+
         return cls(
             name=name,
             response_class=capability,
             identity_fields=tuple(fields),
+            aggregate=aggregate,
             faults=(
                 FaultProfile.parse(document["faults"], base=default_faults)
                 if "faults" in document
@@ -406,12 +505,18 @@ class EndpointConfig:
         )
 
     def echo(self) -> dict[str, Any]:
-        return {
+        body = {
             "response_class": self.response_class.value,
             "identity_fields": list(self.identity_fields),
             "faults": self.faults.echo(),
             "crash_simulation": self.crash_simulation.echo(),
         }
+        # Present only when in force: absent, the echo -- and so the config
+        # digest -- is byte-identical to every configuration written before
+        # the aggregate existed (the pattern ``pair_seed`` set).
+        if self.aggregate is not None:
+            body["aggregate"] = self.aggregate.echo()
+        return body
 
 
 @dataclass(frozen=True)
