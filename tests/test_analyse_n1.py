@@ -22,7 +22,7 @@ from scripts.analyse_n1 import (
     ARM_C,
     ARM_N,
     CRASH_POINTS,
-    FOREIGN_TICK_SECONDS,
+    MAX_TICK_PERIOD_SECONDS,
     MIN_RUNS_PER_CELL,
     W_EFFECTIVE_MIN_SECONDS,
     W_MIN_SECONDS,
@@ -776,16 +776,18 @@ def test_degenerate_ci_all_runs_identical(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_h2_prime_bound_factor() -> None:
-    """W_EFFECTIVE_MIN_SECONDS=19.0 and rho=1/30 gives exp(-(1/30)*19) ≈ 0.5308.
+    """W_EFFECTIVE_MIN_SECONDS=18.0 and rho=1/30 gives exp(-(1/30)*18) ≈ 0.5488.
 
-    The effective window is W_MIN_SECONDS - FOREIGN_TICK_SECONDS = 20.0 - 1.0 = 19.0 s
-    because the harness delivers foreign writes at tick boundaries (tick = 1 s).
+    The effective window is W_MIN_SECONDS - MAX_TICK_PERIOD_SECONDS = 20.0 - 2.0 = 18.0 s.
+    The tick period allowance of 2.0 s is deliberately conservative: the phase-58
+    smoke measured 1.02-1.15 s, but 2.0 s was chosen before data to ensure the
+    bound never rests on the nominal 1 s tick.
     """
     assert W_MIN_SECONDS == 20.0
-    assert FOREIGN_TICK_SECONDS == 1.0
-    assert W_EFFECTIVE_MIN_SECONDS == 19.0
+    assert MAX_TICK_PERIOD_SECONDS == 2.0
+    assert W_EFFECTIVE_MIN_SECONDS == 18.0
     factor = math.exp(-(1 / 30) * W_EFFECTIVE_MIN_SECONDS)
-    assert abs(factor - 0.5308) < 1e-4
+    assert abs(factor - 0.5488) < 1e-4
 
 
 # ---------------------------------------------------------------------------
@@ -795,8 +797,8 @@ def test_h2_prime_bound_factor() -> None:
 # Arm N at rho>0: all executions SOUND refuted (N_ambig=0).
 # → removed_share = C_ambig(1.0) - N_ambig(0.0) = 1.0.
 # bound = removable_C.ci_high * exp(-(1/30)*W_EFFECTIVE_MIN_SECONDS)
-#       ≈ 1.0 * exp(-(1/30)*19) ≈ 0.5310.
-# removed_share.ci_low ≈ 1.0 > 0.5310 → clause (a) REFUTED.
+#       ≈ 1.0 * exp(-(1/30)*18) ≈ 0.5488.
+# removed_share.ci_low ≈ 1.0 > 0.5488 → clause (a) REFUTED.
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
@@ -846,10 +848,10 @@ def test_h2_prime_refuted_clause_a(
 ) -> None:
     """H2' REFUTED: removed_share CI-low exceeds the physical bound (clause a).
 
-    With removable_C ≈ 1.0 and rho=1/30 the bound is ≈ 0.5308
-    (exp(-(1/30)*W_EFFECTIVE_MIN_SECONDS) = exp(-(1/30)*19)) yet
+    With removable_C ≈ 1.0 and rho=1/30 the bound is ≈ 0.5488
+    (exp(-(1/30)*W_EFFECTIVE_MIN_SECONDS) = exp(-(1/30)*18)) yet
     removed_share ≈ 1.0 (arm N refutes everything despite foreign writes).
-    1.0 > 0.5308, so clause (a) fires and H2' is REFUTED.
+    1.0 > 0.5488, so clause (a) fires and H2' is REFUTED.
     """
     runs, _ = load_results(h2_prime_refuted_clause_a_root)
     report = analyse(runs, resamples=500, seed=DEFAULT_BOOTSTRAP_SEED)
@@ -861,7 +863,7 @@ def test_h2_prime_refuted_clause_a(
         # Every entry in this fixture has full data (no missing arm)
         assert entry["removed_share_rho"] is not None
         assert entry["bound"] is not None
-        # The bound must reflect W_EFFECTIVE_MIN_SECONDS (removable_C=1.0 → bound≈0.5308)
+        # The bound must reflect W_EFFECTIVE_MIN_SECONDS (removable_C=1.0 → bound≈0.5488)
         assert entry["bound"] == pytest.approx(
             math.exp(-(entry["rho"]) * W_EFFECTIVE_MIN_SECONDS), rel=0.05
         )

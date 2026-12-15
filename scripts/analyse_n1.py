@@ -71,25 +71,23 @@ W_MIN_SECONDS = 20.0
 # T_client + Buffer + settlement_lag = 5 + 15 + 0 s (RunConfig defaults in
 # experiments/harness/config.py); docs/38 §7 states the same window.
 
-FOREIGN_TICK_SECONDS = 1.0
-# The harness delivers foreign writes in discrete ticks of this length;
-# see FOREIGN_TICK_SECONDS in experiments/harness/runner.py.  A write that
-# arrives during a tick is only delivered at the tick boundary.  This constant
-# is duplicated here (not imported) so that the analysis does not depend on
-# the harness package at import time.
+MAX_TICK_PERIOD_SECONDS = 2.0
+# The harness ticks nominally every 1.0 s (FOREIGN_TICK_SECONDS in
+# experiments/harness/runner.py), but its period is 1 s plus the POST loop,
+# measured 1.02-1.15 s in the phase-58 smoke (10 130 consecutive deliveries,
+# median 1.024 s, 99th percentile 1.108 s, maximum 1.148 s).  The allowance
+# of 2.0 s is deliberately conservative, chosen before data, so that the
+# bound never rests on the nominal tick.
 
-W_EFFECTIVE_MIN_SECONDS = W_MIN_SECONDS - FOREIGN_TICK_SECONDS
+W_EFFECTIVE_MIN_SECONDS = W_MIN_SECONDS - MAX_TICK_PERIOD_SECONDS
 # Derivation: reconcile_after = prepared_at + T_client + Buffer +
 # settlement_lag, so a1_read - a0_read >= 20 s = W_MIN_SECONDS.
 # prepared_at is set at the intent CAS, which happens AFTER the a0 read
 # (aep_core/core/intent_workflow.py ~line 500), confirming the 20 s floor.
-# However, the harness delivers foreign writes in discrete ticks of
-# FOREIGN_TICK_SECONDS = 1.0 s: a write that arrives during a tick is only
-# delivered at the tick's end.  Therefore the longest possible covered
-# arrival window for writes delivered inside [a0_read, a1_read] is
-# W_MIN_SECONDS - FOREIGN_TICK_SECONDS = 19.0 s, not 20.0 s.  The H2'
-# bound factor must use exp(-rho * W_EFFECTIVE_MIN_SECONDS) to remain
-# conservative under the harness's discrete-tick delivery model.
+# However, deliveries landing in [a0, a1] cover arrival time >=
+# W - (longest tick period) >= 20 - 2 = 18 s.  Therefore the H2' bound
+# factor must use exp(-rho * W_EFFECTIVE_MIN_SECONDS) = exp(-rho * 18.0)
+# to remain conservative under the harness's discrete-tick delivery model.
 
 # H2 frozen prediction (from docs/38 §7 / reports/phase-report-55).
 H2_PRED_POINT = 0.361
@@ -730,13 +728,13 @@ def h2_prime_verdict(
 
     Clause (a) — bound from the design:
       REFUTED if the CI lower bound of removed_share(rho) >
-      (CI upper bound of removable_C(rho)) * exp(-rho * W_MIN_SECONDS),
+      (CI upper bound of removable_C(rho)) * exp(-rho * W_EFFECTIVE_MIN_SECONDS),
       where removable_C(rho) is arm C's stratified rate of
       (declared_ambiguous AND applied_effects == 0) at that rho, q=0.
       Under a Poisson foreign writer at rate rho, P(no foreign write in the
-      window of length >= W_MIN_SECONDS) <= exp(-rho * W_MIN_SECONDS), so the
-      bound is a physical ceiling; exceeding it means the system removes more
-      ambiguity than is possible given the foreign-write model.
+      window of length >= W_EFFECTIVE_MIN_SECONDS) <= exp(-rho * W_EFFECTIVE_MIN_SECONDS),
+      so the bound is a physical ceiling; exceeding it means the system removes
+      more ambiguity than is possible given the foreign-write model.
 
     Clause (b) — direction check (kept from attempt 1):
       REFUTED if the CI lower bound of
@@ -1099,7 +1097,7 @@ def render(report: dict[str, Any]) -> str:
         if key == "h2_prime":
             lines.append(
                 f"  W_EFFECTIVE_MIN_SECONDS={W_EFFECTIVE_MIN_SECONDS:.1f}"
-                f" (W_MIN_SECONDS={W_MIN_SECONDS:.1f} - FOREIGN_TICK_SECONDS={FOREIGN_TICK_SECONDS:.1f})"
+                f" (W_MIN_SECONDS={W_MIN_SECONDS:.1f} - MAX_TICK_PERIOD_SECONDS={MAX_TICK_PERIOD_SECONDS:.1f})"
             )
             for rho_entry in v.get("per_rho", []):
                 rho_val = rho_entry["rho"]
