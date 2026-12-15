@@ -74,8 +74,85 @@ from experiments.harness.workload import (
 from experiments.mock_api.client import MockLegacyApiConnector
 from experiments.mock_api.config import load_config
 
+#: Capability classes whose connectors read a monotone aggregate.
+#: Imported from the production contract so this module shares the same table
+#: the protocol uses, rather than maintaining a local copy.
+from aep_core.core.connector_contract import AGGREGATE_READBACK_CAPABILITIES
+
 VAULT_KEY_ID = "eval-vault-key-1"
 COMMITMENT_KEY_ID = "eval-commitment-key-1"
+
+
+class AggregateLoggingConnector:
+    """A harness-side wrapper around :class:`MockLegacyApiConnector`.
+
+    Intercepts :meth:`read_aggregate` calls to log each read as an
+    ``aggregate_read`` event in the run log, and passes everything else
+    through to the inner connector unchanged.  Used ONLY when
+    ``declared_capability`` is set on the run configuration.
+    """
+
+    #: Delegate attribute access for attributes this wrapper does not override.
+    def __init__(
+        self,
+        inner: MockLegacyApiConnector,
+        *,
+        emit: Any,
+        role: str,
+    ) -> None:
+        self._inner = inner
+        self._emit = emit
+        self._role = role
+
+    def __getattr__(self, name: str) -> Any:  # pragma: no cover -- delegation
+        return getattr(self._inner, name)
+
+    async def read_aggregate(
+        self, *, target: str, readback_timeout: float
+    ) -> Any:
+        """Read and log the aggregate for ``target``."""
+        # execution_id is encoded in the target by the workload module:
+        # target = "account-{execution_id}"
+        execution_id = target[len("account-"):] if target.startswith("account-") else target
+        try:
+            obs = await self._inner.read_aggregate(
+                target=target, readback_timeout=readback_timeout
+            )
+            self._emit(
+                "aggregate_read",
+                execution_id=execution_id,
+                role=self._role,
+                target=target,
+                aggregate_key=obs.aggregate_key,
+                value=obs.value,
+                ok=True,
+                error=None,
+            )
+            return obs
+        except Exception as error:
+            self._emit(
+                "aggregate_read",
+                execution_id=execution_id,
+                role=self._role,
+                target=target,
+                aggregate_key=None,
+                value=None,
+                ok=False,
+                error=str(error),
+            )
+            raise
+
+    async def mutate(self, **kwargs: Any) -> Any:
+        return await self._inner.mutate(**kwargs)
+
+    async def transmit(self, **kwargs: Any) -> Any:
+        return await self._inner.transmit(**kwargs)
+
+    async def read_back(self, **kwargs: Any) -> Any:
+        return await self._inner.read_back(**kwargs)
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
 
 #: Every Redis key prefix this harness is responsible for creating. Used by
 #: the run's own cleanup, which is scoped to the executions it created rather
@@ -91,12 +168,17 @@ def derive_key(run_id: str, purpose: str) -> bytes:
 def endpoint_capability(config) -> ReconciliationCapability:
     """The endpoint's *declared* reconciliation capability.
 
-    Read from the mock API's configuration file, which is where the endpoint
-    declares it. This is not oracle knowledge: a real connector is likewise
-    told what class of endpoint it is talking to, and ``declared_capability``
-    in ``aep_core`` requires it to say so. Nothing else from that file reaches
-    the connector -- in particular not ``ledger_path``.
+    When ``config.declared_capability`` is set it overrides the value from the
+    mock configuration file; this is what lets the N1 arm tell the connector
+    it speaks NEGATIVE_ONLY_READBACK while the physical endpoint's mock config
+    still carries NO_READBACK.  When it is ``None`` the capability is read from
+    the mock API's configuration file, exactly as before.
+
+    Nothing else from the mock config file reaches the connector -- in
+    particular not ``ledger_path``.
     """
+    if getattr(config, "declared_capability", None) is not None:
+        return ReconciliationCapability(config.declared_capability)
     return load_config(config.mock_api_config_path).endpoint(config.endpoint).response_class
 
 
@@ -105,7 +187,9 @@ def build_connector(
     *,
     items: Mapping[str, WorkloadItem] | None = None,
     client: Any = None,
-) -> MockLegacyApiConnector:
+    emit: Any = None,
+    role: str = "worker",
+) -> MockLegacyApiConnector | AggregateLoggingConnector:
     """The evaluation connector, optionally able to describe past mutations.
 
     When ``items`` is supplied the connector can answer an
@@ -113,6 +197,12 @@ def build_connector(
     of the mutation an execution made from the execution id alone. It sends
     that description on every read-back regardless of the run's keying; the
     service decides which input it consults.
+
+    When ``emit`` is provided and the run declares a capability in
+    :data:`AGGREGATE_READBACK_CAPABILITIES`, the returned connector is wrapped
+    in :class:`AggregateLoggingConnector` which records every aggregate read as
+    an ``aggregate_read`` event.  The wrapper is used ONLY in this case, so
+    existing runs that do not set ``declared_capability`` are unaffected.
     """
     resolver: Callable[[Any], Mapping[str, Any]] | None = None
     if items:
@@ -129,18 +219,33 @@ def build_connector(
 
         resolver = resolve
 
+    capability = endpoint_capability(config)
+    # Pass aggregate_increment when the class reads an aggregate (N1).
+    aggregate_increment: int | None = None
+    if capability in AGGREGATE_READBACK_CAPABILITIES:
+        ep_config = load_config(config.mock_api_config_path).endpoint(config.endpoint)
+        if ep_config.aggregate is not None:
+            aggregate_increment = ep_config.aggregate.increment
+
     profile = harness_profile()
-    return MockLegacyApiConnector(
+    inner = MockLegacyApiConnector(
         base_url=config.mock_api_base_url,
         endpoint=config.endpoint,
-        reconciliation_capability=endpoint_capability(config),
+        reconciliation_capability=capability,
         connector_identity=profile.connector_identity,
         connector_operation=profile.connector_operation,
         endpoint_profile_id=profile.endpoint_profile_id,
         endpoint_profile_version=profile.endpoint_profile_version,
         client=client,
         readback_identity_resolver=resolver,
+        aggregate_increment=aggregate_increment,
     )
+
+    # Wrap with the logging adapter only when both conditions hold: the run
+    # declares a capability (N1 arm only) and an event emitter was supplied.
+    if emit is not None and getattr(config, "declared_capability", None) is not None:
+        return AggregateLoggingConnector(inner, emit=emit, role=role)
+    return inner
 
 
 def build_binding_service(config, redis_client) -> RequestBindingService:

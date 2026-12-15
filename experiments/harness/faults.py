@@ -1,7 +1,13 @@
-"""Infrastructure faults: Redis restart with AOF replay, and network partition.
+"""Infrastructure faults: Redis restart with AOF replay, network partition, and
+the N1 foreign-writer hook against the local mock API.
 
-PAPER_ROADMAP.md 3.1(2) and amendment C3. Two faults live here because neither
-is delivered by killing a worker.
+PAPER_ROADMAP.md 3.1(2), amendment C3, and the N1 regime of phase 58. These
+faults live here because none is delivered by killing a worker, and because
+this is **the one module in the harness other than ``azure_client.py`` that is
+allowed to open an HTTP client**. The structural gate in
+``tests/test_azure_client.py`` enforces that: every HTTP transport in the
+harness must either be the counted Azure call or be a declared fault injector
+in this file. A third such module has to be argued for, not merely added.
 
 **Redis restart.** ``docker compose restart``, then *verified* AOF replay.
 "Verified" means something specific and falsifiable: a probe key is written and
@@ -20,8 +26,19 @@ connection tells the client something happened; a black hole leaves it waiting
 while its lease expires, which is the case where the protocol has to be right
 without being told anything.
 
-Neither fault is available to a worker. Both are the runner's, and both are
-recorded in the run log with the evidence that they took effect.
+**N1 foreign-writer hook.** :class:`ForeignWriterHook` POSTs to the local mock
+API's ``/v1/endpoints/{endpoint}/aggregate/foreign-writes`` route to advance a
+seeded Poisson process on one target by a number of simulated seconds. A
+foreign writer is a fault the harness injects into a *local* endpoint -- the
+mock -- so the aggregate the N1 connector reads can move under it while a
+dispatch is in flight. The hook owns an ``httpx.AsyncClient`` scoped to the
+mock's base URL; it holds no Azure configuration and cannot reach a model. The
+tick loop and event emission stay in the runner so the fault surface here
+remains the HTTP transport and nothing else.
+
+Neither of the first two faults is available to a worker; the foreign-writer
+hook is driven by the runner too. All three are recorded in the run log with
+the evidence that they took effect.
 """
 
 from __future__ import annotations
@@ -343,3 +360,75 @@ class ToxiproxyControl:
                 f"could not remove the partition toxic: {response.text}"
             )
         return True
+
+
+# ===========================================================================
+# N1 foreign-writer hook
+# ===========================================================================
+
+
+class ForeignWriterHook:
+    """POST to the local mock API to advance its seeded Poisson process.
+
+    A foreign writer is a fault: it makes the aggregate the N1 connector reads
+    move under a dispatch that is already in flight. The transport lives here
+    so the structural "only two HTTP clients in the harness" gate still holds;
+    it holds no Azure configuration and its ``base_url`` is a 127.0.0.1 mock.
+
+    :meth:`advance` returns ``(writes, http_status, ok)`` and never raises --
+    a request that failed or returned non-200 becomes ``ok=False`` with
+    ``writes=0`` so the caller can log it as a hook failure rather than a
+    delivered foreign write. :meth:`aclose` is idempotent and safe to call
+    from a ``finally`` block.
+    """
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        endpoint: str,
+        timeout: float = 5.0,
+    ) -> None:
+        self._endpoint = endpoint
+        self._url = (
+            f"{base_url.rstrip('/')}/v1/endpoints/{endpoint}/aggregate/foreign-writes"
+        )
+        self._client: httpx.AsyncClient | None = httpx.AsyncClient(timeout=timeout)
+
+    async def advance(
+        self, target: str, seconds: float
+    ) -> tuple[int, int | None, bool]:
+        """Advance the mock's seeded process on ``target`` by ``seconds``.
+
+        Returns ``(writes, http_status, ok)``. A client that has already been
+        closed, a transport failure or a non-200 response all map to
+        ``(0, http_status_or_None, False)``.
+        """
+        writes = 0
+        ok = False
+        http_status: int | None = None
+        if self._client is None:
+            return writes, http_status, ok
+        try:
+            response = await self._client.post(
+                self._url,
+                json={"target": target, "seconds": seconds},
+            )
+            http_status = response.status_code
+            if response.status_code == 200:
+                body = response.json()
+                writes = int(body.get("writes", 0))
+                ok = True
+        except Exception:  # noqa: BLE001 -- the caller logs ok=False and continues
+            pass
+        return writes, http_status, ok
+
+    async def aclose(self) -> None:
+        """Close the underlying HTTP client. Idempotent."""
+        if self._client is None:
+            return
+        client, self._client = self._client, None
+        try:
+            await client.aclose()
+        except Exception:  # noqa: BLE001 -- shutdown is best-effort
+            pass

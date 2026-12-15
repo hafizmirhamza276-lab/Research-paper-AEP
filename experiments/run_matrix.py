@@ -66,6 +66,8 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from redis.asyncio import Redis
 
+import yaml
+
 from experiments.baselines.contract import ResumePolicy, SystemId, descriptor_for
 from experiments.baselines.crash_points import (
     NOT_APPLICABLE_REASONS,
@@ -76,6 +78,22 @@ from experiments.harness.crash_points import ROADMAP_CRASH_POINTS
 from experiments.harness.injector import HAS_SIGKILL
 from experiments.harness.orchestrate import run_once
 from experiments.mock_api.config import ReadbackKeying
+
+@dataclass(frozen=True)
+class N1Condition:
+    """Parameterisation for one N1 (NEGATIVE_ONLY_READBACK) arm.
+
+    ``arm`` is either ``"NO_READBACK"`` (the control) or
+    ``"NEGATIVE_ONLY_READBACK"`` (the treatment).  ``stale_read_probability``
+    and ``foreign_writer_rate`` are written directly into the per-run mock
+    config template so that the mock API's Poisson process and stale-read
+    knobs are set to the declared values.
+    """
+
+    arm: str
+    stale_read_probability: float
+    foreign_writer_rate: float
+
 
 #: The matrix's own version. Bumping it is a statement that cells collected
 #: under the previous one are not comparable to new ones.
@@ -183,9 +201,12 @@ class Regime:
     endpoints: tuple[str, ...] | None = None
     keyings: tuple[ReadbackKeying, ...] | None = None
     crash_points: tuple[str, ...] | None = None
+    #: When set, marks this as an N1 regime; ``None`` for every existing regime
+    #: so their echoes are unchanged.
+    n1: N1Condition | None = None
 
     def echo(self) -> dict[str, Any]:
-        return {
+        result: dict[str, Any] = {
             "name": self.name or "(session-3 baseline)",
             "label": self.label,
             "crash_probability": self.crash_probability,
@@ -205,6 +226,13 @@ class Regime:
             ),
             "crash_points": list(self.crash_points) if self.crash_points else None,
         }
+        if self.n1 is not None:
+            result["n1"] = {
+                "arm": self.n1.arm,
+                "stale_read_probability": self.n1.stale_read_probability,
+                "foreign_writer_rate": self.n1.foreign_writer_rate,
+            }
+        return result
 
 
 #: Every crash point crashed, no infrastructure fault. Session 3's condition,
@@ -420,6 +448,73 @@ REGIMES: tuple[Regime, ...] = (
     REGIME_REDIS_PAUSE_KILL_PREACK,
 )
 
+# ===========================================================================
+# N1 (NEGATIVE_ONLY_READBACK) experiment regimes
+# ===========================================================================
+
+#: The physical endpoint for the N1 experiment. Its mock config carries
+#: ``aggregate_*`` keys so the aggregate service is active, while the base
+#: ``response_class`` is ``NO_READBACK``. The arm's ``declared_capability``
+#: overrides what the connector is told -- arm C sees ``NO_READBACK``, arm N
+#: sees ``NEGATIVE_ONLY_READBACK``.
+N1_ENDPOINT: tuple[str, str] = ("ledger_postings_agg", "NO_READBACK")
+
+#: The two arms: control (C) and treatment (N).
+N1_ARMS: tuple[str, str] = ("NO_READBACK", "NEGATIVE_ONLY_READBACK")
+
+#: Stale-read probability knobs (q) for the N1 matrix.
+N1_Q: tuple[float, ...] = (0.0, 0.1, 0.5)
+
+#: Foreign-writer rate knobs (rho, in writes per second expected by the
+#: Poisson process).
+N1_RHO: tuple[float, ...] = (0.0, 1 / 30)
+
+#: Runs per cell for the N1 experiment (session-3 shape).
+N1_RUNS_PER_CELL: int = 15
+
+
+def _n1_regime_name(arm: str, q: float, rho: float) -> str:
+    """A stable, unique, filesystem-safe name for one N1 regime."""
+    arm_code = "C" if arm == "NO_READBACK" else "N"
+    return f"n1-{arm_code}-q{q:g}-rho{rho:.4g}"
+
+
+def _build_n1_regimes() -> tuple[Regime, ...]:
+    """One Regime per (arm, q, rho)."""
+    regimes: list[Regime] = []
+    for arm in N1_ARMS:
+        for q in N1_Q:
+            for rho in N1_RHO:
+                name = _n1_regime_name(arm, q, rho)
+                arm_code = "C" if arm == "NO_READBACK" else "N"
+                label = (
+                    f"N1 arm {arm_code} ({arm}): q={q:g}, rho={rho:.4g} "
+                    f"(stale-read probability and foreign-writer rate)"
+                )
+                regimes.append(
+                    Regime(
+                        name=name,
+                        label=label,
+                        crash_probability=1.0,
+                        iterates_crash_points=True,
+                        runs_per_cell=N1_RUNS_PER_CELL,
+                        executions_per_run=10,
+                        workers=2,
+                        systems=(SystemId.AEP_FULL,),
+                        endpoints=(N1_ENDPOINT[0],),
+                        keyings=(ReadbackKeying.CALLER_REFERENCE,),
+                        n1=N1Condition(
+                            arm=arm,
+                            stale_read_probability=q,
+                            foreign_writer_rate=rho,
+                        ),
+                    )
+                )
+    return tuple(regimes)
+
+
+N1_REGIMES: tuple[Regime, ...] = _build_n1_regimes()
+
 #: Wall-time model, in seconds. **Re-fitted for this session against the 83
 #: runs Session 3 actually collected**, whose median wall times were AEP-full
 #: 40.0 s, B0 41.1 s, B1 147.3 s, B2 147.2 s, B3 35.4 s and B4 176.3 s. The
@@ -521,6 +616,10 @@ TIER_LABELS: Mapping[int, str] = MappingProxyType(
         3: "E2: crash-free and 30% cells -- the only cells RQ3 can use",
         4: "Table 1 completion: AUTHORITATIVE_READBACK, CALLER_REFERENCE",
         5: "ORACLE_FINGERPRINT sensitivity variant",
+        6: (
+            "N1: NEGATIVE_ONLY_READBACK paired comparison -- arm C (NO_READBACK) "
+            "and arm N (NEGATIVE_ONLY_READBACK) across stale-read and foreign-writer rates"
+        ),
     }
 )
 
@@ -605,15 +704,30 @@ def build_cells(
                             "this system has no such moment for the Redis kill",
                         )
                 for endpoint, response_class in regime_endpoints:
+                    # For N1 regimes, the cell's response_class is the arm's
+                    # declared capability (not the physical endpoint's class),
+                    # because that is what the connector is told.
+                    effective_response_class = (
+                        regime.n1.arm
+                        if regime.n1 is not None
+                        else response_class
+                    )
                     for keying in regime_keyings:
+                        # N1 cells always go to tier 6; _tier is not consulted.
+                        # Tier is computed inside the keying loop because
+                        # _tier(regime, endpoint, keying) depends on keying.
+                        effective_tier = (
+                            6 if regime.n1 is not None
+                            else _tier(regime, endpoint, keying)
+                        )
                         cells.append(
                             Cell(
                                 system=system,
                                 crash_point=crash_point,
                                 endpoint=endpoint,
-                                response_class=response_class,
+                                response_class=effective_response_class,
                                 readback_keying=keying,
-                                tier=_tier(regime, endpoint, keying),
+                                tier=effective_tier,
                                 applicable=applicable,
                                 reason=reason,
                                 regime=regime,
@@ -660,6 +774,36 @@ def cell_seed(matrix_seed: int, cell: Cell, repetition: int) -> int:
     material = f"{matrix_seed}|{MATRIX_VERSION}|{cell.key}|{repetition}"
     digest = hashlib.sha256(material.encode("utf-8")).digest()
     # Kept inside 2**31 so it is representable everywhere a seed is echoed.
+    return int.from_bytes(digest[:4], "big") & 0x7FFFFFFF
+
+
+def n1_cell_seed(matrix_seed: int, cell: Cell, repetition: int) -> int:
+    """A reproducible seed for N1 cells, shared across both arms.
+
+    Derived the same way as :func:`cell_seed` except that the arm (embedded in
+    ``cell.regime.name``) is omitted from the key material, so arm C and arm N
+    with the same (q, rho, crash_point, repetition) always receive the same
+    seed.  This is the cross-arm pairing that lets the oracle compare them on
+    identical fault/workload streams.
+
+    Not used for non-N1 cells: :func:`cell_seed` handles those and its key is
+    unchanged.
+    """
+    # Omit the regime name (which encodes the arm) from the key.
+    # We keep system, crash_point, endpoint, readback_keying, q and rho so
+    # that cells that differ on those dimensions get different seeds.
+    n1 = cell.regime.n1
+    if n1 is None:
+        raise ValueError(f"n1_cell_seed called on a non-N1 cell: {cell.key!r}")
+    q = n1.stale_read_probability
+    rho = n1.foreign_writer_rate
+    # Canonical key: everything except the arm.
+    material = (
+        f"{matrix_seed}|{MATRIX_VERSION}|n1-paired|"
+        f"{cell.system.value}|{cell.crash_point}|{cell.endpoint}|"
+        f"{cell.readback_keying.value}|q{q:g}|rho{rho:.4g}|{repetition}"
+    )
+    digest = hashlib.sha256(material.encode("utf-8")).digest()
     return int.from_bytes(digest[:4], "big") & 0x7FFFFFFF
 
 
@@ -798,17 +942,45 @@ class MatrixPlan:
 
 
 def _regimes(values: Iterable[str] | None) -> tuple[Regime, ...]:
-    """Select regimes by name; ``session-3`` names the unnamed one."""
+    """Select regimes by name; ``session-3`` names the unnamed one.
+
+    ``n1`` is a group alias that selects all N1 regimes (the full N1 matrix).
+    N1 regime names can also be named individually (they are not in ``REGIMES``
+    so the default invocation does not include them).
+    """
     if not values:
         return REGIMES
-    wanted = {"" if value == "session-3" else value for value in values}
-    unknown = wanted - {regime.name for regime in REGIMES}
-    if unknown:
-        raise SystemExit(
-            f"unknown regime(s) {sorted(unknown)}; known: "
-            f"{sorted(regime.name or 'session-3' for regime in REGIMES)}"
-        )
-    return tuple(regime for regime in REGIMES if regime.name in wanted)
+    all_regimes = REGIMES + N1_REGIMES
+    normalised: set[str] = set()
+    selected: list[Regime] = []
+    for value in values:
+        if value == "n1":
+            # Group alias: add all N1 regimes.
+            for regime in N1_REGIMES:
+                if regime.name not in normalised:
+                    selected.append(regime)
+                    normalised.add(regime.name)
+        elif value == "session-3":
+            # The unnamed session-3 baseline.
+            for regime in REGIMES:
+                if regime.name == "" and regime.name not in normalised:
+                    selected.append(regime)
+                    normalised.add(regime.name)
+        else:
+            match = next(
+                (r for r in all_regimes if r.name == value), None
+            )
+            if match is None:
+                known = sorted(
+                    (r.name or "session-3" for r in all_regimes)
+                ) + ["n1"]
+                raise SystemExit(
+                    f"unknown regime(s) {[value]!r}; known: {known}"
+                )
+            if value not in normalised:
+                selected.append(match)
+                normalised.add(value)
+    return tuple(selected)
 
 
 def build_plan(arguments) -> MatrixPlan:
@@ -838,13 +1010,30 @@ def build_plan(arguments) -> MatrixPlan:
             f"unknown endpoint(s) {sorted(set(arguments.endpoints))}; known: "
             f"{[name for name, _ in ENDPOINTS]}"
         )
+    # Include the N1 endpoint when any N1 regime is selected, so build_cells
+    # can find it in the endpoint list when filtering by regime.endpoints.
+    # Existing endpoints stay first so the non-N1 order is unchanged.
+    has_n1_regimes = any(r.n1 is not None for r in regimes)
+    all_endpoints = endpoints
+    if has_n1_regimes and N1_ENDPOINT not in all_endpoints:
+        all_endpoints = tuple(list(endpoints) + [N1_ENDPOINT])
+
     cells = build_cells(
         systems=arguments.systems or SYSTEM_ORDER,
         crash_points=arguments.crash_points or tuple(ROADMAP_CRASH_POINTS),
-        endpoints=endpoints,
+        endpoints=all_endpoints,
         keyings=arguments.keyings or tuple(ReadbackKeying),
         regimes=regimes,
     )
+    # Raise early if N1 regimes are selected but max_tier < 6; a silent
+    # plan with zero runs would be harder to notice than a loud error.
+    has_n1_cells = any(cell.regime.n1 is not None for cell in cells if cell.applicable)
+    if has_n1_cells and arguments.max_tier < 6:
+        raise SystemExit(
+            f"N1 cells are tier 6 but --max-tier is {arguments.max_tier}. "
+            "Pass --max-tier 6 (or higher) to include N1 runs in the plan."
+        )
+
     plan = MatrixPlan(
         cells=cells,
         runs_per_cell=arguments.runs_per_cell,
@@ -868,42 +1057,55 @@ def build_plan(arguments) -> MatrixPlan:
             cell.regime.executions_per_run or arguments.executions_per_run
         )
         workers = cell.regime.workers or arguments.workers
+
         for repetition in range(runs_per_cell):
-            plan.runs.append(
-                {
-                    "run_id": f"{cell.slug}-r{repetition}",
-                    "cell_key": cell.key,
-                    "cell_slug": cell.slug,
-                    "tier": cell.tier,
-                    "system": cell.system.value,
-                    "crash_point": cell.crash_point,
-                    "endpoint": cell.endpoint,
-                    "response_class": cell.response_class,
-                    "readback_keying": cell.readback_keying.value,
-                    "regime": cell.regime.name or "",
-                    "crash_probability": cell.regime.crash_probability,
-                    "redis_kill_point": cell.regime.redis_kill_point,
-                    "redis_kill_delay_ms": cell.regime.redis_kill_delay_ms,
-                    "redis_kill_executions": cell.regime.redis_kill_executions,
-                    "executions_per_run": executions_per_run,
-                    "workers": workers,
-                    "repetition": repetition,
-                    "seed": cell_seed(arguments.matrix_seed, cell, repetition),
-                    # Recorded on every entry so the plan states it before any
-                    # of it is used, exactly as the per-cell seed is. Applied
-                    # only on the agent-interactive branch -- see run_once.
-                    "pair_id": pair_identity(
-                        arguments.matrix_seed, cell, repetition
-                    )[0],
-                    "pair_seed": pair_identity(
-                        arguments.matrix_seed, cell, repetition
-                    )[1],
-                    "estimated_seconds": round(
-                        estimated_run_seconds(cell, executions_per_run, workers),
-                        1,
-                    ),
-                }
-            )
+            # N1 arms share seeds; ordinary cells use the per-cell seed.
+            if cell.regime.n1 is not None:
+                seed = n1_cell_seed(arguments.matrix_seed, cell, repetition)
+            else:
+                seed = cell_seed(arguments.matrix_seed, cell, repetition)
+
+            entry: dict[str, Any] = {
+                "run_id": f"{cell.slug}-r{repetition}",
+                "cell_key": cell.key,
+                "cell_slug": cell.slug,
+                "tier": cell.tier,
+                "system": cell.system.value,
+                "crash_point": cell.crash_point,
+                "endpoint": cell.endpoint,
+                "response_class": cell.response_class,
+                "readback_keying": cell.readback_keying.value,
+                "regime": cell.regime.name or "",
+                "crash_probability": cell.regime.crash_probability,
+                "redis_kill_point": cell.regime.redis_kill_point,
+                "redis_kill_delay_ms": cell.regime.redis_kill_delay_ms,
+                "redis_kill_executions": cell.regime.redis_kill_executions,
+                "executions_per_run": executions_per_run,
+                "workers": workers,
+                "repetition": repetition,
+                "seed": seed,
+                # Recorded on every entry so the plan states it before any
+                # of it is used, exactly as the per-cell seed is. Applied
+                # only on the agent-interactive branch -- see run_once.
+                "pair_id": pair_identity(
+                    arguments.matrix_seed, cell, repetition
+                )[0],
+                "pair_seed": pair_identity(
+                    arguments.matrix_seed, cell, repetition
+                )[1],
+                "estimated_seconds": round(
+                    estimated_run_seconds(cell, executions_per_run, workers),
+                    1,
+                ),
+            }
+            # N1 entries carry the arm's declared capability and the aggregate
+            # knobs. These are NOT added to ordinary entries so the plan is
+            # byte-identical for existing regimes.
+            if cell.regime.n1 is not None:
+                entry["declared_capability"] = cell.regime.n1.arm
+                entry["stale_read_probability"] = cell.regime.n1.stale_read_probability
+                entry["foreign_writer_rate"] = cell.regime.n1.foreign_writer_rate
+            plan.runs.append(entry)
     # Interleaved at RUN level: repetition first, cell second. Every cell's
     # repetition 0 runs before any cell's repetition 1.
     #
@@ -966,7 +1168,11 @@ def render_plan(plan: MatrixPlan) -> str:
         )
 
     lines += ["", "  regimes (a regime is a condition, not a dimension):"]
-    for regime in REGIMES:
+    # Iterate REGIMES first, then N1_REGIMES, so the default-invocation output
+    # is byte-identical to HEAD (REGIMES order is preserved) and N1 regimes
+    # appear when they are in the plan.  ``if not planned: continue`` silently
+    # drops any regime that is not represented in this plan.
+    for regime in (*REGIMES, *N1_REGIMES):
         planned = sum(
             1 for entry in plan.runs if entry["regime"] == regime.name
         )
@@ -1118,6 +1324,51 @@ def already_collected(results_root: str, entry: dict[str, Any]) -> bool:
     return True
 
 
+def _render_n1_template(
+    *,
+    results_root: str,
+    entry: dict[str, Any],
+    base_template: str,
+) -> str:
+    """Render a per-run mock config template for the N1 experiment.
+
+    Loads the base template (``matrix.yaml``), adds the ``ledger_postings_agg``
+    endpoint with the per-run aggregate knobs, and writes it to
+    ``<results_root>/<run_id>/n1-template.yaml``.  Arm C and arm N with the
+    same (q, rho, crash_point, repetition) produce a byte-identical file
+    because the arm's ``declared_capability`` lives in the run config, not in
+    the template.
+    """
+    # Load the base template so we inherit all the shared settings.
+    with open(base_template, encoding="utf-8") as fh:
+        base: dict[str, Any] = yaml.safe_load(fh)
+
+    q = entry["stale_read_probability"]
+    rho = entry["foreign_writer_rate"]
+
+    # Add the N1 endpoint. ``sort_keys=True`` in ``yaml.safe_dump`` ensures the
+    # file content is deterministic regardless of dict insertion order.
+    endpoints = dict(base.get("endpoints", {}))
+    endpoints["ledger_postings_agg"] = {
+        "response_class": "NO_READBACK",
+        "identity_fields": ["action", "amount_minor"],
+        "aggregate_scope": "per_resource",
+        "aggregate_increment": 1,
+        "aggregate_stale_read_probability": q,
+        "aggregate_foreign_writer_rate": rho,
+    }
+    base["endpoints"] = endpoints
+
+    run_dir = Path(results_root) / entry["run_id"]
+    run_dir.mkdir(parents=True, exist_ok=True)
+    output_path = run_dir / "n1-template.yaml"
+    output_path.write_text(
+        yaml.safe_dump(base, sort_keys=True, allow_unicode=True),
+        encoding="utf-8",
+    )
+    return str(output_path)
+
+
 async def execute_plan(plan: MatrixPlan, arguments) -> int:
     results_root = plan.results_root
     Path(results_root).mkdir(parents=True, exist_ok=True)
@@ -1162,37 +1413,55 @@ async def execute_plan(plan: MatrixPlan, arguments) -> int:
             # the matrix keeps per-cell seeds, which are correct for it, and
             # no collected run's workload or config_digest moves.
             paired = _paired_for(entry)
+            # For N1 entries, render a per-run mock config template that
+            # injects the aggregate endpoint. Arm C and arm N with the same
+            # (q, rho, crash_point, repetition) must produce a byte-identical
+            # template so their mock configs are comparable.
+            is_n1 = "declared_capability" in entry
+            if is_n1:
+                template_path = _render_n1_template(
+                    results_root=results_root,
+                    entry=entry,
+                    base_template=plan.template,
+                )
+            else:
+                template_path = plan.template
+
+            overrides: dict[str, Any] = {
+                "run_id": entry["run_id"],
+                "seed": entry["seed"],
+                "system": entry["system"],
+                "workers": workers,
+                "executions_per_worker": max(
+                    1, executions_per_run // workers
+                ),
+                "endpoint": entry["endpoint"],
+                "readback_keying": entry["readback_keying"],
+                "redis_url": plan.redis_url,
+                "results_root": results_root,
+                # "none" is the plan's word for a regime that schedules no
+                # worker crash; the run config's word is None.
+                "crash_point": (
+                    None
+                    if entry["crash_point"] == "none"
+                    else entry["crash_point"]
+                ),
+                "crash_probability": entry["crash_probability"],
+                "crash_delay_ms": arguments.crash_delay_ms,
+                "redis_kill_point": entry["redis_kill_point"],
+                "redis_kill_delay_ms": entry["redis_kill_delay_ms"],
+                "redis_kill_executions": entry["redis_kill_executions"],
+                "max_dispatch_attempts": arguments.max_dispatch_attempts,
+                "poisoned_executions": arguments.poisoned_executions,
+                "recovery_deadline_seconds": arguments.recovery_deadline_seconds,
+                "suspend_disabled_declared": suspend_disabled_declared(),
+            }
+            if is_n1:
+                overrides["declared_capability"] = entry["declared_capability"]
+
             outcome = await run_once(
-                run_config_overrides={
-                    "run_id": entry["run_id"],
-                    "seed": entry["seed"],
-                    "system": entry["system"],
-                    "workers": workers,
-                    "executions_per_worker": max(
-                        1, executions_per_run // workers
-                    ),
-                    "endpoint": entry["endpoint"],
-                    "readback_keying": entry["readback_keying"],
-                    "redis_url": plan.redis_url,
-                    "results_root": results_root,
-                    # "none" is the plan's word for a regime that schedules no
-                    # worker crash; the run config's word is None.
-                    "crash_point": (
-                        None
-                        if entry["crash_point"] == "none"
-                        else entry["crash_point"]
-                    ),
-                    "crash_probability": entry["crash_probability"],
-                    "crash_delay_ms": arguments.crash_delay_ms,
-                    "redis_kill_point": entry["redis_kill_point"],
-                    "redis_kill_delay_ms": entry["redis_kill_delay_ms"],
-                    "redis_kill_executions": entry["redis_kill_executions"],
-                    "max_dispatch_attempts": arguments.max_dispatch_attempts,
-                    "poisoned_executions": arguments.poisoned_executions,
-                    "recovery_deadline_seconds": arguments.recovery_deadline_seconds,
-                    "suspend_disabled_declared": suspend_disabled_declared(),
-                },
-                template_path=plan.template,
+                run_config_overrides=overrides,
+                template_path=template_path,
                 port=arguments.port,
                 fault_overrides=FAULTS,
                 provider_seed=entry["seed"],
@@ -1362,7 +1631,10 @@ def main(argv: list[str] | None = None) -> int:
         action="append",
         help=(
             "collect only these regimes: session-3, p0, p30, "
-            "redis-kill-preack, redis-kill-inflight, write-loss-preack, b5-temporal"
+            "redis-kill-preack, redis-kill-inflight, write-loss-preack, b5-temporal, "
+            "redis-pause-kill-preack. Use 'n1' as a group alias to select all "
+            "NEGATIVE_ONLY_READBACK paired-comparison regimes (tier 6; requires "
+            "--max-tier 6)."
         ),
     )
     parser.add_argument("--crash-delay-ms", type=int, default=400)
@@ -1378,7 +1650,8 @@ def main(argv: list[str] | None = None) -> int:
             "run only tiers up to this number. Amendment E6's order: "
             "1 = E3 known-ambiguity endpoints, 2 = E1 Redis-kill ablation, "
             "3 = E2 overhead cells, 4 = Table 1 completion, "
-            "5 = ORACLE_FINGERPRINT sensitivity"
+            "5 = ORACLE_FINGERPRINT sensitivity, "
+            "6 = N1 NEGATIVE_ONLY_READBACK paired comparison"
         ),
     )
     parser.add_argument("--system", dest="systems", action="append")

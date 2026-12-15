@@ -56,7 +56,10 @@ async def run_recovery(config: RunConfig) -> int:
         config.effective_worker_redis_url, decode_responses=True
     )
     connector = build_connector(
-        config, items=index_by_execution_id(plan_workload(config))
+        config,
+        items=index_by_execution_id(plan_workload(config)),
+        emit=log.emit,
+        role="recovery",
     )
     stop = stop_file(config)
 

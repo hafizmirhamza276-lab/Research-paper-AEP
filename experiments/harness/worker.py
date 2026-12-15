@@ -206,7 +206,10 @@ async def run_worker(
         redis_url=config.effective_worker_redis_url,
     )
     connector = build_connector(
-        config, items=index_by_execution_id(plan_workload(config))
+        config,
+        items=index_by_execution_id(plan_workload(config)),
+        emit=log.emit,
+        role="worker",
     )
     # Phase 13 prerequisite. Marks the instant provider bytes leave, so each
     # arm's post-arming exposure is measured rather than argued. Gated on the

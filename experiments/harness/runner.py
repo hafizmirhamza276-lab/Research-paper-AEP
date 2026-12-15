@@ -42,6 +42,7 @@ from typing import Any, Sequence
 
 from redis.asyncio import Redis
 
+from aep_core.core.connector_contract import AGGREGATE_READBACK_CAPABILITIES, ReconciliationCapability
 from aep_core.core.intents import IntentLedgerStore, IntentStatus
 
 from experiments.baselines.contract import ResumePolicy
@@ -52,6 +53,7 @@ from experiments.harness.config import RunConfig, load_run_config
 from experiments.harness.crash_points import roadmap_name_for
 from experiments.harness.events import EventLog, merge_event_shards, read_events
 from experiments.harness.faults import (
+    ForeignWriterHook,
     ToxiproxyControl,
     restart_after_hard_kill,
     restart_redis_and_verify_aof,
@@ -75,6 +77,7 @@ from experiments.harness.redis_kill import (
     REDIS_KILL_EXECUTIONS_VARIABLE,
     REDIS_KILL_POINT_VARIABLE,
 )
+from experiments.harness.n1_oracle import run_n1_oracle
 from experiments.harness.reconcile import (
     poisoned_detection_latencies,
     reconcile,
@@ -82,6 +85,11 @@ from experiments.harness.reconcile import (
 )
 from experiments.harness.workload import plan_workload, worker_items
 from experiments.mock_api.config import load_config
+
+#: How often the foreign-writer pump ticks, in seconds.  One tick per second
+#: keeps the delivered window small enough to be useful without hammering the
+#: provider.
+FOREIGN_TICK_SECONDS: float = 1.0
 
 #: The instance's own assertion that it is disposable. Same key, same meaning,
 #: as ``tests/conftest.py``.
@@ -513,6 +521,22 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
     config_path.write_text(json.dumps(config.echo(), indent=2), encoding="utf-8")
 
     mock_api_config = load_config(config.mock_api_config_path)
+
+    # Fail early when N1 is declared but the endpoint has no aggregate.
+    # An N1 connector reads an aggregate on every dispatch; without one, every
+    # execution would error rather than producing a recoverable result.
+    declared_cap = getattr(config, "declared_capability", None)
+    if declared_cap is not None:
+        cap_enum = ReconciliationCapability(declared_cap)
+        if cap_enum in AGGREGATE_READBACK_CAPABILITIES:
+            ep_cfg = mock_api_config.endpoint(config.endpoint)
+            if ep_cfg.aggregate is None:
+                raise RunAborted(
+                    f"declared_capability is {declared_cap!r} but endpoint "
+                    f"{config.endpoint!r} has no aggregate configured; "
+                    "add aggregate_* keys to the endpoint in the mock config"
+                )
+
     plan = plan_workload(config)
     execution_ids = [item.execution_id for item in plan]
 
@@ -532,6 +556,13 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
     poisoned_ids: list[str] = []
     settled = False
     removed = 0
+    # Initialised here (before try) so the finally block can always stop the
+    # pump even when an exception is raised before the pump is started. The
+    # hook is kept alongside the task so its HTTP client is guaranteed to be
+    # closed, including on the path where the pump task never gets scheduled.
+    foreign_stop = asyncio.Event()
+    foreign_pump_task: asyncio.Task | None = None
+    foreign_hook: ForeignWriterHook | None = None
 
     try:
         await assert_disposable_redis(redis_client, config.redis_url)
@@ -608,6 +639,36 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
             log.emit("recovery_spawned", recovery_pid=recovery_process.pid)
 
         poisoned_ids = await poison_executions(config, redis_client, log)
+
+        # N1 foreign-writer pump: advance the mock API's Poisson process for
+        # each target while workers are running AND during settling.  Recovery
+        # reads a1 during settling; keeping the pump alive through settling is
+        # what makes the rho factor non-void (a foreign write can land in the
+        # [a0 read, a1 read] window only if the pump is running during that
+        # window).  Stopped after wait_until_settled returns, before final
+        # classification.  With rho=0 or no aggregate the pump is not started
+        # and no events are emitted.
+        ep_config = mock_api_config.endpoint(config.endpoint)
+        if (
+            ep_config.aggregate is not None
+            and ep_config.aggregate.foreign_writer_rate > 0
+        ):
+            # The HTTP transport lives in experiments/harness/faults.py; the
+            # tick loop and event emission stay here.  See the module docstring
+            # of faults.py for why there are only two HTTP clients in the
+            # harness, and why this is one of them.
+            foreign_hook = ForeignWriterHook(
+                base_url=config.mock_api_base_url,
+                endpoint=config.endpoint,
+            )
+            foreign_pump_task = asyncio.create_task(
+                _foreign_pump(
+                    plan=list(plan),
+                    hook=foreign_hook,
+                    log=log,
+                    stop_event=foreign_stop,
+                )
+            )
 
         # Worker slots run concurrently; each is a serial chain of lifetimes,
         # so a thread per slot is the whole of the concurrency needed here.
@@ -690,6 +751,23 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
             log.emit("settling_skipped", system=config.system.value)
         log.emit("settled", settled=settled)
 
+        # Stop the foreign-writer pump now that settling is complete.
+        # Recovery reads a1 DURING settling (wait_until_settled above), so the
+        # pump must have been running throughout that window.  Stopping here —
+        # not at all_workers_finished — is what makes rho non-void: a foreign
+        # write can land in [a0 read, a1 read] only while the pump is alive.
+        # The hook (its HTTP client) is closed in the finally block so the
+        # exception path cannot leak sockets.
+        if foreign_pump_task is not None:
+            foreign_stop.set()
+            try:
+                await asyncio.wait_for(foreign_pump_task, timeout=10.0)
+            except asyncio.TimeoutError:
+                foreign_pump_task.cancel()
+            except Exception:  # noqa: BLE001
+                pass
+            foreign_pump_task = None
+
         for execution_id in execution_ids:
             outcome = await classify_execution(config, redis_client, execution_id)
             log.emit(
@@ -701,6 +779,37 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
                 dispatch_attempts=outcome.dispatch_attempts,
                 intent_id=outcome.intent_id,
             )
+            # For N1 runs, also emit the intent record details so the oracle
+            # can read last_transition_reason and aggregate_baseline offline.
+            if declared_cap is not None:
+                try:
+                    state = await store.get_execution(execution_id)
+                    last_reason: str | None = None
+                    agg_baseline_echo: dict | None = None
+                    if state is not None and state.intent_ledger:
+                        intent = sorted(
+                            state.intent_ledger.values(),
+                            key=lambda it: it.prepared_at,
+                        )[-1]
+                        if intent.transitions:
+                            last_reason = intent.transitions[-1].reason
+                        if intent.aggregate_baseline is not None:
+                            ab = intent.aggregate_baseline
+                            agg_baseline_echo = {
+                                "a0": ab.a0,
+                                "aggregate_key": ab.aggregate_key,
+                                "d": ab.d,
+                            }
+                except Exception:  # noqa: BLE001 -- missing intent is recorded
+                    last_reason = None
+                    agg_baseline_echo = None
+                log.emit(
+                    "n1_intent_record",
+                    execution_id=execution_id,
+                    status=outcome.status,
+                    last_transition_reason=last_reason,
+                    aggregate_baseline=agg_baseline_echo,
+                )
         for execution_id in poisoned_ids:
             log.emit(
                 "poisoned_final_state",
@@ -708,6 +817,19 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
                 present=bool(await redis_client.exists(f"aep:state:{execution_id}")),
             )
     finally:
+        # Ensure the pump cannot be left running if an exception bypassed the
+        # post-settling stop above.  cancel() is safe on an already-done task.
+        if foreign_pump_task is not None and not foreign_pump_task.done():
+            foreign_stop.set()
+            foreign_pump_task.cancel()
+            try:
+                await foreign_pump_task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+        # Close the hook's HTTP client exactly once, even if the task was
+        # never scheduled.  aclose() is idempotent.
+        if foreign_hook is not None:
+            await foreign_hook.aclose()
         stop_path.touch()
         if recovery_process is not None:
             try:
@@ -740,16 +862,49 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
     # that started nothing reconciles perfectly and means nothing.
     assert_run_is_not_empty(records, len(plan))
     report = reconcile(merged, mock_api_config.ledger_path)
-    summary_path = write_summary(
-        config.results_dir,
-        report,
-        settled=settled,
-        keys_removed=removed,
-        poisoned_detection=poisoned_detection_latencies(records),
-        crash_injections=len(
+
+    extra: dict[str, Any] = {
+        "settled": settled,
+        "keys_removed": removed,
+        "poisoned_detection": poisoned_detection_latencies(records),
+        "crash_injections": len(
             [record for record in records if record.get("event") == "crash_injected"]
         ),
-    )
+    }
+
+    # N1 oracle: only when the run declares a capability.
+    if declared_cap is not None:
+        ep_config = mock_api_config.endpoint(config.endpoint)
+        mock_run_log = Path(mock_api_config.ledger_path).with_suffix(".run.jsonl")
+        n1_block = run_n1_oracle(
+            events=merged,
+            ledger_path=mock_api_config.ledger_path,
+            mock_run_log_path=mock_run_log,
+            declared_capability=declared_cap,
+            plan_items=plan,
+            run_id=config.run_id,
+            # Use config.crash_point (the roadmap name, e.g. "mid_dispatch")
+            # so the analysis script can group by the six roadmap names.
+            # config.resolved_crash_point.value is the internal CrashPoint enum
+            # value (e.g. "AFTER_PREFLIGHT_BEFORE_REQUEST_TRANSMISSION") and
+            # is NOT what the analysis script groups on.  redis_kill_point is
+            # also not substituted: it is a separate fault mechanism and not
+            # the crash point that describes where the worker died.
+            crash_point=config.crash_point or "",
+            stale_read_probability=(
+                ep_config.aggregate.stale_read_probability
+                if ep_config.aggregate is not None
+                else 0.0
+            ),
+            foreign_writer_rate=(
+                ep_config.aggregate.foreign_writer_rate
+                if ep_config.aggregate is not None
+                else 0.0
+            ),
+        )
+        extra["n1"] = n1_block
+
+    summary_path = write_summary(config.results_dir, report, **extra)
     return {
         "events": str(merged),
         "summary": str(summary_path),
@@ -778,6 +933,61 @@ async def poison_executions(
         poisoned.append(execution_id)
         log.emit("execution_poisoned", execution_id=execution_id, index=index)
     return poisoned
+
+
+async def _foreign_pump(
+    *,
+    plan: list,
+    hook: ForeignWriterHook,
+    log: "EventLog",
+    stop_event: asyncio.Event,
+) -> None:
+    """Advance the mock API's foreign-write Poisson process every tick.
+
+    One POST per target per tick, passing the elapsed seconds since the last
+    tick so the provider advances its seeded process by exactly that interval.
+    The POST itself is owned by ``hook`` (see
+    :class:`experiments.harness.faults.ForeignWriterHook`); this coroutine
+    only drives the tick loop and emits events.  A call that fails or returns
+    non-200 comes back from ``hook.advance`` as ``ok=False`` with ``writes=0``
+    and is logged that way; it does not count as a delivered foreign write.
+
+    Stopped by setting ``stop_event`` before final classification.  The hook's
+    HTTP client is closed by the caller's ``finally`` block, not here, so an
+    early cancellation of this task cannot leak sockets.
+    """
+    targets = list({item.target for item in plan})
+    last_tick: dict[str, float] = {t: time.monotonic() for t in targets}
+
+    while not stop_event.is_set():
+        # Wait for the next tick or until stopped.
+        try:
+            await asyncio.wait_for(
+                asyncio.shield(stop_event.wait()),
+                timeout=FOREIGN_TICK_SECONDS,
+            )
+        except asyncio.TimeoutError:
+            pass
+        if stop_event.is_set():
+            break
+
+        now = time.monotonic()
+        for target in targets:
+            elapsed = now - last_tick[target]
+            last_tick[target] = now
+            # target is always f"account-{execution_id}" per
+            # experiments/harness/workload.py plan_workload(), which sets
+            # target=f"account-{execution_id}" for every WorkloadItem.
+            execution_id = target[len("account-"):] if target.startswith("account-") else target
+            writes, http_status, ok = await hook.advance(target, elapsed)
+            log.emit(
+                "foreign_writes_delivered",
+                execution_id=execution_id,
+                target=target,
+                writes=writes,
+                http_status=http_status,
+                ok=ok,
+            )
 
 
 def default_run_id() -> str:

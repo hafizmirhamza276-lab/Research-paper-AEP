@@ -27,6 +27,7 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
+from aep_core.core.connector_contract import ReconciliationCapability
 from aep_core.core.intent_workflow import ConnectorPolicy, DispatchMode
 
 from experiments.baselines.contract import (
@@ -141,6 +142,14 @@ class RunConfig:
 
     config_version: str = RUN_CONFIG_VERSION
 
+    # -- N1 (NEGATIVE_ONLY_READBACK arm declaration) -----------------------
+    #: When ``None`` this field is *excluded* from ``_body()`` so that every
+    #: existing ``config_digest`` is byte-identical.  When set to a valid
+    #: :class:`ReconciliationCapability` string it is included and therefore
+    #: changes the digest, ensuring a declared-capability run is never pooled
+    #: with a no-declaration run of the same configuration.
+    declared_capability: str | None = None
+
     # -- validation --------------------------------------------------------
 
     def __post_init__(self) -> None:
@@ -195,6 +204,15 @@ class RunConfig:
                 f"unsupported run config version {self.config_version!r}; this "
                 f"harness understands {RUN_CONFIG_VERSION!r}"
             )
+        if self.declared_capability is not None:
+            try:
+                ReconciliationCapability(self.declared_capability)
+            except ValueError:
+                raise ValueError(
+                    f"declared_capability {self.declared_capability!r} is not a "
+                    f"valid ReconciliationCapability; permitted: "
+                    f"{[m.value for m in ReconciliationCapability]}"
+                ) from None
 
         # Raises KeyError on a typo rather than silently running without a
         # crash, CrashPointNotApplicable when this system has no such moment,
@@ -256,6 +274,11 @@ class RunConfig:
     def _body(self) -> dict[str, Any]:
         body: dict[str, Any] = {}
         for entry in fields(self):
+            # ``declared_capability`` is excluded when ``None`` so that every
+            # existing config_digest is byte-identical.  It is included when
+            # set, which makes a declared-capability run's digest distinct.
+            if entry.name == "declared_capability" and self.declared_capability is None:
+                continue
             value = getattr(self, entry.name)
             body[entry.name] = value.value if hasattr(value, "value") else value
         point = self.resolved_crash_point
