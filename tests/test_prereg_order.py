@@ -291,3 +291,24 @@ def test_update_blobs_pins_the_line_ending_on_every_platform(
     assert raw.endswith(b"\n")
     # And it is still the record it claims to be.
     assert json.loads(raw.decode("utf-8"))["blobs"][PRED]["first"]
+
+
+# --------------------------------------------------------------------------
+# Phase 59 (N1.4b-1): the N1 results root is registered BEFORE its data, so
+# the first data commit is order-checked against the phase 58 prediction
+# instead of failing as UNMAPPED -- or, worse, being pointed at whatever file
+# is to hand once the data already exists.
+# --------------------------------------------------------------------------
+
+N1_ROOT = "experiments/results/n1-negative-only-2026-12-15"
+N1_PRED = "reports/phase-report-58-n1-prediction-2026-12-15.md"
+
+
+def test_n1_root_is_registered_against_the_phase58_prediction():
+    cell = audit.EXPECTED.get(N1_ROOT)
+    assert cell is not None, f"{N1_ROOT} is missing from EXPECTED"
+    assert cell.prediction == N1_PRED, (
+        f"{N1_ROOT} points at {cell.prediction!r}, not {N1_PRED!r}")
+    assert not cell.predates_rule, "the N1 cell must not be exempt"
+    # And the prediction is one check_blobs pins, so a later edit is visible.
+    assert N1_PRED in audit.prediction_paths(audit.EXPECTED)

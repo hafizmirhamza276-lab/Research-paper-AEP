@@ -242,6 +242,14 @@ EXPECTED: dict[str, Cell] = {
              "amendments 8 (paired seeding) and 9 (transmission boundary); "
              "amendment 7 withdrew the stage-30 clause before it.",
     ),
+    # Phase 59 (N1.4b-1). Registered before any data exists, the shape phase
+    # 54 used: inert until discover() finds the root, then order-checked.
+    "experiments/results/n1-negative-only-2026-12-15": Cell(
+        "reports/phase-report-58-n1-prediction-2026-12-15.md", None,
+        note="N1 NEGATIVE_ONLY_READBACK collection, 1 080 runs, "
+             "pre-registered in phase 58 (bb44175). Collection command in "
+             "section 6 of the prediction file.",
+    ),
 }
 
 
