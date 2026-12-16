@@ -1,0 +1,134 @@
+runs 1080 progress lines 1080 ids match True
+agrees=False (summary): 94  (progress): 94
+classification (arm, q>0, has UNSOUND): {('N', True, True): 94}
+outside arm-N/q>0/UNSOUND: []
+runs where #disagreements != #UNSOUND or lost != UNSOUND: 0 []
+UNSOUND>0 but agrees=True: []
+UNSOUND total in disagreeing runs: 223  total UNSOUND all runs: 223
+
+per (q, rho, crash point): runs  [UNSOUND execs]
+  q=0.1 rho=0.0 after_resolution_before_barrier      1  [1]
+  q=0.1 rho=0.0 after_response_before_resolution     9  [13]
+  q=0.1 rho=0.0 mid_dispatch                        10  [13]
+  q=0.1 rho=0.0333 after_resolution_before_barrier      2  [2]
+  q=0.1 rho=0.0333 after_response_before_resolution     3  [3]
+  q=0.1 rho=0.0333 mid_dispatch                         6  [6]
+  q=0.5 rho=0.0 after_resolution_before_barrier      4  [4]
+  q=0.5 rho=0.0 after_response_before_resolution    15  [63]
+  q=0.5 rho=0.0 mid_dispatch                        15  [66]
+  q=0.5 rho=0.0333 after_resolution_before_barrier      2  [2]
+  q=0.5 rho=0.0333 after_response_before_resolution    13  [23]
+  q=0.5 rho=0.0333 mid_dispatch                        14  [27]
+
+full list: arm q rho crash_point UNSOUND lost dup n_disagreements run_id
+   N 0.1 0.0 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-df08d4a5-r12
+   N 0.1 0.0 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r0
+   N 0.1 0.0 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r10
+   N 0.1 0.0 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r12
+   N 0.1 0.0 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r14
+   N 0.1 0.0 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r6
+   N 0.1 0.0 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r9
+   N 0.1 0.0 after_response_before_resolution 2 2 0 2 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r2
+   N 0.1 0.0 after_response_before_resolution 2 2 0 2 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r3
+   N 0.1 0.0 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-68ffdece-r4
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r0
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r10
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r11
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r12
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r3
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r5
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r6
+   N 0.1 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r7
+   N 0.1 0.0 mid_dispatch 2 2 0 2 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r2
+   N 0.1 0.0 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-5d1472c3-r14
+   N 0.1 0.0333 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-7012ca64-r13
+   N 0.1 0.0333 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-7012ca64-r8
+   N 0.1 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-b63395b1-r4
+   N 0.1 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-b63395b1-r6
+   N 0.1 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-b63395b1-r7
+   N 0.1 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-82c5658f-r0
+   N 0.1 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-82c5658f-r1
+   N 0.1 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-82c5658f-r10
+   N 0.1 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-82c5658f-r12
+   N 0.1 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-82c5658f-r4
+   N 0.1 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-82c5658f-r9
+   N 0.5 0.0 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-155b5457-r11
+   N 0.5 0.0 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-155b5457-r13
+   N 0.5 0.0 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-155b5457-r3
+   N 0.5 0.0 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-155b5457-r9
+   N 0.5 0.0 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r12
+   N 0.5 0.0 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r4
+   N 0.5 0.0 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r7
+   N 0.5 0.0 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r9
+   N 0.5 0.0 after_response_before_resolution 4 4 0 4 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r1
+   N 0.5 0.0 after_response_before_resolution 4 4 0 4 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r10
+   N 0.5 0.0 after_response_before_resolution 4 4 0 4 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r11
+   N 0.5 0.0 after_response_before_resolution 4 4 0 4 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r14
+   N 0.5 0.0 after_response_before_resolution 4 4 0 4 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r2
+   N 0.5 0.0 after_response_before_resolution 4 4 0 4 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r6
+   N 0.5 0.0 after_response_before_resolution 5 5 0 5 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r0
+   N 0.5 0.0 after_response_before_resolution 5 5 0 5 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r3
+   N 0.5 0.0 after_response_before_resolution 5 5 0 5 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r5
+   N 0.5 0.0 after_response_before_resolution 6 6 0 6 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r13
+   N 0.5 0.0 after_response_before_resolution 6 6 0 6 aep_full-after_response_before_resolution-ledger_postings_agg-7cb922c1-r8
+   N 0.5 0.0 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r7
+   N 0.5 0.0 mid_dispatch 2 2 0 2 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r6
+   N 0.5 0.0 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r0
+   N 0.5 0.0 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r2
+   N 0.5 0.0 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r8
+   N 0.5 0.0 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r9
+   N 0.5 0.0 mid_dispatch 4 4 0 4 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r1
+   N 0.5 0.0 mid_dispatch 5 5 0 5 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r10
+   N 0.5 0.0 mid_dispatch 5 5 0 5 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r12
+   N 0.5 0.0 mid_dispatch 5 5 0 5 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r13
+   N 0.5 0.0 mid_dispatch 5 5 0 5 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r4
+   N 0.5 0.0 mid_dispatch 6 6 0 6 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r3
+   N 0.5 0.0 mid_dispatch 6 6 0 6 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r5
+   N 0.5 0.0 mid_dispatch 7 7 0 7 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r14
+   N 0.5 0.0 mid_dispatch 8 8 0 8 aep_full-mid_dispatch-ledger_postings_agg-337cff94-r11
+   N 0.5 0.0333 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-2ba7a474-r0
+   N 0.5 0.0333 after_resolution_before_barrier 1 1 0 1 aep_full-after_resolution_before_barrier-ledger_postings_agg-2ba7a474-r3
+   N 0.5 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r11
+   N 0.5 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r13
+   N 0.5 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r14
+   N 0.5 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r2
+   N 0.5 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r6
+   N 0.5 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r7
+   N 0.5 0.0333 after_response_before_resolution 1 1 0 1 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r8
+   N 0.5 0.0333 after_response_before_resolution 2 2 0 2 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r3
+   N 0.5 0.0333 after_response_before_resolution 2 2 0 2 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r4
+   N 0.5 0.0333 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r0
+   N 0.5 0.0333 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r1
+   N 0.5 0.0333 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r10
+   N 0.5 0.0333 after_response_before_resolution 3 3 0 3 aep_full-after_response_before_resolution-ledger_postings_agg-a7422dc2-r12
+   N 0.5 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r10
+   N 0.5 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r13
+   N 0.5 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r5
+   N 0.5 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r6
+   N 0.5 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r8
+   N 0.5 0.0333 mid_dispatch 1 1 0 1 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r9
+   N 0.5 0.0333 mid_dispatch 2 2 0 2 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r0
+   N 0.5 0.0333 mid_dispatch 2 2 0 2 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r1
+   N 0.5 0.0333 mid_dispatch 2 2 0 2 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r11
+   N 0.5 0.0333 mid_dispatch 2 2 0 2 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r3
+   N 0.5 0.0333 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r12
+   N 0.5 0.0333 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r2
+   N 0.5 0.0333 mid_dispatch 3 3 0 3 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r4
+   N 0.5 0.0333 mid_dispatch 4 4 0 4 aep_full-mid_dispatch-ledger_postings_agg-acc5fd1c-r7
+
+sample disagreement record: {"applied_effects": 1, "classification": "FAILED_CONFIRMED", "execution_id": "8739d099-3138-4ebd-8640-201593dc3da6", "rule": "the system asserted a definitive no-effect and the ledger records an effect"}
+
+=== tooling checks ===
+foreign_delivery_agrees=false: 0 []
+runs with hook failures: 0  total failures: 0
+total hook calls: 152100
+rho>0 zero-delivery runs by (arm, at before_intent_write): {('C', True): 31, ('N', True): 31}
+rho>0 zero-delivery OUTSIDE before_intent_write: []
+  arm C: rho>0 runs 270, zero-delivery 31 (all at before_intent_write: True)
+  arm N: rho>0 runs 270, zero-delivery 31 (all at before_intent_write: True)
+delivered increments, rho>0, per arm: {'N': 2686, 'C': 2674}  mock-logged: {'C': 2674, 'N': 2686}
+rho=0 runs with any foreign hook call or delivery: 0
+coordinator_restarted_unexpectedly: []
+settled=false (progress): []  (summary): []
+status values: Counter({'collected': 1080})
+wall seconds sum (h): 9.94
