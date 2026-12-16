@@ -7,6 +7,16 @@
 
 ---
 
+## N5 — Agent-in-the-loop ICML study — authorised 2026-12-16
+
+Amendment 5 (docs/40-roadmap-amendment-5-llm-evaluation.md, 2026-12-16)
+authorises N5 as a standalone ICML study. N5 results must not enter
+paper/generated/, numbers.tex, or any TSE section until a further amendment.
+Pilot results root: experiments/results/n5-pilot-2026-12-16.
+Pre-registration: reports/phase-report-63-n5-pilot-prediction-2026-12-16.md.
+
+---
+
 > ### STALE BELOW THIS BANNER — 2026-09-23
 >
 > **Everything from "CURRENT PHASE: Phase 8" down is a record of planning as it

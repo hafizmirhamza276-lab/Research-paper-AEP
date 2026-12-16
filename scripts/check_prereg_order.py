@@ -250,6 +250,20 @@ EXPECTED: dict[str, Cell] = {
              "pre-registered in phase 58 (bb44175). Collection command in "
              "section 6 of the prediction file.",
     ),
+    # Phase 63 (N5.2 pilot). Registered before any live API call, following
+    # the same shape as the phase 54 and 59 entries: inert until discover()
+    # finds the root, then order-checked. Amendment 5 (docs/40) authorises
+    # the N5 study; the prediction file must be committed before the first
+    # live call. The root does not exist yet.
+    "experiments/results/n5-pilot-2026-12-16": Cell(
+        "reports/phase-report-63-n5-pilot-prediction-2026-12-16.md", None,
+        note="N5 agent-in-the-loop pilot, 140 episodes (T1-REFUND, faults "
+             "F1-F3, arms 1-3, one model slot, one prompt slot). "
+             "Pre-registered in phase 63. Amendment 5 (docs/40) authorises "
+             "the N5 study. Author must commit the prediction file before "
+             "any live LLM API call and add a prereg-blobs.json entry by "
+             "hand after committing (do not use --update-blobs).",
+    ),
 }
 
 
