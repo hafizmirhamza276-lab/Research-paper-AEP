@@ -1,0 +1,298 @@
+# 42 — ICML 2027 build: template provenance and build mechanics
+
+Phase 65 (ICML-3). Mechanical port. Prompt:
+`prompts/phase-65-icml-port-2026-12-16.md`. Report:
+`reports/phase-report-65-icml-port-2026-12-16.md`.
+
+This document records (a) where the official ICML 2027 LaTeX package
+came from, (b) its byte-for-byte contents as placed in `paper-icml/`,
+(c) how the ICML build reads the shared `paper/generated/` and
+`paper/figures/` directories without copying them, and (d) the one
+environmental BLOCKER this phase hit.
+
+## 1. Template provenance
+
+| Field | Value |
+|---|---|
+| URL | `https://media.icml.cc/Conferences/ICML2027/styles/icml2027.zip` |
+| Discovered via | `https://icml.cc/Conferences/2027/AuthorInstructions` (the "LaTeX style files" link in the submission-formatting paragraph) |
+| Retrieved | 2026-12-16, by `curl -sL --fail` from this machine |
+| Archive SHA-256 | `d0160e57f2814c65bbe5cf6ac2acfb001e4a3abc0b3061f16e00c5ce76823905` |
+| Archive size | 44 101 bytes |
+| Archive layout | one top-level directory `icml2027/` plus `__MACOSX/` and `.DS_Store` cruft |
+
+The archive URL is case-sensitive: `/styles/` is lowercase on the
+server. The uppercase `/Styles/` path returns 404. Both forms were
+tried before the lowercase one was found inside the
+`AuthorInstructions` HTML.
+
+## 2. Files placed in paper-icml/
+
+Only the TeX side of the archive is placed in the repository. The
+example PDF (`icml_numpapers.pdf`), the example paper's TeX and BibTeX
+(`example_paper.tex`, `example_paper.bib`), `.DS_Store`, and every
+`__MACOSX/*` metadata file are discarded at extraction time: the
+first is binary, the second is a template not a deliverable, and the
+third set is macOS resource-fork noise.
+
+| File | SHA-256 | Source inside the archive |
+|---|---|---|
+| `paper-icml/icml2027.sty` | `3a61b88dc041e0f1db75cd8ff0a8e5396979cfb88cbde684333eb1a0ae585e30` | `icml2027/icml2027.sty` |
+| `paper-icml/icml2027.bst` | `0ec3d5eb9b02efb7e0b44a32f3775882f42a743d0bdc618f34e6936309b98764` | `icml2027/icml2027.bst` |
+| `paper-icml/fancyhdr.sty` | `9130c52f91087abc6d223164ffa587e207e3257fcbcd069ef09ecb5391043f14` | `icml2027/fancyhdr.sty` |
+| `paper-icml/algorithm.sty` | `93fd0eb31c112eb405833db8f1d7f5d238c7e691b1c05680d7276e68f36d564a` | `icml2027/algorithm.sty` |
+| `paper-icml/algorithmic.sty` | `48d18794a5d97c0479a588cc2eac0917992feb9da83acc4631b8f55757d80f9b` | `icml2027/algorithmic.sty` |
+
+**These five files are never edited.** They are vendor LaTeX; any
+local modification would make the submission non-standard and would
+drift away from the next vendor update. Changes to typesetting (if
+any are ever needed) go in `paper-icml/main.tex` or a wrapper package,
+not in the vendor files themselves.
+
+## 3. Section files and refs.bib
+
+At the time of the port the following files are byte-identical copies
+of their `paper/` counterparts:
+
+| File | SHA-256 |
+|---|---|
+| `paper-icml/refs.bib` | `2cbceda664596e9ab240193c819022e6757ab982320f45b9c4c688b3215487d4` |
+| `paper-icml/sections/01-introduction.tex` | `e25c503641f28cb088f59d64f85d43c4a08368399a1f98f5741b030f71405659` |
+| `paper-icml/sections/02-motivating.tex`   | `0224107344bb07a9a21146771c57874ffc23fa00b729b81753fe5a725b9f2ec2` |
+| `paper-icml/sections/03-model.tex`        | `fc01d76277a81bcd3a976503383025d8a51a5cd082c061f3a9b6116f09563197` |
+| `paper-icml/sections/04-protocol.tex`     | `dd9a3713c973fc54aa894d69dc95faa73e5d9167ee275eee162f861057bfc9aa` |
+| `paper-icml/sections/05-implementation.tex` | `62fbd767e698b710b6c5d18d226dbd16f9e810b4ac6d874ac878062ab6301b60` |
+| `paper-icml/sections/06-evaluation.tex`   | `acd6619460c21b04e4bff6e86252ba73fcf81670f2622bad877e6886fe34a8ba` |
+| `paper-icml/sections/07-related.tex`      | `4a3ae24ed1187f184a9d179a8296b604e6fb079256255958de33a702c5cf9194` |
+| `paper-icml/sections/08-threats.tex`      | `5e8f37e90edb8a633f70aa3281eec56f908735eb7b777fac30790c069e87c88f` |
+| `paper-icml/sections/09-artifact.tex`     | `749a80c53ae78c1d29639eb012b331353864b517c281281307904b23076602c1` |
+
+Later phases (plan `docs/41` §7, items 2–11) edit the ICML sections
+in place. The IEEE sections under `paper/sections/` stay unchanged.
+Byte-identity at the port moment is recorded so a later diff against
+the IEEE tree is auditable: the ICML sections start equal and diverge
+deliberately.
+
+`paper-icml/appendix.tex` is also derived from `paper/`. It is a
+mechanical extraction of lines 83–737 of `paper/supplementary.tex`
+(the body between `\maketitle` on line 82 and `\bibliographystyle` on
+line 738). The header comment inside `appendix.tex` names what was
+stripped and why; no prose was changed. ICML allows unlimited
+appendix pages in the same PDF (plan `docs/41` §1 row AR), so the
+former-standalone supplementary folds in cleanly.
+
+## 4. The one generated source, two paper trees
+
+`paper/generated/` is the single source of truth for every numeric
+claim in either manuscript. The ICML build reads it via `TEXINPUTS`:
+`scripts/build_icml_paper.sh` sets
+
+```
+TEXINPUTS=".:${PAPER_ICML}//:${PAPER_IEEE}//:..."
+```
+
+so `\input{generated/numbers}` in `paper-icml/main.tex` resolves to
+`paper/generated/numbers.tex`. No copy of `generated/` lives under
+`paper-icml/`, and no commit path under `paper-icml/` ever writes one.
+
+`paper/figures/` is shared the same way, so
+`\includegraphics{figures/*}` resolves without copying the figure
+files either.
+
+`scripts/check_paper_numbers.py` gained two arguments (`--generated`,
+`--figures`) that keep their historical defaults for the IEEE tree
+and let the ICML build point at the shared directories explicitly:
+
+```
+# IEEE tree, unchanged default:
+uv run --frozen python scripts/check_paper_numbers.py
+
+# ICML tree, shared generated/ and figures/:
+uv run --frozen python scripts/check_paper_numbers.py \
+    --paper paper-icml \
+    --generated paper/generated \
+    --figures paper/figures
+```
+
+The script's drift-detection ("the regen check") compares the
+contents of `--generated` with what `scripts/paper_tables.py` would
+produce from the frozen CSVs, byte for byte. Pointed at
+`paper/generated` it is the same check the IEEE build has always run;
+pointed at a scratch copy with a drifted macro, it fails. That is
+the rule-13 pairing covered by
+`tests/test_check_paper_numbers_icml.py`.
+
+## 5. Build scripts and checks
+
+| Script | Purpose |
+|---|---|
+| `scripts/build_icml_paper.sh` | Build `paper-icml/main.pdf` (normal) or `paper-icml/main-anon.pdf` (`--anonymous`). Runs the repo-path gate and the AI-language gate on every build, and the anonymity gate on the anonymous build only. Stages to `.scratch/paper-icml-build/`, promotes atomically. |
+| `scripts/check_icml_anonymity.py` | Scan a built ICML PDF for the author name, affiliation, repository owner, DocInfo leaks, `/PTEX.FileName` leaks, and `CreationDate/ModDate` leaks. Identifiers are DERIVED (from the public PDF's byline, from the repo root basename, from `--identity` flags) and never hard-coded in this file. |
+| `tests/test_icml_anonymity.py` | Rule-13 evidence (synthetic bytes, synthetic text) that the anonymity gate FIRES on bad input; plus real-build regression tests that skip when pdflatex is absent. |
+| `tests/test_check_paper_numbers_icml.py` | Rule-13 pairing for the numbers gate: a scratch copy of `generated/` with a drifted value is passed to `check_paper_numbers.py --paper paper-icml --generated <scratch>`, and the script must FAIL on it. |
+
+The anonymity gate's threat model (what gets checked) is:
+
+* the first-page byline (text layer, via `pdftotext`),
+* DocInfo keys `/Author`, `/Title`, `/Subject`, `/Keywords`,
+  `/Creator`, `/Producer` (raw bytes),
+* `/PTEX.FileName` records in embedded figures (raw bytes),
+* `/CreationDate` and `/ModDate` (raw bytes),
+* any identifying string (derived from the public PDF's byline, the
+  repo root basename, or `--identity`) appearing anywhere in text or
+  raw bytes.
+
+## 6. BLOCKED: TeX Live not installed
+
+**`pdflatex` is not on this environment's PATH.** The phase-65
+prompt's steps 2, 3, 5 (building the actual PDFs), 6 (the real-build
+anonymity regression), 7 (reporting page count, LaTeX errors, undefined
+references, file size, letter paper size via pdfinfo) and the IEEE
+rebuild in step 8 all require a working TeX Live installation. The
+infrastructure built in this phase (paper-icml tree, build script,
+anonymity gate, numbers-gate changes, tests) is complete and
+inspectable; what is missing is the ability to drive a build to
+completion here.
+
+**Install command for the author** (do NOT run `sudo` from Claude):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+    texlive-latex-base \
+    texlive-latex-recommended \
+    texlive-latex-extra \
+    texlive-fonts-recommended \
+    texlive-bibtex-extra \
+    texlive-science
+```
+
+(Adjust the package list if `texlive-full` is preferred; it is larger
+but has no missing-package risk.)
+
+Once `pdflatex` and `bibtex` are on PATH, re-run:
+
+```bash
+bash scripts/build_icml_paper.sh              # paper-icml/main.pdf
+bash scripts/build_icml_paper.sh --anonymous  # paper-icml/main-anon.pdf
+```
+
+The build script's own tool-presence check (exit 127 with
+`required paper-build command not found: pdflatex`) is the same
+discipline `scripts/build_paper.sh` uses, so a missing tool fails
+closed and does not touch any existing PDF. Re-running the two tests
+under `tests/test_icml_anonymity.py` that are currently skipped
+(`test_real_anonymous_build_names_nobody`,
+`test_real_nonanonymous_build_fails_the_anonymity_gate`) finishes the
+rule-13 pairing on a real artifact rather than only on synthetic
+bytes.
+
+`pdfinfo` and `pdftotext` ARE installed here (they ship with
+`poppler-utils`), so once the PDFs exist, the anonymity gate and the
+page-count / letter-paper-size inspection all work without further
+installation.
+
+## 7. Phase 66 (ICML-3b): the first real build, and what it found
+
+Prompt: `prompts/phase-66-icml-build-fix-2026-12-16.md`. Report:
+`reports/phase-report-66-icml-build-fix-2026-12-16.md`. TeX Live is now
+installed, so §6's BLOCKER on the toolchain is resolved. The real build
+then hit the problems below.
+
+**Cause of the silent exit 2.** It was not TEXINPUTS. §4's
+`TEXINPUTS` already contains `${PAPER_IEEE}//`, and the first pdflatex
+pass resolved `paper/generated/numbers.tex` through it (the log shows
+`(/…/paper/generated/numbers.tex)`). bibtex was the step that failed:
+it looks up `.bst` files through **`BSTINPUTS`**, not `TEXINPUTS`, so it
+could not find the vendored `paper-icml/icml2027.bst` from the scratch
+directory (`I couldn't open style file icml2027.bst`, exit 2). Under
+`set -e`, with stdout sent to `/dev/null`, that showed up as a bare exit 2.
+A hand build run *from* `paper-icml/` works because the `.bst` is then in
+the current directory. Fix: `export BSTINPUTS=".:${PAPER_ICML}:…"`.
+TEXINPUTS is unchanged. Nothing is copied into `paper-icml/`.
+
+**Loud failures.** Every pdflatex/bibtex pass now goes through
+`run_tex`. If a pass fails, `run_tex` prints the first `!` lines
+(for bibtex, its error lines), copies the log to
+`.scratch/paper-icml-build/last-failure/<job>-<pass>.log` (outside the
+scratch directory that the EXIT trap deletes) and prints that path. It
+then exits with the tool's status.
+
+**Cross-references settle.** The third pass still logged
+`Label(s) may have changed`. The script now reruns pdflatex while the
+log asks for it, up to pass 5. A gate (`cross-references settled`) fails
+the build if the request is still in the final log. The measured build
+settles after 4 passes.
+
+**Build artefacts.** `.gitignore` ignores `paper-icml/*.{aux,bbl,blg,log,
+out,toc,pdf,synctex.gz,fls,fdb_latexmk}` and the hidden stage files.
+This is the same convention as `paper/`: sources are tracked, and the
+compilation products and built PDFs are not.
+
+**Still failing (BLOCKED, outside phase 66's scope).** The build now
+compiles cleanly, but it refuses to promote because two gates fail:
+1. AI-language gate: the cited title "Verified Tool Calls Improve LLM
+   Agent Reliability…" is exempt in `check_no_ai_language.py`, but only
+   when the whole title is on one extracted line. In the ICML two-column
+   layout it wraps across lines, so "LLM" is flagged.
+2. Anonymity gate on `main-anon.pdf`: `/Title` and `/Keywords` are
+   populated, because `\icmltitle` and `\icmlkeywords` call `\hypersetup`
+   after the preamble wipe. The "Anonymous Authors" byline is missing,
+   because the anonymous branch's `icmlauthorlist` is empty and the class
+   prints that byline only from `\icmlauthor`. The text contains `aep`
+   (from `aep_core` and the `aep:*` namespace), which matches the
+   repo-basename needle. Here the protocol's name is the same as the
+   directory's.
+
+## 8. Phase 67 (ICML-3c): the two blockers cleared
+
+Prompt: `prompts/phase-67-icml-blockers-2026-12-16.md`. Report:
+`reports/phase-report-67-icml-blockers-2026-12-16.md`. Both builds now
+exit 0 and promote `paper-icml/main.pdf` and `paper-icml/main-anon.pdf`.
+
+**AI-language gate (`scripts/check_no_ai_language.py`).** There were two causes:
+(1) pdftotext's default mode interleaves the two columns of the ICML
+reference list line by line, so the wrapped title was not contiguous in
+the text; (2) exemptions were matched one line at a time. The gate now
+extracts with `pdftotext -raw` (reading order), runs its patterns over the
+whole text, and exempts a match only when it lies entirely inside an
+`EXEMPT_CITATIONS` title. That title is matched across whitespace runs,
+soft hyphens and TeX hyphenation breaks, and exactly otherwise. One side
+effect makes the gate stricter: a forbidden collocation that wraps across
+a line (e.g. "large language / model") is now caught. A test asserts that
+every `EXEMPT_CITATIONS` entry is the title of an entry in both
+`refs.bib` files. The IEEE result is unchanged: 4 builds clean, byte-identical
+output before and after.
+
+**Anonymous metadata (`paper-icml/main.tex`).** `\icmltitle`,
+`\icmlkeywords` and `\icmlauthor` each call `\hypersetup` after the
+preamble wipe. The anonymous branch now wipes title, keywords, author and
+subject again inside the title block, after all three have run. DocInfo
+in `main-anon.pdf` is empty. The non-anonymous build is unchanged (its
+text layer is identical to phase 66).
+
+**"Anonymous Authors" byline.** In submission mode, `icml2027.sty` prints
+"Anonymous Authors" from inside `\icmlauthor` (on its first call) and
+sets the anonymous affiliation and correspondence text from
+`\icmlaffiliation`/`\icmlcorrespondingauthor`. The anonymous branch had
+an empty `icmlauthorlist`, so nothing was printed and
+`\printAffiliationsAndNotice` typeset `AUTHORERR: Missing
+\icmlcorrespondingauthor.` on page 1. The anonymous branch now calls all
+three commands with the anonymous macros. The class ignores their arguments
+in this mode.
+
+**Anonymity gate (`scripts/check_icml_anonymity.py`).** Identifiers are now
+derived from the non-anonymous author macros in `paper-icml/main.tex`
+(`\authorname`, `\authoraffiliation`, `\authoremail`, `\artifacturl`).
+They are no longer taken from the repo basename (`aep`, the protocol's own
+name, ruled non-identifying) or from the public PDF's typeset byline
+(anonymous in submission mode). The gate forbids: name and name tokens;
+the institution's full name, `FAST-NUCES` and its parts, city and country;
+the e-mail address and its local part, and any e-mail address except the
+class placeholder; and the GitHub owner and repository slug in
+`-`/`_`/`.`/space/no-separator variants, case-insensitive. One exemption:
+`FAST` inside "Storage Technologies (FAST)", the cited USENIX venue. The
+gate fails closed if the macros cannot be read, and it now also fails on
+a typeset `AUTHORERR`. Text is extracted with `-raw` and
+whitespace-normalised, so a wrapped name is still caught.
+§5's description of identifier sources is superseded by this section.

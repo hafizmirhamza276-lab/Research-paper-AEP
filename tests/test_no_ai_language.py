@@ -129,3 +129,74 @@ def test_the_exemption_is_not_a_blanket_one():
 def test_selftest_passes(capsys):
     assert selftest() == 0
     assert "confirmed" in capsys.readouterr().out
+
+
+# -- phase 67: wrapped cited titles, and the exemption is still narrow -------
+
+from pathlib import Path  # noqa: E402
+import re  # noqa: E402
+
+from scripts.check_no_ai_language import EXEMPT_CITATIONS, _title_pattern  # noqa: E402
+
+_MANSOOR = ("Mansoor, I. K., Phadke, A., and Rana, P. {}. CoRR, "
+            "abs/2608.02645, 2026.")
+
+
+@pytest.mark.parametrize("title", [
+    # ICML two-column reference list, pdftotext -raw: a plain wrap.
+    "Verified tool calls\nimprove LLM agent reliability under non-atomic failures",
+    # IEEE layout: TeX hyphenation across the line break.
+    "Verified tool calls im-\nprove LLM agent reliability under non-atomic failures",
+    # A soft hyphen inside a word, and a wrap after a real hyphen.
+    "Verified tool calls im­prove LLM agent reliability under non-\natomic failures",
+    # Several wraps, indentation on the continuation line.
+    "Verified tool\n   calls improve\nLLM agent\nreliability under non-atomic failures",
+], ids=["wrap", "hyphenated-wrap", "soft-hyphen", "multi-wrap"])
+def test_a_wrapped_exempt_title_passes(title):
+    assert findings(_MANSOOR.format(title)) == []
+
+
+@pytest.mark.parametrize("prose", [
+    "We evaluate LLM agents under SIGKILL faults.",
+    "The caller is an LLM.",
+    # The same term wrapped in prose -- caught now that matching spans lines.
+    "the caller here is a large language\nmodel acting on the endpoint",
+    # The title's opening words followed by prose: not the cited title.
+    "Verified tool calls improve LLM throughput in our setting.",
+    # A real use on the line right after the cited title.
+    _MANSOOR.format("Verified tool calls\nimprove LLM agent reliability under "
+                    "non-atomic failures") + "\nWe also used an LLM.",
+], ids=["prose", "prose-short", "wrapped-collocation", "title-prefix-only",
+        "after-title"])
+def test_the_term_in_body_prose_still_fails(prose):
+    hits = findings(prose)
+    assert hits, f"not caught: {prose!r}"
+
+
+def test_a_wrapped_hit_reports_the_line_it_starts_on():
+    hits = findings("first line\nsecond line has a large language\nmodel in it")
+    assert hits and hits[0][0] == 2
+
+
+def _bib_titles(bib: Path) -> list[str]:
+    text = bib.read_text(encoding="utf-8")
+    titles = []
+    for m in re.finditer(r"^\s*title\s*=\s*\{", text, re.MULTILINE):
+        depth, i = 1, m.end()
+        while depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        titles.append(" ".join(text[m.end():i - 1].replace("{", "")
+                               .replace("}", "").split()))
+    return titles
+
+
+@pytest.mark.parametrize("bib", ["paper/refs.bib", "paper-icml/refs.bib"])
+def test_every_exemption_is_a_title_in_refs_bib(bib):
+    """The exemption list may only name works the paper actually cites."""
+    titles = _bib_titles(Path(__file__).resolve().parents[1] / bib)
+    assert titles, f"no titles parsed from {bib}"
+    for exempt in EXEMPT_CITATIONS:
+        pattern = _title_pattern(exempt)
+        assert any(pattern.search(t) for t in titles), (
+            f"{exempt!r} is not the title of any entry in {bib}")

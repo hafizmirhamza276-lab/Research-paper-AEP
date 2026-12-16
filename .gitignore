@@ -723,3 +723,21 @@ experiments/results/n1-negative-only-2026-12-15/*
 !experiments/results/n1-negative-only-2026-12-15/analysis/
 experiments/results/n1-negative-only-2026-12-15/analysis/*
 !experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json
+
+# --- paper-icml/ build artefacts (phase 66) ------------------------------------
+# Same convention as paper/ above: the .tex/.sty/.bst/.bib sources are
+# tracked; compilation products and the built PDFs are not. A PDF is shipped
+# with a release, not committed on every build. scripts/build_icml_paper.sh
+# promotes main[-anon].{pdf,log,bbl,blg} here and stages them as hidden
+# .<job>.*.stage.<pid> files first; all are ignored.
+paper-icml/*.aux
+paper-icml/*.bbl
+paper-icml/*.blg
+paper-icml/*.log
+paper-icml/*.out
+paper-icml/*.toc
+paper-icml/*.pdf
+paper-icml/*.synctex.gz
+paper-icml/*.fls
+paper-icml/*.fdb_latexmk
+paper-icml/.*.stage.*

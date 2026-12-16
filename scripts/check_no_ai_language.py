@@ -189,8 +189,12 @@ def extract_text(pdf: Path) -> str:
             "pdftotext not found; it ships with poppler-utils and the paper "
             "build already requires a TeX installation"
         )
+    # -raw (phase 67): content-stream order, so a two-column page comes out
+    # one column at a time. The default mode interleaves the columns line by
+    # line, which split a wrapped cited title in the ICML reference list
+    # across non-adjacent lines where no exemption could match it.
     result = subprocess.run(
-        ["pdftotext", "-q", str(pdf), "-"],
+        ["pdftotext", "-q", "-raw", str(pdf), "-"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if result.returncode != 0:
@@ -198,28 +202,63 @@ def extract_text(pdf: Path) -> str:
     return result.stdout
 
 
-def _exempt_spans(line: str) -> list[tuple[int, int]]:
-    """Character ranges belonging to the title of a cited work."""
-    lowered = line.lower()
-    spans = []
-    for title in EXEMPT_CITATIONS:
-        start = lowered.find(title)
-        while start != -1:
-            spans.append((start, start + len(title)))
-            start = lowered.find(title, start + 1)
-    return spans
+#: Between two letters of a cited title, the extracted text may carry a soft
+#: hyphen or a TeX hyphenation break ("im-" at a line end, "prove" on the next).
+_INTRA_WORD_BREAK = r"(?:\u00ad|-[ \t]*\n[ \t]*)?"
+
+
+def _title_pattern(title: str) -> re.Pattern[str]:
+    """A cited title, matched across line wraps and hyphenation, exactly otherwise.
+
+    Words are separated by any whitespace run (a wrap is a newline). Inside a
+    word, a soft hyphen or a hyphen + newline may appear between any two
+    characters. A hyphen IN the title ("non-atomic") may be followed by a
+    line break. Nothing else is tolerated: every letter must be there, in
+    order.
+    """
+    words = []
+    for word in title.split():
+        chars = []
+        for char in word:
+            if char == "-":
+                chars.append(r"-\s*")
+            else:
+                chars.append(re.escape(char) + _INTRA_WORD_BREAK)
+        words.append("".join(chars))
+    return re.compile(r"[\s\u00ad]+".join(words), re.IGNORECASE)
+
+
+_TITLE_PATTERNS = [_title_pattern(title) for title in EXEMPT_CITATIONS]
+
+
+def _exempt_spans(text: str) -> list[tuple[int, int]]:
+    """Character ranges of ``text`` that belong to the title of a cited work."""
+    return [m.span() for pattern in _TITLE_PATTERNS
+            for m in pattern.finditer(text)]
 
 
 def findings(text: str) -> list[tuple[int, str, str, str]]:
-    """(line number, kind, matched text, the line) for each hit."""
+    """(line number, kind, matched text, the line) for each hit.
+
+    Phase 67: the patterns run over the WHOLE text, not line by line, so a
+    collocation that wraps ("large language" / "model") is caught too, and
+    an exempt cited title is recognised when it wraps. Only a match lying
+    entirely inside an exempt title span is skipped.
+    """
     out = []
-    for number, line in enumerate(text.splitlines(), 1):
-        spans = _exempt_spans(line)
-        for kind, pattern in PATTERNS:
-            for match in re.finditer(pattern, line, re.IGNORECASE):
-                if any(s <= match.start() < e for s, e in spans):
-                    continue
-                out.append((number, kind, match.group(0), line.strip()))
+    spans = _exempt_spans(text)
+    for kind, pattern in PATTERNS:
+        for match in re.finditer(pattern, text, re.IGNORECASE):
+            start, end = match.span()
+            if any(s <= start and end <= e for s, e in spans):
+                continue
+            number = text.count("\n", 0, start) + 1
+            line_start = text.rfind("\n", 0, start) + 1
+            line_end = text.find("\n", start)
+            line = text[line_start:line_end if line_end != -1 else len(text)]
+            out.append((number, kind, " ".join(match.group(0).split()),
+                        line.strip()))
+    out.sort(key=lambda hit: hit[0])
     return out
 
 

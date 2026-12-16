@@ -85,6 +85,7 @@ def check_generated_tables(
     ws5_keying: Path,
     fsync_always_45: Path,
     abd_immediate: Path,
+    generated: Path | None = None,
 ) -> None:
     """Regenerate into a temp dir and diff against what is committed.
 
@@ -95,8 +96,17 @@ def check_generated_tables(
     passed explicitly and their absence is a failure, not a silent skip: a
     gate that quietly checks less than it did yesterday is the failure mode
     this whole file exists to prevent.
+
+    ``generated`` is the directory to diff against. It defaults to
+    ``paper / "generated"`` so the historical IEEE invocation is byte-for-
+    byte identical to what it was before the ICML port. The ICML tree
+    (``paper-icml/``) does not keep its own copy of ``generated/`` -- it
+    reads ``paper/generated/`` by path -- so the ICML invocation passes
+    ``--generated paper/generated`` and the diff still happens against the
+    one generated source.
     """
-    generated = paper / "generated"
+    if generated is None:
+        generated = paper / "generated"
     for label, path in (
         ("appendfsync=always analysis", fsync_analysis),
         ("G2 write-loss results", flakey),
@@ -165,7 +175,8 @@ def check_generated_tables(
             )
 
 
-def check_no_banned_source(result: Result, paper: Path) -> None:
+def check_no_banned_source(result: Result, paper: Path,
+                           generated: Path | None = None) -> None:
     """The banned table must not be *used*. Naming it in prose is fine.
 
     The first version of this check grepped for the filename anywhere in the
@@ -174,9 +185,11 @@ def check_no_banned_source(result: Result, paper: Path) -> None:
     check reads the `% Source:` declarations only -- which is also why
     paper_tables.py is required to emit one.
     """
+    if generated is None:
+        generated = paper / "generated"
     offenders = []
     declared = 0
-    for path in sorted((paper / "generated").glob("*.tex")):
+    for path in sorted(generated.glob("*.tex")):
         sources = [
             line
             for line in path.read_text(encoding="utf-8").splitlines()
@@ -218,7 +231,8 @@ PENDING_MACROS: dict[str, str] = {
     # silent exemption.
 }
 
-def check_macros_are_used(result: Result, paper: Path) -> None:
+def check_macros_are_used(result: Result, paper: Path,
+                          generated: Path | None = None) -> None:
     """Every generated number must appear somewhere in the manuscript.
 
     A macro that is defined and never used is a number that was computed and
@@ -239,7 +253,9 @@ def check_macros_are_used(result: Result, paper: Path) -> None:
     submitted PDF whose numbers no gate reads is the ``main-anon.pdf`` failure
     with a new name.
     """
-    numbers = paper / "generated" / "numbers.tex"
+    if generated is None:
+        generated = paper / "generated"
+    numbers = generated / "numbers.tex"
     if not numbers.is_file():
         result.check(False, "numbers.tex exists", f"missing {numbers}")
         return
@@ -250,6 +266,12 @@ def check_macros_are_used(result: Result, paper: Path) -> None:
     supplementary = paper / "supplementary.tex"
     if supplementary.is_file():
         sources.append(supplementary)
+    # The ICML tree folds the former supplementary into paper-icml/appendix.tex
+    # inside main.tex; scan it too so its uses of generated macros do not
+    # read as orphans.
+    appendix = paper / "appendix.tex"
+    if appendix.is_file():
+        sources.append(appendix)
     used: set[str] = set()
     for path in sources:
         text = path.read_text(encoding="utf-8")
@@ -332,7 +354,8 @@ _MACRO_CALL_RE = re.compile(r"\\[A-Za-z]+\{\}|\\[A-Za-z]+")
 _CAPTION_NUM_RE = re.compile(r"(?<![A-Za-z0-9_.])(\d[\d.]*)")
 
 
-def check_generated_captions_use_macros(result: Result, paper: Path) -> None:
+def check_generated_captions_use_macros(result: Result, paper: Path,
+                                        generated: Path | None = None) -> None:
     r"""A caption is a claim, and rule 3 says claims come from macros.
 
     **The defect this exists for.** ``paper_tables.py`` built the deployment
@@ -350,7 +373,8 @@ ewcommand``, so
     ``CAPTION_LITERALS`` with a reason. Data cells are exempt -- producing
     numbers from a CSV is what a table is for, and the CSV is their provenance.
     """
-    generated = paper / "generated"
+    if generated is None:
+        generated = paper / "generated"
     numbers = generated / "numbers.tex"
     if not numbers.is_file():
         result.check(False, "numbers.tex exists", f"missing {numbers}")
@@ -381,7 +405,8 @@ ewcommand``, so
     )
 
 
-def check_cross_document_references(result: Result, paper: Path) -> None:
+def check_cross_document_references(result: Result, paper: Path,
+                                    generated: Path | None = None) -> None:
     r"""The paper and the supplementary are two documents, not one.
 
     ``supplementary.tex`` says so in its own header: it "cannot ``\cref``
@@ -395,12 +420,18 @@ def check_cross_document_references(result: Result, paper: Path) -> None:
     in both, every existing gate passes, and a reader following the pointer in
     the main text lands on whichever copy went stale. Nothing in this file saw
     that before.
+
+    **No supplementary.** The ICML port folds the former supplementary into
+    ``paper-icml/appendix.tex`` and inputs it inside main.tex (ICML 2027
+    allows unlimited appendix pages in the same PDF, plan docs/41 S1 row
+    AR). When ``<paper>/supplementary.tex`` is absent, there is no second
+    document to cross-check -- only the main-text refs resolving inside the
+    main text. The function says so and runs just that half.
     """
+    if generated is None:
+        generated = paper / "generated"
     supplementary = paper / "supplementary.tex"
-    if not supplementary.is_file():
-        result.check(False, "supplementary.tex exists",
-                     f"missing {supplementary}")
-        return
+    appendix = paper / "appendix.tex"
 
     # A generated file belongs to whichever document \input s it. Phase 28
     # attributed all of them to the main text, which was true then and stopped
@@ -409,6 +440,29 @@ def check_cross_document_references(result: Result, paper: Path) -> None:
     # so the supplementary's own reference to it read as unresolved.
     main_sources = [paper / "main.tex"] + sorted(
         (paper / "sections").glob("*.tex"))
+    if appendix.is_file():
+        # The ICML tree inputs the appendix from inside main.tex, so its
+        # labels belong to the main document's label set. (The IEEE tree
+        # has no appendix.tex at paper/-root and so this branch is inert
+        # for the default invocation.)
+        main_sources.append(appendix)
+
+    if not supplementary.is_file():
+        for generated_file in sorted(generated.glob("*.tex")):
+            main_sources.append(generated_file)
+        main_labels, main_refs = _labels_and_refs(main_sources)
+        dangling_main = sorted(main_refs - main_labels)
+        result.check(
+            not dangling_main,
+            "every reference in the main text resolves inside the main text",
+            f"{len(dangling_main)} unresolved: {', '.join(dangling_main)}",
+        )
+        result.note(
+            f"no supplementary.tex at {supplementary}; "
+            "cross-document checks skipped (appendix folded into main)"
+        )
+        return
+
     supp_sources = [supplementary]
 
     def inputs(paths: "list[Path]") -> "set[str]":
@@ -424,15 +478,15 @@ def check_cross_document_references(result: Result, paper: Path) -> None:
 
     main_inputs = inputs(main_sources)
     supp_inputs = inputs(supp_sources)
-    for generated in sorted((paper / "generated").glob("*.tex")):
-        stem = generated.stem
+    for generated_file in sorted(generated.glob("*.tex")):
+        stem = generated_file.stem
         if stem in supp_inputs and stem not in main_inputs:
-            supp_sources.append(generated)
+            supp_sources.append(generated_file)
         else:
             # Inputted by main, by both, or by neither. "By neither" stays with
             # main so an orphaned generated file still has its labels checked
             # somewhere rather than falling out of the census entirely.
-            main_sources.append(generated)
+            main_sources.append(generated_file)
 
     main_labels, main_refs = _labels_and_refs(main_sources)
     supp_labels, supp_refs = _labels_and_refs(supp_sources)
@@ -482,8 +536,11 @@ def check_per_cell_has_regime(result: Result, analysis: Path) -> None:
     )
 
 
-def check_state_machine(result: Result, paper: Path) -> None:
-    target = paper / "figures" / "state-machine.tex"
+def check_state_machine(result: Result, paper: Path,
+                        figures: Path | None = None) -> None:
+    if figures is None:
+        figures = paper / "figures"
+    target = figures / "state-machine.tex"
     completed = subprocess.run(
         [
             sys.executable,
@@ -670,7 +727,20 @@ def check_supplementary(result: Result, paper: Path) -> None:
     reads ``main.tex`` and ``sections/*.tex`` only, and would silently report an
     orphan as used, or a used macro as orphaned, the day the supplementary
     carries one.
+
+    **No-supplementary trees (ICML).** The ICML port folds the former
+    supplementary into ``paper-icml/appendix.tex`` and inputs it from
+    main.tex. For such a tree there is no second PDF to gate, and this
+    function says so and returns. The announcement is a note, not a pass
+    or a fail -- B29a's rule that a skip must never render as a clean run.
     """
+    if not (paper / "supplementary.tex").is_file():
+        result.note(
+            f"no supplementary.tex at {paper / 'supplementary.tex'}; "
+            "check_supplementary skipped (appendix folded into main)"
+        )
+        return
+
     supp = paper / "supplementary.pdf"
     anon = paper / "supplementary-anon.pdf"
     for path, label in ((supp, "supplementary"), (anon, "supplementary-anon")):
@@ -875,7 +945,24 @@ def check_todos(result: Result, paper: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--paper", type=Path, default=ROOT / "paper")
+    parser.add_argument("--paper", type=Path, default=ROOT / "paper",
+                        help=("manuscript tree root. ``paper/`` for the IEEE "
+                              "tree, ``paper-icml/`` for the ICML 2027 port. "
+                              "The default keeps historical behaviour."))
+    parser.add_argument(
+        "--generated", type=Path, default=None,
+        help=("directory holding the machine-written macros and tables. "
+              "Defaults to ``<paper>/generated``. The ICML tree does NOT "
+              "keep its own copy; pass ``--generated paper/generated`` when "
+              "running against ``--paper paper-icml``, so the one generated "
+              "source is checked regardless of which tree calls."),
+    )
+    parser.add_argument(
+        "--figures", type=Path, default=None,
+        help=("directory holding figures (e.g. state-machine.tex). "
+              "Defaults to ``<paper>/figures``. ICML can share by passing "
+              "``--figures paper/figures``."),
+    )
     parser.add_argument(
         "--build-dir",
         type=Path,
@@ -939,11 +1026,15 @@ def main() -> int:
     )
     arguments = parser.parse_args()
     build_dir = arguments.build_dir or arguments.paper
+    generated_dir = arguments.generated or (arguments.paper / "generated")
+    figures_dir = arguments.figures or (arguments.paper / "figures")
 
     print("=" * 70)
     print("check_paper_numbers.py -- the manuscript against its results")
     print("=" * 70)
     print(f"paper          {arguments.paper}")
+    print(f"generated      {generated_dir}")
+    print(f"figures        {figures_dir}")
     print(f"build artifacts {build_dir}")
     print(f"analysis       {arguments.analysis}")
     print(f"fsync analysis {arguments.fsync_analysis}")
@@ -967,12 +1058,15 @@ def main() -> int:
         arguments.ws5_keying,
         arguments.fsync_always_45,
         arguments.abd_immediate,
+        generated=generated_dir,
     )
-    check_generated_captions_use_macros(result, arguments.paper)
-    check_cross_document_references(result, arguments.paper)
-    check_no_banned_source(result, arguments.paper)
-    check_macros_are_used(result, arguments.paper)
-    check_state_machine(result, arguments.paper)
+    check_generated_captions_use_macros(result, arguments.paper,
+                                        generated=generated_dir)
+    check_cross_document_references(result, arguments.paper,
+                                    generated=generated_dir)
+    check_no_banned_source(result, arguments.paper, generated=generated_dir)
+    check_macros_are_used(result, arguments.paper, generated=generated_dir)
+    check_state_machine(result, arguments.paper, figures=figures_dir)
     # Always against paper/, never against --build-dir: the anonymous PDF is
     # never staged there, and the artifact that ships is the promoted one.
     check_anonymous_build(result, arguments.paper)
