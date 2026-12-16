@@ -709,3 +709,17 @@ experiments/results/fsync-always-2026-09-14/analysis/*
 # reports/ rather than in a second copy under a different name.
 /aep-overleaf.zip
 /aep-for-supervisor.zip
+
+# Phase 61: N1 NEGATIVE_ONLY_READBACK. Raw runs are in the N1 archive part (docs/29 §1a);
+# only the plan, the progress log, the analysis and the freeze files are tracked.
+!experiments/results/n1-negative-only-2026-12-15/
+experiments/results/n1-negative-only-2026-12-15/*
+!experiments/results/n1-negative-only-2026-12-15/matrix-plan.json
+!experiments/results/n1-negative-only-2026-12-15/matrix-plan.txt
+!experiments/results/n1-negative-only-2026-12-15/matrix-progress.jsonl
+!experiments/results/n1-negative-only-2026-12-15/MANIFEST.md
+!experiments/results/n1-negative-only-2026-12-15/MANIFEST.csv
+!experiments/results/n1-negative-only-2026-12-15/SHA256SUMS
+!experiments/results/n1-negative-only-2026-12-15/analysis/
+experiments/results/n1-negative-only-2026-12-15/analysis/*
+!experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json

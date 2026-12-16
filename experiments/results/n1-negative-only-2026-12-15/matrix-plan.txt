@@ -1,0 +1,122 @@
+==============================================================================
+AEP evaluation matrix plan (aep.matrix/1)
+==============================================================================
+  platform             Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43
+  python               3.13.0
+  real SIGKILL         True
+  suspend disabled     True   (E5: absolute timing is excluded from every run without this)
+  matrix seed          20260806
+  repetitions/cell     30 (3 runs x 10 executions)
+  workers per run      2
+  cells (total)        72
+  cells (applicable)   72
+  cells (not applic.)  0
+  runs planned         1080
+  estimated wall time  13.05 h (46980.0 s)
+
+  by tier:
+    tier 6: 1080 runs, 13.05 h   N1: NEGATIVE_ONLY_READBACK paired comparison -- arm C (NO_READBACK) and arm N (NEGATIVE_ONLY_READBACK) across stale-read and foreign-writer rates
+
+  regimes (a regime is a condition, not a dimension):
+    n1-C-q0-rho0           p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm C (NO_READBACK): q=0, rho=0 (stale-read probability and foreign-writer rate)
+    n1-C-q0-rho0.03333     p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm C (NO_READBACK): q=0, rho=0.03333 (stale-read probability and foreign-writer rate)
+    n1-C-q0.1-rho0         p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm C (NO_READBACK): q=0.1, rho=0 (stale-read probability and foreign-writer rate)
+    n1-C-q0.1-rho0.03333   p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm C (NO_READBACK): q=0.1, rho=0.03333 (stale-read probability and foreign-writer rate)
+    n1-C-q0.5-rho0         p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm C (NO_READBACK): q=0.5, rho=0 (stale-read probability and foreign-writer rate)
+    n1-C-q0.5-rho0.03333   p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm C (NO_READBACK): q=0.5, rho=0.03333 (stale-read probability and foreign-writer rate)
+    n1-N-q0-rho0           p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm N (NEGATIVE_ONLY_READBACK): q=0, rho=0 (stale-read probability and foreign-writer rate)
+    n1-N-q0-rho0.03333     p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm N (NEGATIVE_ONLY_READBACK): q=0, rho=0.03333 (stale-read probability and foreign-writer rate)
+    n1-N-q0.1-rho0         p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm N (NEGATIVE_ONLY_READBACK): q=0.1, rho=0 (stale-read probability and foreign-writer rate)
+    n1-N-q0.1-rho0.03333   p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm N (NEGATIVE_ONLY_READBACK): q=0.1, rho=0.03333 (stale-read probability and foreign-writer rate)
+    n1-N-q0.5-rho0         p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm N (NEGATIVE_ONLY_READBACK): q=0.5, rho=0 (stale-read probability and foreign-writer rate)
+    n1-N-q0.5-rho0.03333   p(crash)=1.0  runs=90   shape=15 x 10
+      N1 arm N (NEGATIVE_ONLY_READBACK): q=0.5, rho=0.03333 (stale-read probability and foreign-writer rate)
+
+  cell list:
+
+    tier  regime               system                               crash point                        endpoint         keying               runs
+    6     n1-C-q0-rho0         AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0.03333   AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0       AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0.03333 AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0       AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0.03333 AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0         AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0.03333   AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0       AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0.03333 AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0       AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0.03333 AEP_FULL                             after_barrier_before_dispatch      ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0         AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0.03333   AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0       AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0.03333 AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0       AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0.03333 AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0         AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0.03333   AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0       AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0.03333 AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0       AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0.03333 AEP_FULL                             after_intent_before_barrier        ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0         AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0.03333   AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0       AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0.03333 AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0       AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0.03333 AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0         AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0.03333   AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0       AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0.03333 AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0       AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0.03333 AEP_FULL                             after_resolution_before_barrier    ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0         AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0.03333   AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0       AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0.03333 AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0       AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0.03333 AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0         AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0.03333   AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0       AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0.03333 AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0       AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0.03333 AEP_FULL                             after_response_before_resolution   ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0         AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0.03333   AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0       AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0.03333 AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0       AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0.03333 AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0         AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0.03333   AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0       AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0.03333 AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0       AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0.03333 AEP_FULL                             before_intent_write                ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0         AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0-rho0.03333   AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0       AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.1-rho0.03333 AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0       AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-C-q0.5-rho0.03333 AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0         AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0-rho0.03333   AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0       AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.1-rho0.03333 AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0       AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+    6     n1-N-q0.5-rho0.03333 AEP_FULL                             mid_dispatch                       ledger_postings_agg CALLER_REFERENCE     15
+
+==============================================================================
