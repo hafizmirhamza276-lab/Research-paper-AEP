@@ -1,0 +1,20 @@
+wrote experiments/results/n1-negative-only-2026-12-15/MANIFEST.md
+wrote experiments/results/n1-negative-only-2026-12-15/MANIFEST.csv
+wrote experiments/results/n1-negative-only-2026-12-15/SHA256SUMS  (3 files)
+
+completed runs 1080   executions 10800 (10800 crashed)   cells 72   incomplete dirs 0
+--- sha256sum -c SHA256SUMS
+MANIFEST.md: OK
+MANIFEST.csv: OK
+analysis/n1-analysis.json: OK
+--- build_raw_archive --n1-part
+archiving 1 collection roots into /home/demo_account/aep-raw-archive-n1
+  n1-negative-only-2026-12-15                  1080 runs   27007 files
+
+manifest entries : 27008
+payload bytes    : 608,812,840
+tar bytes        : 654,120,960
+tar.gz bytes     : 38,284,362
+tar.gz sha256    : 420047bbaeef7f134626a7a6cf224e534fe42fea03f298333089ef642f6c892d
+tar sha256       : 9331db763437316d97f95159fdb377d37340b1ff89058eeb79b0816a934604dd
+MANIFEST sha256  : f5af4dd106da372c3a1b361652aec19d7b4facb560ba3aea9e089b03121bbd1c

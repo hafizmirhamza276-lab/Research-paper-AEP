@@ -253,6 +253,61 @@ verified and the description below would be false.
 
 ---
 
+## 1a. A FOURTH part, built 2026-12-16 for N1 — NOT in the nine-file deposit above
+
+Added in phase 61 (`reports/phase-report-61-n1-results-2026-12-16.md`). It
+covers the N1 NEGATIVE_ONLY_READBACK collection,
+`experiments/results/n1-negative-only-2026-12-15`, pre-registered in
+`reports/phase-report-58-n1-prediction-2026-12-15.md`. **None of §0–§6 is
+changed by it.** The nine files, their digests and the "one record, three
+archives" shape stay as written. Whether this part becomes a new version of the
+record or a separate record is an author decision, and nothing here makes it.
+
+**Built on host A300704 (WSL2, kernel 6.18.58.1-microsoft-standard-WSL2) from
+repository HEAD `29c331b` plus the phase-61 working tree.** The builder was
+`scripts/build_raw_archive.py --n1-part --output /home/demo_account/aep-raw-archive-n1`.
+The source is the repository working tree itself, not a copy, because the
+collection ran in place.
+
+| # | file (in `/home/demo_account/aep-raw-archive-n1/`) | bytes | sha256 |
+|---|---|---|---|
+| N1-1 | `MANIFEST.sha256` | 5 000 543 | `f5af4dd106da372c3a1b361652aec19d7b4facb560ba3aea9e089b03121bbd1c` |
+| N1-2 | `ARCHIVE-METADATA.json` | 3 409 | `ce14ba182b02c1f86a83b1f149747042dc481e67e1fef893c0c360cd47e86284` |
+| N1-3 | `aep-raw-evidence.tar.gz` | 38 284 362 | `420047bbaeef7f134626a7a6cf224e534fe42fea03f298333089ef642f6c892d` |
+
+The uncompressed `.tar` is 654 120 960 bytes, sha256
+`9331db763437316d97f95159fdb377d37340b1ff89058eeb79b0816a934604dd`.
+
+**What it covers.**
+- 1 root, **1 080 run directories, 27 007 source files, 608 812 840 payload bytes**.
+- With `ARCHIVE-METADATA.json` that is **27 008 manifest entries**.
+- Every file under every run directory: ledgers with their `-wal`/`-shm`, all event logs and `summary.json`.
+- The root's top-level files: `matrix-plan.json`, `matrix-plan.txt`, `matrix-progress.jsonl`, `MANIFEST.md`, `MANIFEST.csv` and `SHA256SUMS`.
+- `analysis/n1-analysis.json`.
+- So the root's own `SHA256SUMS` (3 entries) is no longer the only attestation (B15).
+
+**Verified 2026-12-16.**
+- `--n1-part --verify-sources-unchanged`: `UNCHANGED`, 27 007 files.
+- The `.tar.gz` was extracted into a scratch directory and `sha256sum -c MANIFEST.sha256` passed for all 27 008 entries.
+- 1 080 distinct run directories and 1 080 `summary.json` entries are in the manifest.
+
+**Declared exclusions.** `ARCHIVE-METADATA.json` lists them with reasons:
+- the phase-58 smoke and tooling runs under `.scratch/phase58/` (`smoke-n1`, `n1-mutant`, `n1-probe2`, `smoke-before`, `smoke-after`);
+- the `git archive` copy `.scratch/phase58/head/`;
+- a note that the three earlier parts are not reopened.
+
+**One disclosed difference from the as-collected tree: the `-shm` files.**
+- All 1 080 `ground_truth.sqlite3-shm` files in this part differ from their as-collected bytes.
+- The cause is the first `experiments.analyze.load_run` pass in phase 61, run by `scripts/freeze_results.py`. It opens each ledger `mode=ro`, and SQLite still rewrites the WAL index on a reader's first open. Phase 61 reproduced this on a copy.
+- Every `ground_truth.sqlite3` and every `-wal`, along with the other 25 923 run-data files, is byte-identical to the as-collected tree.
+- The as-collected digests of all 27 003 run-data files are in `reports/raw/phase61-n1-run-data-sha256-as-collected.txt.gz`. The 1 080 `-shm` lines are also in `reports/raw/phase61-n1-shm-sha256-as-collected.txt`.
+
+**Where it is.** Only at `/home/demo_account/aep-raw-archive-n1/` on A300704,
+a single copy on one disk. §0a's warning applies with more force here: copy it
+off this host before doing anything else with it.
+
+---
+
 ## 2. Rehearse on the sandbox, including the verifier
 
 Use **https://sandbox.zenodo.org** for the first pass. It is a throwaway

@@ -681,6 +681,108 @@ PART3_EXCLUDED: tuple[Excluded, ...] = EXCLUDED + EXTENSION_OMITTED + (
 )
 
 
+#: Phase 61 N1 fourth part. Added here rather than to PART3_ROOTS so that
+#: building the part before the N1 collection finishes is impossible by
+#: construction: the N1 root is refused (SystemExit) unless it has exactly
+#: N1_EXPECTED_RUNS run directories each containing both run-config.json and
+#: summary.json. The three earlier parts are never reopened; this part carries
+#: its own manifest.
+#:
+#: Source is the repository working tree at /home/demo_account/aep (host
+#: A300704). run-config.json inside each run directory records
+#: results_root pointing here, so the tree IS the collection, not a copy.
+N1_ROOT = Root(
+    label="n1-negative-only-2026-12-15",
+    source=str(
+        Path(__file__).resolve().parents[1]
+        / "experiments/results/n1-negative-only-2026-12-15"
+    ),
+    tracked_analysis=(
+        "experiments/results/n1-negative-only-2026-12-15/analysis"
+    ),
+    note=(
+        "Phase 61, N1 NEGATIVE_ONLY_READBACK collection, 1 080 runs, "
+        "pre-registered in reports/phase-report-58-n1-prediction-2026-12-15.md, "
+        "collected 2026-12-15 on host A300704 in place in the repository "
+        "working tree (not a copy)."
+    ),
+)
+
+#: Expected run count for the N1 collection. Used as the preflight check
+#: before building the N1 part; refuses if the actual count differs.
+N1_EXPECTED_RUNS: int = 1080
+
+#: Directories outside N1_ROOT that contain run-config.json files but are
+#: explicitly not part of this archive, with reasons. The first six entries
+#: cover the .scratch/phase58/ subdirectories that hold phase-58 tooling and
+#: regression-check runs; the last entry acknowledges the three earlier parts
+#: without reopening them.
+N1_PART_EXCLUDED: tuple[Excluded, ...] = (
+    Excluded(
+        str(
+            Path(__file__).resolve().parents[1] / ".scratch/phase58/smoke-n1"
+        ),
+        "72-run phase-58 smoke test for the N1 design. Explicitly 'not data' "
+        "in the pre-registration "
+        "(reports/phase-report-58-n1-prediction-2026-12-15.md). Git-ignored. "
+        "No number in the analysis derives from it.",
+    ),
+    Excluded(
+        str(
+            Path(__file__).resolve().parents[1] / ".scratch/phase58/n1-mutant"
+        ),
+        "1-run phase-58 rule-13 mutant M3 run (foreign hook broken in place, "
+        "restored afterwards). Tooling evidence that the non-delivery check "
+        "fires; not N1 data. Git-ignored (.gitignore: .scratch/).",
+    ),
+    Excluded(
+        str(
+            Path(__file__).resolve().parents[1] / ".scratch/phase58/n1-probe2"
+        ),
+        "1-run phase-58 tooling probe of the foreign-writer pump. Not N1 "
+        "data. Git-ignored (.gitignore: .scratch/).",
+    ),
+    Excluded(
+        str(
+            Path(__file__).resolve().parents[1]
+            / ".scratch/phase58/smoke-before"
+        ),
+        "6-run phase-58 no-regression check: fixed-seed smoke collected from "
+        "a git archive HEAD copy, shown identical to smoke-after in "
+        "reports/phase-report-58-n1-experiment-2026-12-15.md. Not N1 data. "
+        "Git-ignored (.gitignore: .scratch/).",
+    ),
+    Excluded(
+        str(
+            Path(__file__).resolve().parents[1]
+            / ".scratch/phase58/smoke-after"
+        ),
+        "6-run phase-58 no-regression check: fixed-seed smoke collected from "
+        "the working tree, shown identical to smoke-before in "
+        "reports/phase-report-58-n1-experiment-2026-12-15.md. Not N1 data. "
+        "Git-ignored (.gitignore: .scratch/).",
+    ),
+    Excluded(
+        str(
+            Path(__file__).resolve().parents[1] / ".scratch/phase58/head"
+        ),
+        "Phase-58 git archive HEAD extraction used for the regression check. "
+        "Contains byte copies of tracked repository content "
+        "(reports/raw/INCIDENT-fsync-always-destroyed-2026-09-14, "
+        "phase40-stage-10-interactive-2026-09-21, "
+        "phase40-stage-30-2026-09-21, phase40-stage-100-2026-09-22, "
+        "ws4-writeloss-s1-2026-09-07): not new evidence. "
+        "Git-ignored (.gitignore: .scratch/).",
+    ),
+    Excluded(
+        "(earlier-parts: 2026-09-03, 2026-09-15, 2026-09-24)",
+        "The three earlier archive parts are not reopened and are carried by "
+        "their own manifests. Their digests are stated in CITATION.cff, "
+        "ARTIFACT.md, README.md and docs/29.",
+    ),
+)
+
+
 def digest_file(path: Path) -> tuple[str, int]:
     """sha256 and byte length, streaming."""
     h = hashlib.sha256()
@@ -1010,14 +1112,75 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument("--json", default=None, help="write the build report here")
+    parser.add_argument(
+        "--n1-part",
+        action="store_true",
+        help=(
+            "build the phase 61 N1 part -- the NEGATIVE_ONLY_READBACK "
+            "collection (1 080 runs, 2026-12-15, host A300704). The three "
+            "earlier parts are never reopened; this part carries its own "
+            "manifest. Mutually exclusive with --extension and --part3. "
+            "Refuses unless the source has exactly N1_EXPECTED_RUNS "
+            "run-config.json files and every such directory contains "
+            "summary.json."
+        ),
+    )
     arguments = parser.parse_args(argv)
+
+    # Mutual exclusivity: --n1-part, --extension and --part3 are distinct
+    # archive parts; building more than one at once would mix their roots.
+    active_modes = sum(
+        [bool(arguments.n1_part), bool(arguments.extension), bool(arguments.part3)]
+    )
+    if active_modes > 1:
+        raise SystemExit(
+            "--n1-part, --extension, and --part3 are mutually exclusive; "
+            "pass at most one."
+        )
 
     output = Path(arguments.output)
 
     if arguments.verify_sources_unchanged:
-        return verify_sources_unchanged(output / "MANIFEST.sha256", ROOTS)
+        # When --n1-part is combined with --verify-sources-unchanged, verify
+        # against N1_ROOT rather than the default ROOTS.
+        verify_roots = (N1_ROOT,) if arguments.n1_part else ROOTS
+        return verify_sources_unchanged(output / "MANIFEST.sha256", verify_roots)
 
-    if arguments.part3:
+    if arguments.n1_part:
+        # Preflight: refuse if the N1 source does not have exactly the expected
+        # number of completed runs, or if any run directory lacks summary.json.
+        # Same spirit as --with-phase53's refusal: a manifest over an
+        # incomplete collection would not reproduce.
+        n1_source = Path(N1_ROOT.source)
+        n1_run_configs = (
+            list(n1_source.glob("*/run-config.json"))
+            if n1_source.is_dir()
+            else []
+        )
+        if len(n1_run_configs) != N1_EXPECTED_RUNS:
+            raise SystemExit(
+                f"--n1-part: {N1_ROOT.source} has {len(n1_run_configs)} "
+                f"run-config.json files, expected {N1_EXPECTED_RUNS}. "
+                "The collection may still be in flight or the path is wrong; "
+                "a manifest built over it would not reproduce."
+            )
+        missing_summary = [
+            rc.parent.name
+            for rc in n1_run_configs
+            if not (rc.parent / "summary.json").exists()
+        ]
+        if missing_summary:
+            raise SystemExit(
+                f"--n1-part: {len(missing_summary)} run director"
+                f"{'y' if len(missing_summary) == 1 else 'ies'} lack "
+                f"summary.json: "
+                + ", ".join(missing_summary[:10])
+                + ("..." if len(missing_summary) > 10 else "")
+            )
+        roots: tuple[Root, ...] = (N1_ROOT,)
+        excluded: tuple[Excluded, ...] = N1_PART_EXCLUDED
+        phase: int = 61
+    elif arguments.part3:
         roots = PART3_ROOTS
         excluded = PART3_EXCLUDED
         phase = 54
