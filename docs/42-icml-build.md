@@ -296,3 +296,67 @@ gate fails closed if the macros cannot be read, and it now also fails on
 a typeset `AUTHORERR`. Text is extracted with `-raw` and
 whitespace-normalised, so a wrapped name is still caught.
 §5's description of identifier sources is superseded by this section.
+
+## 9. Phase 68 (ICML-4): the agent-study (Version B) toggle
+
+Prompt: `prompts/phase-68-icml-intro-2026-12-16.md`. Report:
+`reports/phase-report-68-icml-intro-2026-12-16.md`.
+
+The ICML paper has two editions. **Version A** is the no-N5 default. **Version
+B** adds the agent-in-the-loop (N5) contribution and the sentences that
+foreground learned-caller framing. The go/no-go decision between A and B is
+dated 2026-12-29 per `docs/41-icml-2027-paper-plan.md` §6.3; this toggle lets
+both editions be built without a branch divergence.
+
+The flag lives in `paper-icml/main.tex`, adjacent to the anonymity toggle:
+
+```latex
+\newif\ifagentstudy
+\agentstudyfalse
+\ifdefined\AGENTSTUDY \agentstudytrue \fi
+```
+
+Default is **false** (Version A). To build Version B there are two paths, both
+tested in the phase-68 report:
+
+1. **Source edit.** Change `\agentstudyfalse` in `paper-icml/main.tex` to
+   `\agentstudytrue`, build with
+   `bash scripts/build_icml_paper.sh` (and `--anonymous`), then restore the
+   default before committing. This is the pattern the phase-68 report uses to
+   demonstrate both builds; it leaves no toggle state in the environment.
+2. **Command-line define.** Prepend
+   `\def\AGENTSTUDY{}\input{main.tex}` to the pdflatex invocation (same
+   mechanism the `--anonymous` branch of `scripts/build_icml_paper.sh` uses for
+   `\ANONYMOUS`). This is the preferred mechanism once the N5 go/no-go is
+   taken; a future `--agent-study` option in `build_icml_paper.sh` would wrap
+   it.
+
+Every piece of Version-B-only text lives inside `\ifagentstudy ... \fi`:
+
+* a single conditional clause in the first paragraph of
+  `paper-icml/sections/01-introduction.tex` that names LLM-based callers and
+  points at the Q1--Q3 N5 results;
+* a second conditional sentence later in the same paragraph that forward-points
+  to `\cref{sec:evaluation}` for the N5 numbers;
+* the contribution **C5** in the contributions list (one bulleted item, no
+  numbers);
+* one conditional sentence at the end of the abstract in
+  `paper-icml/main.tex`.
+
+Both toggle settings must build without errors or undefined references. Under
+Version A (default) **every gate must pass**: the number gate, the repo-path
+gate, the AI-language gate, and the anonymity gate on `main-anon.pdf`. Under
+Version B, the body text contains the token `LLM`, which the
+`scripts/check_no_ai_language.py` rulebook forbids outside citation titles
+(see §7). That failure is **expected and documented**: the gate is not
+weakened. Version B becomes buildable through the gate when the N5 prose is
+finalised and either (a) the paragraph's one use of `LLM-based` is paraphrased
+to an exempt form or (b) the gate is extended with a context-aware exemption
+in a follow-up phase. Until that decision is taken, Version B is a
+work-in-progress edition and must not be promoted.
+
+To rehearse Version B builds, invoke the gate with
+`--allow-llm-in-main` is **not** supported; the current workflow is to flip
+the switch, build without `check_no_ai_language.py` (by running
+`pdflatex` directly rather than `build_icml_paper.sh`), and read the resulting
+PDF by hand. Phase 68's report records the exact gate output.
