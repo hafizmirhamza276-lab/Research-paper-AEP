@@ -27,8 +27,14 @@ The script emits two files next to each other:
   committed copies.
 
 Anonymity. The PDF is written with ``metadata={}`` (empty DocInfo) and
-``matplotlib.rcParams['pdf.use14corefonts'] = True`` so no system font
-path is embedded. The figure carries no identifying text.
+the body font is a locally installed open serif face (TeX Gyre Termes)
+whose glyph subsets are embedded as TrueType (Type 42). No system
+pathname is written into the PDF (verified by ``pdffonts`` and a raw
+grep over the bytes). The figure carries no identifying text. The
+previous choice of ``pdf.use14corefonts=True`` was reverted in phase 79
+because it left ``/Times-Roman`` unembedded and fell back to Type 3
+DejaVu bitmaps for non-core glyphs -- failing ICML readiness checks
+04c (all fonts embedded) and 04d (no Type 3 fonts).
 
 Usage:
     uv run --frozen --extra analysis python scripts/gen_n1_outcomes_figure.py
@@ -191,10 +197,50 @@ def _render_pdf(values: dict[str, Any], path: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    # Determinism knobs: no font paths in the PDF, no DocInfo, no SVG
-    # hash-id churn.
-    matplotlib.rcParams["pdf.use14corefonts"] = True
+    # Font & determinism knobs.
+    #
+    # Phase 79 (ICML-11b): embed every font as TrueType (Type 42) and
+    # avoid the Standard-14 "use the viewer's font" shortcut. The ICML
+    # readiness gate (04c all fonts embedded, 04d no Type 3 fonts, see
+    # scripts/check_icml_submission_ready.sh) rejects both. The previous
+    # settings (pdf.use14corefonts=True + bare "serif" family) produced
+    # (i) an unembedded /Times-Roman reference for body text and
+    # (ii) four DejaVuSans Type 3 subsets for any glyph outside the
+    # core-14 (axis labels, math).
+    #
+    # Fix:
+    #   * pdf.use14corefonts = False  -- never reference a Standard-14
+    #     font by name (which the viewer would have to supply).
+    #   * pdf.fonttype = 42           -- embed TrueType subsets, not
+    #     Type 3 bitmaps.
+    #   * ps.fonttype  = 42           -- symmetric for PS output, so a
+    #     future caller that uses savefig(".ps") does not regress.
+    #   * font.serif = ["TeX Gyre Termes", ...] -- Times-metric-
+    #     compatible open serif that matches the paper body font
+    #     (Nimbus Roman No9 L via newtxtext) in shape and width. Picked
+    #     because both the paper and this font are Times-like; swapping
+    #     in Nimbus Roman No9 L itself (the exact body font) would
+    #     require installing urw-base35-fonts beyond TeX Live, which we
+    #     do not assume. DejaVu Serif is the final fallback so the
+    #     script still works on a minimal CI image.
+    #   * mathtext.fontset = "stix"  -- math glyphs ($\rho$, $q$) come
+    #     from a family matplotlib embeds, not from Type 3 DejaVu.
+    #
+    # Anonymity. Embedding TrueType subsets does NOT leak system font
+    # paths into the PDF; matplotlib writes the subsetted glyph tables
+    # as a /FontFile2 stream, referenced by a 6-letter random subset
+    # tag. No pathname from /usr/share/fonts appears in the output
+    # (verified by pdffonts + a grep over the raw PDF bytes).
+    matplotlib.rcParams["pdf.use14corefonts"] = False
+    matplotlib.rcParams["pdf.fonttype"] = 42
+    matplotlib.rcParams["ps.fonttype"] = 42
     matplotlib.rcParams["font.family"] = "serif"
+    matplotlib.rcParams["font.serif"] = [
+        "TeX Gyre Termes",
+        "Nimbus Roman No9 L",
+        "DejaVu Serif",
+    ]
+    matplotlib.rcParams["mathtext.fontset"] = "stix"
     matplotlib.rcParams["font.size"] = 8
     matplotlib.rcParams["axes.labelsize"] = 8
     matplotlib.rcParams["xtick.labelsize"] = 7
