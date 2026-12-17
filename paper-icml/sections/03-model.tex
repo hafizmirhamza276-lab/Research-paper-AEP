@@ -28,44 +28,27 @@ and any exception whatever, is coerced to ambiguity.
 
 \paragraph{Reconciliation capability} What the endpoint can be asked after the
 fact is a declared, typed property with four values, the four capability
-classes of \cref{tab:capabilities}: \textsc{authoritative},
+classes of \cref{fig:capability-lattice}: \textsc{authoritative},
 \textsc{positive-only}, \textsc{negative-only-readback} and
 \textsc{no-readback}. The declaration fails closed: a missing, null or
 unrecognized capability is treated as the weakest, not as the strongest
-(see also \cref{app:model-total}).
+(see also \cref{app:model-total}). The per-class conclusions in the
+``\textsc{applied}/\textsc{not-applied}/\textsc{unknown}/\textsc{conflict}''
+vocabulary are in \cref{tab:capabilities} (\cref{app:model-capabilities}).
 
-\begin{table}[t]
+\begin{figure}[t]
 \centering
-\caption{Endpoint reconciliation capability, the four declared classes. Each
-row's right-hand column is the ceiling on what any protocol can conclude
-\emph{for an endpoint of that declared class}, from the evidence that class
-provides; it is not a ceiling across classes. For
-\textsc{negative-only-readback} the ceiling is a proposition, proved tight under
-S0--S5 when foreign writers may move the aggregate
-(\cref{sec:protocol-negonly}). \Cref{sec:eval-rq1} shows AEP's
-declared-ambiguity rate tracking the ceiling for the three classes the matrix
-exercises, and \cref{sec:eval-n1} measures the fourth.}
-\label{tab:capabilities}
-\small
-\begin{tabular}{@{}p{0.30\columnwidth}p{0.60\columnwidth}@{}}
-\toprule
-Capability & Conclusions the endpoint can support \\
-\midrule
-\textsc{authoritative} \textsc{readback} &
-  applied, not-applied, unknown, conflict. Absence \emph{proves} the mutation
-  did not occur. \\
-\textsc{positive-only} \textsc{readback} &
-  applied, unknown, conflict. Presence can be confirmed; absence proves
-  nothing. \\
-\textsc{negative-only} \textsc{readback} &
-  not-applied, and only from an unchanged monotone aggregate under S0--S5
-  (\cref{sec:model-negonly}); never applied. A rise of $d$ or more proves
-  nothing. \\
-\textsc{no-readback} &
-  none. The endpoint cannot be queried at all. \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{figures/capability-lattice}
+\caption{The four endpoint-capability classes on the (can prove
+\textsc{applied}, can prove \textsc{refuted}) lattice; each cell lists the
+recovery outcomes a protocol can conclude. \textsc{permanently-ambiguous} is
+the fail-closed residual every class can reach;
+\textsc{negative-only-readback} can \textsc{refute} but never confirm
+\textsc{applied}, and its \textsc{refuted} edge needs S0--S5
+(\cref{sec:protocol-negonly}, Proposition~1). \Cref{tab:capabilities} is the
+appendix form of the same mapping.}
+\label{fig:capability-lattice}
+\end{figure}
 
 \subsection{The negative-only class}
 \label{sec:model-negonly}

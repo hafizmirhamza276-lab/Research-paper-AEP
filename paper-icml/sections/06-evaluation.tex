@@ -217,43 +217,12 @@ executions, every execution killed at its cell's crash point, collected in
 \NegOnlyWallHours{}\,h on one host. The unit is the run, and every interval is
 a run-clustered bootstrap interval stratified by crash point. The hypotheses,
 their refutation conditions and the analysis were committed before any N1 data
-existed, and the verdicts in \cref{tab:n1-verdicts} are that analysis's output,
-reproduced identically from the frozen data. The full design, including the
-deviations declared before collection, is in \cref{supp:negonly}.
-
-\begin{table}[t]
-\centering
-\caption{The four pre-registered N1 hypotheses and their verdicts, as computed
-by the pre-registered analysis. \emph{Not refuted} is the outcome of a
-refutation condition fixed before the data, not a proof. Shares are of arm~C's
-declared ambiguity, with run-clustered bootstrap intervals.}
-\label{tab:n1-verdicts}
-\small
-\begin{tabular}{@{}p{0.27\columnwidth}p{0.47\columnwidth}p{0.16\columnwidth}@{}}
-\toprule
-Hypothesis (cells) & Result & Verdict \\
-\midrule
-H1 soundness (arm~N, $q=0$, both $\rho$)
-  & \NegOnlyHOneUnsound{} unsound refutations and \NegOnlyHOneLost{} lost
-    effects in \NegOnlyHOneRuns{} runs (\NegOnlyHOneExecutions{} executions)
-  & \NegOnlyHOneVerdict{} \\
-H2 benefit ($q=0$, $\rho=0$)
-  & removed share \NegOnlyHTwoShare{}
-    [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}]; oracle's removable
-    fraction \NegOnlyHTwoOracle{}
-  & \NegOnlyHTwoVerdict{} \\
-H2$'$ foreign writer ($q=0$, $\rho>0$)
-  & removed share \NegOnlyHTwoPrimeShare{}
-    [\NegOnlyHTwoPrimeShareLow{}, \NegOnlyHTwoPrimeShareHigh{}];
-    pre-registered bound \NegOnlyHTwoPrimeBound{}
-  & \NegOnlyHTwoPrimeVerdict{} \\
-H3 boundary (arm~N, $q>0$, $\rho=0$)
-  & unsound refutations: \NegOnlyHThreeUnsoundLow{} at the lower $q$,
-    \NegOnlyHThreeUnsoundHigh{} at the higher
-  & \NegOnlyHThreeVerdict{} \\
-\bottomrule
-\end{tabular}
-\end{table}
+existed, and the four verdicts (H1 \NegOnlyHOneVerdict{}, H2
+\NegOnlyHTwoVerdict{}, H2$'$ \NegOnlyHTwoPrimeVerdict{},
+H3 \NegOnlyHThreeVerdict{}) are that analysis's output, reproduced identically
+from the frozen data; \cref{tab:n1-verdicts} in the appendix states them
+row-by-row with the pre-registration conditions. The full design, including
+the deviations declared before collection, is in \cref{supp:negonly}.
 
 \paragraph{H1: soundness, and why its duplicate count says nothing} With fresh
 reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
@@ -266,7 +235,9 @@ which is a lost effect here and \emph{would authorise a duplicate} on a caller
 that retries; it never becomes an undetected duplicate in this harness, and no
 duplicate was measured. H1's count of \NegOnlyHOneDup{} undetected duplicates is
 therefore vacuous, and the operative criterion is \NegOnlyHOneUnsound{} unsound
-refutations at $q=0$.
+refutations at $q=0$ (rising to \NegOnlyHThreeUnsoundLow{} and
+\NegOnlyHThreeUnsoundHigh{} at $q=\NegOnlyStaleLow{}$ and
+$q=\NegOnlyStaleHigh{}$: H3's boundary, \cref{fig:n1-outcomes}\,(b)).
 
 \paragraph{H2 and H2$'$: the benefit, and what foreign writers take from it}
 With fresh reads and no foreign writer, arm~N removed a share of
@@ -282,14 +253,26 @@ foreign increment inside the window raises $a_1$ above $a_0$, and an execution
 the class would have refuted stays ambiguous: foreign writers cut the benefit,
 not the soundness. Both shares are pooled equally over the crash points with
 every execution killed. They are design quantities, not the reduction a
-deployment would see.
+deployment would see (\cref{fig:n1-outcomes}\,(a)).
+
+\begin{figure*}[!tb]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/n1-outcomes}
+\caption{N1 outcomes on the mock endpoint. (a) share of arm~C's declared
+ambiguity removed by \textsc{negative-only-readback} at $\rho=0$ and
+$\rho=\NegOnlyForeignRate{}$ per second (95\% interval per bar), against the
+oracle's removable fraction and the pre-registered clause-(a) bound (dashed).
+(b) UNSOUND refutations by stale-read probability $q$, arm N, $\rho=0$. An
+unsound refutation \emph{would authorise a duplicate}; nothing retries in this
+harness, so none was measured and no duplicate rate is claimed. Mock endpoints
+only. Values from \texttt{numbers-n1.tex}; a gate fails on drift.}
+\label{fig:n1-outcomes}
+\end{figure*}
 
 \paragraph{The control and the collection} Arm~C recorded \NegOnlyArmCDup{}
-undetected duplicates in all \NegOnlyArmCCells{} of its cells, and all
-\NegOnlyRunsSettled{} runs settled. The pre-registered tooling checks (foreign
-deliveries against the endpoint's own log, hook failures, runs without a
-delivery) found no defect; \cref{supp:negonly} gives them, with the
-per-crash-point predictions that were reported but did not decide a verdict.
-The runs that disagree with the oracle, and H3 (the stale-$a_1$ boundary
-reproduced in the harness), are in \cref{app:eval-n1-disagree,app:eval-n1-h3}.
+undetected duplicates in all \NegOnlyArmCCells{} of its cells, all
+\NegOnlyRunsSettled{} runs settled, and the pre-registered tooling checks found
+no defect (\cref{supp:negonly,app:eval-n1-control}); the runs that disagree
+with the oracle and H3 observed are in
+\cref{app:eval-n1-disagree,app:eval-n1-h3}.
 

@@ -654,3 +654,124 @@ a github.com URL naming a different org still passes; the derivation
 helper refuses to pass when the macro carries an anonymous placeholder; a
 subprocess test runs the full CLI against a scratch text file containing
 a repository path and asserts exit 1.
+
+## 15 Phase 74 (ICML-7): two figures in the body
+
+Prompt: `prompts/phase-74-icml-figures-2026-12-16.md`. Report:
+`reports/phase-report-74-icml-figures-2026-12-16.md`.
+
+### 15.1 Where the new figures live
+
+New figures are ICML-specific, so they live under `paper-icml/figures/`
+(a new directory) rather than `paper/figures/` — the standing rule in
+`docs/26` §3 forbids modifying anything under `paper/` except through
+`paper/generated/`. The ICML build already reaches that directory via
+`TEXINPUTS=".:paper-icml//:paper//:"` (see §4), so
+`\input{figures/capability-lattice}` and
+`\includegraphics{figures/n1-outcomes}` resolve without any script
+change on the include side.
+
+Both figures are tracked in the repository (committed `*.tex` for the
+TikZ file, committed `*.pdf` for the matplotlib figure), matching the
+convention of `paper/figures/figure-1-undetected-vs-ambiguity.pdf` and
+`paper/figures/state-machine.tex`. The companion data JSON
+`paper-icml/figures/n1-outcomes.data.json` is tracked too: it is the
+record the macros-vs-figure gate reads so it does not need to rasterise
+the PDF.
+
+### 15.2 Figure 1 — the capability lattice (TikZ)
+
+`scripts/gen_capability_lattice.py` emits
+`paper-icml/figures/capability-lattice.tex` from a single Python
+literal (`LATTICE`) that records, per capability class, the recovery
+outcomes it can conclude. Supports `--check` for byte-for-byte
+regeneration diffing (same convention as
+`scripts/gen_state_machine.py`).
+
+`scripts/check_capability_lattice_matches_table.py` is the agreement
+gate. It parses the `tab:capabilities` LaTeX (in
+`paper-icml/appendix.tex` since phase 74 moved it there; it falls back
+to `paper-icml/sections/03-model.tex` if needed) and the `LATTICE`
+literal, translates the table's prose vocabulary
+(`applied`/`not-applied`/`none`) to the lattice outcome vocabulary
+(`APPLIED`/`REFUTED`/`PERMANENTLY_AMBIGUOUS`), and refuses on any
+mismatch. Wired into `scripts/build_icml_paper.sh`. Shown failing on a
+scratch tree where one row of the table's prose was swapped from
+`not-applied` to `applied`; raw output at
+`<scratch>/raw/lattice-check-fails-on-broken-input.txt`.
+
+### 15.3 Figure 2 — N1 outcomes (matplotlib)
+
+`scripts/gen_n1_outcomes_figure.py` reads
+`experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json`
+(frozen) for the raw H2, H2′, H1 and H3 values, cross-checks each
+against the corresponding macro in `paper/generated/numbers-n1.tex`
+before writing anything, and emits:
+
+* `paper-icml/figures/n1-outcomes.pdf` — vector figure, two panels
+  side-by-side, Okabe–Ito palette with hatching so the two bar classes
+  remain distinguishable in greyscale;
+* `paper-icml/figures/n1-outcomes.data.json` — the eleven literal
+  values the figure embeds, keyed by macro name.
+
+`scripts/check_n1_figure_matches_macros.py` is the agreement gate. It
+reads `numbers-n1.tex` and the data JSON, converts each macro to a
+number and compares to the figure's value; fails on any drift. Wired
+into `build_icml_paper.sh`. Shown failing on a scratch copy of
+`numbers-n1.tex` with one macro nudged, and on a scratch copy of the
+data JSON with one bar shifted.
+
+### 15.4 Blocks moved to make room
+
+Starting at 7.89 / 7.85 main-text pages (phase 72), adding both
+figures pushed the normal build to 8.61. The following blocks moved
+into the appendix (never deleted), with a one-sentence pointer left in
+the body:
+
+| Block | From | To | Reason |
+|---|---|---|---|
+| `tab:capabilities` (full endpoint-capability table, 4 rows + caption) | §3 `sections/03-model.tex` | `app:model-capabilities` in appendix L | Fig 1 subsumes it in the body; the full prose vocabulary stays in the appendix. Anticipated by `docs/41` CC15. |
+| `tab:n1-verdicts` (RQ5 hypotheses + verdicts, 4 rows + caption) | §6.6 `sections/06-evaluation.tex` | `app:eval-n1-verdicts` in appendix O | Fig 2 displays H2/H2′ and H1/H3 numerically; the row-by-row verdicts remain in the appendix. |
+| "The control and the collection" second sentence (pre-registered tooling checks) | §6.6 `sections/06-evaluation.tex` | `app:eval-n1-control` in appendix O | Figure 2 made the H1/H3 figures central in the body; the sanity-check wording that did not reach a verdict moved behind a pointer. |
+| "Platform" paragraph (WSL2 / Windows / Docker details) | §9 `sections/08-threats.tex` | `app:threats-platform` in appendix R | Platform host specifics move behind a pointer; the latency incremental-floor point stays in the body. |
+
+Reflow: §7 grew by ~0.15 pages and §9 by ~0.09 after Fig 2 took the
+top of a page via `[!tb]`; the moves above offset this. The final
+main-text lengths are 7.97 pages in the normal build and 7.93 pages in
+the anonymous build.
+
+### 15.5 Readability and anonymity
+
+* Both figures are vector PDFs (TikZ for Fig 1 compiled into the
+  document, matplotlib PDF for Fig 2 embedded via `\includegraphics`).
+* No colour-only encoding: Fig 1 uses a thicker border on the
+  AUTHORITATIVE cell (the baseline) + per-cell italic notes; Fig 2
+  uses the Okabe–Ito blue/orange palette plus distinct hatching
+  patterns (``///`` vs ``\\\``) so greyscale reproduction preserves
+  the distinction.
+* No identifying text in either figure's source or output.
+* Matplotlib runs with `pdf.use14corefonts=True`, no font paths are
+  embedded, and `fig.savefig(metadata={...})` wipes the embedded
+  figure's DocInfo. The outer anonymous PDF's DocInfo is already
+  cleared by `\pdfsuppressptexinfo=-1`, `\pdfinfoomitdate=1` and the
+  phase-67 `\hypersetup` wipe, so Fig 2 embeds cleanly in the
+  anonymous build (`check_icml_anonymity.py`: PASS, "names nobody").
+
+### 15.6 Tests
+
+`tests/test_gen_capability_lattice.py` (6 tests): `--check` on the
+committed figure, `--check` on a drifted figure (renamed outcome in
+the TikZ source), the agreement gate on the committed sources, the
+agreement gate on a drifted table row, the agreement gate on a figure
+with a class literal dropped, and a fails-closed check on a missing
+input file.
+
+`tests/test_gen_n1_outcomes_figure.py` (7 tests): the data JSON is
+well-formed, the PDF has a valid header, the agreement gate passes on
+the committed sources, it fails when the macros drift, it fails when
+the data JSON drifts, and it fails closed on missing macros / missing
+data files.
+
+Matplotlib itself is not required for the tests: the pure-Python side
+(macro parsing, data-JSON parsing, agreement gate) is exercised, and
+the PDF regeneration is exercised by the build.

@@ -1159,6 +1159,45 @@ absent'' combined with a positive-only capability is a \emph{named contract
 violation} that resolves to ambiguity, not a fall-through to ``it did not
 happen''.
 
+\subsection{Endpoint reconciliation capability, in full}
+\label{app:model-capabilities}
+% Phase 74 (ICML-7): moved from the body of sections/03-model.tex to make room
+% for fig:capability-lattice. The table's content is unchanged; only its
+% caption was shortened (the lead-in sentence on where it is referenced moved
+% to the figure's caption).
+
+\begin{table}[tp]
+\centering
+\caption{Endpoint reconciliation capability, the four declared classes. Each
+row's right-hand column is the ceiling on what any protocol can conclude
+\emph{for an endpoint of that declared class}, from the evidence that class
+provides; it is not a ceiling across classes. For
+\textsc{negative-only-readback} the ceiling is a proposition, proved tight under
+S0--S5 when foreign writers may move the aggregate
+(\cref{sec:protocol-negonly}). \Cref{fig:capability-lattice} is the body-side
+figure of the same mapping.}
+\label{tab:capabilities}
+\small
+\begin{tabular}{@{}p{0.30\columnwidth}p{0.60\columnwidth}@{}}
+\toprule
+Capability & Conclusions the endpoint can support \\
+\midrule
+\textsc{authoritative} \textsc{readback} &
+  applied, not-applied, unknown, conflict. Absence \emph{proves} the mutation
+  did not occur. \\
+\textsc{positive-only} \textsc{readback} &
+  applied, unknown, conflict. Presence can be confirmed; absence proves
+  nothing. \\
+\textsc{negative-only} \textsc{readback} &
+  not-applied, and only from an unchanged monotone aggregate under S0--S5
+  (\cref{sec:model-negonly}); never applied. A rise of $d$ or more proves
+  nothing. \\
+\textsc{no-readback} &
+  none. The endpoint cannot be queried at all. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{The negative-only assumptions S0--S5, compactly}
 \label{app:model-s05}
 \begin{itemize}
@@ -2440,6 +2479,55 @@ reporting, collapses to \ArmASpreadMax{} count per class across the
 \ArmABthreeFloor{} of \AepKillRuns{} in any class in any session, which is what
 rules out the reading that the injector simply disabled both arms.
 
+\subsection{RQ5: the verdicts table}
+\label{app:eval-n1-verdicts}
+% Phase 74 (ICML-7): moved from the body of sections/06-evaluation.tex to
+% make room for fig:n1-outcomes. Content unchanged.
+\begin{table}[tp]
+\centering
+\caption{The four pre-registered N1 hypotheses and their verdicts, as computed
+by the pre-registered analysis. \emph{Not refuted} is the outcome of a
+refutation condition fixed before the data, not a proof. Shares are of arm~C's
+declared ambiguity, with run-clustered bootstrap intervals.
+\Cref{fig:n1-outcomes} is the body-side figure of these numbers.}
+\label{tab:n1-verdicts}
+\small
+\begin{tabular}{@{}p{0.27\columnwidth}p{0.47\columnwidth}p{0.16\columnwidth}@{}}
+\toprule
+Hypothesis (cells) & Result & Verdict \\
+\midrule
+H1 soundness (arm~N, $q=0$, both $\rho$)
+  & \NegOnlyHOneUnsound{} unsound refutations and \NegOnlyHOneLost{} lost
+    effects in \NegOnlyHOneRuns{} runs (\NegOnlyHOneExecutions{} executions)
+  & \NegOnlyHOneVerdict{} \\
+H2 benefit ($q=0$, $\rho=0$)
+  & removed share \NegOnlyHTwoShare{}
+    [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}]; oracle's removable
+    fraction \NegOnlyHTwoOracle{}
+  & \NegOnlyHTwoVerdict{} \\
+H2$'$ foreign writer ($q=0$, $\rho>0$)
+  & removed share \NegOnlyHTwoPrimeShare{}
+    [\NegOnlyHTwoPrimeShareLow{}, \NegOnlyHTwoPrimeShareHigh{}];
+    pre-registered bound \NegOnlyHTwoPrimeBound{}
+  & \NegOnlyHTwoPrimeVerdict{} \\
+H3 boundary (arm~N, $q>0$, $\rho=0$)
+  & unsound refutations: \NegOnlyHThreeUnsoundLow{} at the lower $q$,
+    \NegOnlyHThreeUnsoundHigh{} at the higher
+  & \NegOnlyHThreeVerdict{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ5: the control checks in full}
+\label{app:eval-n1-control}
+% Phase 74 (ICML-7): second sentence of the "control and the collection"
+% paragraph moved from sections/06-evaluation.tex to make room for
+% fig:n1-outcomes.
+The pre-registered tooling checks (foreign deliveries against the endpoint's
+own log, hook failures, runs without a delivery) found no defect;
+\cref{supp:negonly} gives them, with the per-crash-point predictions that were
+reported but did not decide a verdict.
+
 \subsection{RQ5: runs that disagree with the oracle}
 \label{app:eval-n1-disagree}
 \paragraph{Runs that disagree with the oracle} \NegOnlyDisagreeRuns{} of the
@@ -3349,6 +3437,18 @@ number, and it costs us coverage: recovery-latency distributions are not
 reported (the supplementary material, \emph{RQ4: recovery}) because the
 gated crashed runs are too few, and
 we prefer the gap to ungated numbers.
+
+\subsection{Platform details}
+\label{app:threats-platform}
+% Phase 74 (ICML-7): first two sentences moved from the "Platform, and a
+% development/measurement split" paragraph in sections/08-threats.tex, to
+% make room for fig:n1-outcomes. Content unchanged.
+All measurements were collected on Ubuntu inside WSL2 on Windows~11, with
+Docker Desktop port forwarding in the path, on mains power with sleep and
+hibernation disabled.
+Absolute latency and throughput are platform-bound; only comparisons
+\emph{between} systems sharing this platform are meaningful, which is why
+\cref{tab:latency} is presented as increments over a common floor.
 
 \subsection{The development/measurement split}
 \label{app:threats-devsplit}

@@ -19,7 +19,7 @@ paper-icml/sections/05-implementation.tex | Python~3.13 | software version
 paper-icml/sections/05-implementation.tex | Redis~7.2.5 | software version (the pinned image)
 paper-icml/appendix.tex | Redis 7.2.5 | software version
 paper-icml/appendix.tex | (7.2.5, | software version
-paper-icml/sections/08-threats.tex | Windows~11 | software version (host operating system)
+paper-icml/appendix.tex | Windows~11 | software version (host operating system)
 
 # --- statistical conventions --------------------------------------------
 paper-icml/appendix.tex | 95\% Wilson | confidence level, a chosen convention

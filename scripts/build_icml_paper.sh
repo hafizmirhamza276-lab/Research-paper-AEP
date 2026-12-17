@@ -313,6 +313,22 @@ if ! "${RUNNER[@]}" scripts/check_no_ai_language.py \
   failures=$((failures + 1))
 fi
 
+# Phase 74 (ICML-7). Two agreement gates on the paper's figures. Both read
+# repo sources (never the built PDF), so they run on every build. They fail
+# closed on drift between the lattice figure and tab:capabilities, and between
+# the N1 figure's embedded values and the macros in numbers-n1.tex.
+echo
+echo "=== capability lattice figure agrees with tab:capabilities ==="
+if ! "${RUNNER[@]}" scripts/check_capability_lattice_matches_table.py; then
+  failures=$((failures + 1))
+fi
+
+echo
+echo "=== N1 outcomes figure agrees with numbers-n1.tex ==="
+if ! "${RUNNER[@]}" scripts/check_n1_figure_matches_macros.py; then
+  failures=$((failures + 1))
+fi
+
 # Phase 69. Hand-typed measured values in the ICML prose. Reads the sources
 # (abstract, sections, appendix), not the PDF, so it runs on both builds.
 # Allowlisted literals (paper-icml/prose-number-allowlist.txt) pass;
