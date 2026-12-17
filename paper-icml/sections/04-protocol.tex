@@ -140,7 +140,7 @@ reference to the mutation call at all and can only read back. The
 transition table has no edge back to \textsc{about-to-fire}, checked in Python
 and re-checked inside the atomic script.
 
-\begin{table}[t]
+\begin{table}[tp]
 \centering
 \caption{Recovery classification. The two rows in bold are where declared
 ambiguity is produced by design rather than by failure, and they are what
@@ -159,6 +159,13 @@ not-applied $+$ \textsc{positive-only} & \textbf{ambiguous} (named violation) \\
 conflict                             & \textbf{ambiguous} \\
 unknown, budget remaining            & stay unresolved, backoff \\
 unknown, budget exhausted            & \textbf{ambiguous} \\
+\midrule
+\multicolumn{2}{@{}l}{\textsc{negative-only-readback} (\cref{sec:protocol-negonly})} \\
+baseline missing, or aggregate key differs & \textbf{ambiguous} \\
+$a_1 < a_0$ (an assumption is violated) & \textbf{ambiguous} (named) \\
+$0 \le a_1 - a_0 < d$                 & refuted \\
+$a_1 - a_0 \ge d$                     & \textbf{ambiguous} \\
+read unusable                        & as \emph{unknown} above \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -170,6 +177,33 @@ exists. This inflates the declared-ambiguity rate; it can never inflate the
 undetected-duplicate rate. \Cref{sec:eval-rq1} shows this asymmetry directly in
 the data: ambiguity is at its maximum at the two crash points where no effect
 can exist.
+
+\subsection{Recovery for the negative-only class}
+\label{sec:protocol-negonly}
+
+For a \textsc{negative-only-readback} intent, recovery compares the $a_1$ it
+reads with the baseline $\{\mathit{aggregate\_key}, a_0, d\}$ in the durable
+record (\cref{sec:model-negonly}), and the rule is the lower block of
+\cref{tab:classification}. A missing baseline or an aggregate-key mismatch
+gives \textsc{permanently-ambiguous}. An $a_1$ below $a_0$ is impossible under
+S1 and S5, so it is treated as a violation: it escalates to
+\textsc{permanently-ambiguous} with a reason that names it, and is never read as
+a refutation. Otherwise the intent is \textsc{refuted}
+(\textsc{failed-confirmed}) if and only if $a_1 - a_0 < d$, and
+\textsc{permanently-ambiguous} at once if not, because monotonicity makes an
+advance permanent and re-reading cannot help. An aggregate never yields
+\emph{applied}: a rise cannot be told apart from a foreign write. An unusable
+read spends the attempt budget of \cref{sec:p3}, as any unknown does.
+
+\textbf{Proposition 1 (soundness).} Under S0--S5, if recovery observes
+$a_1 - a_0 < d$, the call has not been applied and will not be applied later.
+\textbf{Proposition 2 (tightness).} If foreign writers may raise the aggregate,
+then for every observation with $a_1 - a_0 \ge d$ there are two executions
+satisfying S0--S5 that produce it, one with the call applied and one without,
+so no sound rule can conclude either way there; the refuted region of
+Proposition 1 is maximal. Both proofs, and the rule as pseudo-code, are in
+\cref{supp:negonly}. They are paper proofs; the model checker covers the rule
+over a bounded state space (\cref{sec:modelchecking}).
 
 \subsection{P3: Fail-closed liveness bound}
 \label{sec:p3}
@@ -256,11 +290,13 @@ asymmetry is \cref{sec:trilemma} stated formally.
 
 \begin{table}[t]
 \centering
-\caption{Seven of the nine configurations that must fail. Each removes one
-stated assumption; \emph{steps} is the length of the counterexample TLC
-returns. Two further configurations, not shown, are non-vacuity witnesses:
-\textsc{p2}'s liveness property is an implication, and they establish that its
-antecedent is reachable rather than letting it pass while meaning nothing.}
+\caption{The configurations that must fail by removing one stated assumption
+of the protocol without the negative-only class; \emph{steps} is the length of
+the counterexample TLC returns. The class's own boundary configurations are in
+\cref{tab:negonly-boundary}. The remaining configurations that must fail, not
+shown, are non-vacuity witnesses: \textsc{p2}'s liveness property is an
+implication, and they establish that its antecedent, or a refutation, is
+reachable rather than letting a property pass while meaning nothing.}
 \label{tab:modelchecking}
 \small
 \begin{tabular}{@{}p{0.44\columnwidth}p{0.34\columnwidth}r@{}}
@@ -300,17 +336,64 @@ where it cuts against, it is the reconciliation delay named above. Liveness is
 checked within the version bound, so it establishes that nothing gets stuck for
 a reason internal to the protocol, not termination in an unbounded run.
 
-\paragraph{Nine configurations exist to fail} Six configurations check that the
-properties hold. The other nine each remove one stated assumption and must
-produce the declared counterexample; a configuration that passes when it should
-fail turns the build red, which is what keeps this from being a check that
-cannot fail. \Cref{tab:modelchecking} is where the section's content actually
+\paragraph{\NumTlcMustFail{} configurations exist to fail} Of the
+\NumTlcTotal{} configurations, \NumTlcPassing{} check that the properties hold.
+The other \NumTlcMustFail{} must fail: each either removes one stated
+assumption and must produce the declared counterexample, or is a non-vacuity
+witness. A configuration that passes when it should fail turns the build red,
+which is what keeps this from being a check that cannot fail. \Cref{tab:modelchecking} is where the section's content actually
 is. Two rows are worth reading twice. The AOF-rewind
 residual of \cref{sec:p1}, previously argued and then confirmed by a probe,
 falls out in four steps once the single-timeline assumption is dropped. The
 truthful-\texttt{fsync} row is the write-loss result of
 \cref{sec:eval-durability} in the model: the barrier is issued, it reports
 success, the write is discarded, and an effect ends up with no record at all.
+
+\paragraph{The negative-only class} The specification models the class as
+the code implements it: the baseline is written into the intent by the same
+CAS the barrier acknowledges, a failed $a_0$ read refuses dispatch, and the
+recovery action transcribes the rule of \cref{sec:protocol-negonly} branch for
+branch, with no branch that writes \emph{applied}. The endpoint's aggregate
+rises by the step when the call applies, foreign writers may add to it, and a
+switch per assumption lets a configuration break S0, S1 or S5. The class's
+main configuration passes, with \TlcNegOnlyStates{} distinct states at depth
+\TlcNegOnlyDepth{}, checking a new invariant, \emph{no unsound refutation},
+together with the existing ones. Four boundary configurations each remove one
+assumption and must fail, on the invariant \cref{tab:negonly-boundary} names.
+Two of the six assumptions have no boundary configuration: S2 is not a switch
+(the model's step is exactly $d$), and S4's delayed-visibility half is not
+modeled. \textbf{Liveness with foreign writers is argued, not model-checked}:
+the class's liveness configuration runs without foreign writers, because with
+them the check did not finish within its time budget. The argument is that
+foreign increments are finite and carry no fairness, and that no recovery
+action's enabledness reads the aggregate.
+
+\begin{table}[t]
+\centering
+\caption{The negative-only class's boundary configurations. Each removes one
+assumption and must fail on the invariant named, which is the one TLC reports.}
+\label{tab:negonly-boundary}
+\small
+\begin{tabular}{@{}p{0.42\columnwidth}p{0.48\columnwidth}@{}}
+\toprule
+Configuration (assumption broken) & Invariant violated \\
+\midrule
+stale $a_1$ (S5)             & no undetected duplicate \\
+wrong aggregate (S0)         & no undetected duplicate \\
+no barrier on the baseline (S3) & baseline durable before dispatch \\
+non-monotone aggregate (S1)  & no lost effect \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The stale and wrong-aggregate configurations check the duplicate horn: in
+their counterexample an applied call is refuted, and the model, unlike the
+harness of \cref{sec:eval-n1}, then lets the step run again, so a second effect
+appears. Checked against every invariant, both first fail on no lost effect, at
+the wrong refutation itself. The non-monotone row fails on the other horn: the
+call applies, a decrease returns the aggregate to $a_0$, and the rule refutes
+an applied effect. The regression detector ($a_1<a_0$) cannot see a decrease
+that lands exactly on $a_0$.
 
 \paragraph{The barrier is a query about durability, not a guarantee} The
 ablated barrier of B3 returns success without asking anything. The real barrier

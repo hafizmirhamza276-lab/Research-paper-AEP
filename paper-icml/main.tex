@@ -89,6 +89,10 @@
 % TEXINPUTS (set in scripts/build_icml_paper.sh). ICML and IEEE read the
 % same macros, so the two trees cannot drift apart on a number.
 \input{generated/numbers}
+% Phase 70 (ICML-5b): the N1 and TLA+ macros (paper/generated/numbers-n1.tex,
+% same generator). Read in the preamble, so the body and the appendix,
+% which is \input into this same document, both see them.
+\input{generated/numbers-n1}
 
 % =====================================================================
 % ANONYMITY TOGGLE

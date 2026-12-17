@@ -83,7 +83,8 @@ artifact's per-cell metrics and are the ones to quote.}
 Referenced from the main paper's RQ1 subsection, which keeps the two cells that
 carry the argument (\texttt{before\_intent\_write} at zero and
 \texttt{after\_barrier\_before\_dispatch} at its maximum) and points here for
-the full decomposition across all six crash points and three capability classes.
+the full decomposition across all six crash points and the matrix's three of
+the four capability classes.
 
 \input{generated/table-ambiguity-by-crashpoint}
 
@@ -291,7 +292,7 @@ since been closed and are recorded here with what closing them changed:
       \textsc{no-readback} only, at one crash point, at \AepKillRuns{} runs per
       system, and was the whole of the barrier's measured case. The paper's
       prevention subsection now leads with a controlled-fault collection over
-      \ArmASessions{} sessions and all \ArmAClasses{} capability classes, whose
+      \ArmASessions{} sessions and the \ArmAClasses{} capability classes the matrix exercises, whose
       between-session spread is \ArmASpreadMax{} count per class. What has not
       changed is the machine: every collection here comes from one host, so the
       effect size's dependence on host timing is now measured \emph{on} that
@@ -687,3 +688,199 @@ not model by design.
 % The numbering here is this document's own and does not agree with the
 % manuscript's: only entries cited in these pages appear, numbered from one.
 % Every key resolves against the same paper/refs.bib.
+
+
+% ---------------------------------------------------------------------
+% Phase 70 (ICML-5b): the N1 material. Sources: the N1 design document
+% (assumptions, Propositions 1 and 2, the rule), the phase-57 TLA+ report
+% (configurations), the phase-58 pre-registration (design, deviations,
+% refutation conditions) and the phase-61 results report (verdicts,
+% checks). Every measured value is a macro from generated/numbers-n1.
+% ---------------------------------------------------------------------
+\section{The negative-only class in detail}
+\label{supp:negonly}
+
+\subsection{The assumptions, in full}
+
+Write $A(t)$ for the committed value of the aggregate at real time $t$ and
+$A(t^-)$ for its left limit. Let $\tau_0$ be the instant the $a_0$ read
+observes, $\sigma$ the instant the call's first request byte leaves the
+worker, $t_m$ the instant the call becomes visible in the aggregate if it is
+applied, and $\iota_1$ the instant the $a_1$ read is issued.
+
+\begin{itemize}
+\item[\textbf{S0}] \emph{Identity.} $a_0$ and $a_1$ are reads of the same
+      aggregate, and every place the call can take effect is covered by it.
+      The aggregate's key is bound into the immutable intent record.
+\item[\textbf{S1}] \emph{Monotone.} $s \le t \Rightarrow A(s) \le A(t)$ under
+      every writer: no reset, wrap, compaction, rollback or delete, and
+      read-visible values are committed values.
+\item[\textbf{S2}] \emph{Step.} If the call is applied,
+      $A(t_m) \ge A(t_m^-) + d$ for the declared $d>0$: application always
+      moves the aggregate (no zero-amount posting, no no-op upsert).
+\item[\textbf{S3}] \emph{Durable baseline.} $a_0 = A(\tau_0)$ with
+      $\tau_0 < \sigma$, and $(\mathit{aggregate\_key}, a_0, d)$ is in the
+      record the dispatch-authorizing barrier acknowledges. If that record is
+      lost there is no acknowledgment and so no dispatch. The baseline is
+      immutable after creation.
+\item[\textbf{S4}] \emph{Settled.} $t_m < \iota_1$: every effect of the call is
+      visible in the aggregate before the $a_1$ read is issued. This is the
+      existing reconciliation delay, and it must also cover the provider's own
+      delay in reflecting an applied call in the aggregate, such as batch
+      posting.
+\item[\textbf{S5}] \emph{Fresh.} $a_1 \ge A(t)$ for every $t < \iota_1$:
+      read-your-writes or stronger, against all writers. Only $a_1$ must be
+      fresh; a stale $a_0$ is lower, which only makes the rule more cautious.
+\end{itemize}
+
+\subsection{The recovery rule}
+
+Given the durable record and one $a_1$ read, recovery decides in this order:
+
+\begin{enumerate}
+\item No baseline in the record: \textsc{permanently-ambiguous}.
+\item The read is absent, carries no key, or its value is not exact: unknown,
+      a budgeted retry as in P3.
+\item The read's aggregate key differs from the recorded one (S0):
+      \textsc{permanently-ambiguous}.
+\item $a_1 < a_0$, impossible under S1 and S5: \textsc{permanently-ambiguous},
+      with a reason naming the regression.
+\item $a_1 - a_0 < d$: \textsc{refuted}, the intent becomes
+      \textsc{failed-confirmed}.
+\item Otherwise: \textsc{permanently-ambiguous} at once.
+\end{enumerate}
+
+No branch yields \emph{applied}. The connector returns a raw value and never a
+conclusion; the comparison is the protocol's, so a connector cannot claim
+\emph{not applied} on its own.
+
+\subsection{Proofs}
+
+\textbf{Proposition 1 (soundness).} \emph{Under S0--S5, if recovery observes
+$a_1 - a_0 < d$, the call has not been applied, and it will not be applied
+later.}
+
+\emph{Proof.} Suppose the call is applied, with visibility instant $t_m$.
+Causality gives $\sigma < t_m$ and S3 gives $\tau_0 < \sigma$, so
+$\tau_0 < t_m$. S4 gives $t_m < \iota_1$, so S5 gives $a_1 \ge A(t_m)$. Then
+$a_1 \ge A(t_m) \ge A(t_m^-) + d \ge A(\tau_0) + d = a_0 + d$, by S2 and then
+by S1 with $\tau_0 < t_m$. All reads are of the same aggregate (S0). So
+$a_1 - a_0 \ge d$, a contradiction. ``Not later'' follows from S4: no effect of
+the call lands after $\iota_1$. \hfill$\square$
+
+Two consequences. The lease is not used: any other writer, including another
+AEP intent on the same aggregate, enters only through S1, which lets it raise
+the aggregate and nothing else. And $a_1 < a_0$ is a detector: under S1 and S5,
+$a_1 \ge a_0$, so observing the opposite proves that an assumption failed, and
+the rule escalates rather than refutes.
+
+\textbf{Proposition 2 (tightness).} \emph{Assume S0--S5, and that foreign
+writers may raise the aggregate by any positive amount. For every unresolved
+record and all values with $a_1 \ge a_0 + d$, there are two executions
+satisfying S0--S5 that produce the same observation, with the call applied in
+one and not in the other. Hence no sound rule can conclude either way when
+$a_1 - a_0 \ge d$, and the refuted region of Proposition 1 is maximal.}
+
+\emph{Proof sketch.} Take the worker's trace up to the last durable write,
+identical in both. If the record is \textsc{about-to-fire}, let the worker die
+before transmitting in one execution and after transmitting in the other, with
+the request landing before the reconciliation delay ends; these leave
+identical durable state (\cref{supp:provable}). If the record is
+\textsc{fired-unconfirmed}, let the request be dropped before the provider
+applied it in one, and applied with its response lost in the other. For the
+aggregate: in the applied execution the call adds $d$ and foreign writers add
+$a_1 - a_0 - d$; in the other, foreign writers add $a_1 - a_0$. Both satisfy
+S0--S5 and both yield $a_1$; later reads are matched by identical foreign
+writes. A rule that refutes errs on the first execution, a silent duplicate on
+retry, and one that confirms errs on the second, a lost effect. \hfill$\square$
+
+These are paper proofs. The model checker checks the rule over a bounded state
+space; it does not check the propositions in general.
+
+\subsection{The class in the model checker}
+
+Every configuration below is one of the \NumTlcTotal{} of \cref{sec:modelchecking}
+and is run by the same script, which compares each result with the expectation
+declared in the configuration's first line.
+
+\begin{itemize}
+\item \texttt{negative-only}: all of S0--S5 in force, foreign writers on,
+      stale $a_0$ reads allowed in the conservative direction, and a misrouted
+      $a_1$ read always available (so the identity check of S0 is exercised).
+      It passes every invariant, \emph{no unsound refutation} and
+      \emph{baseline durable before dispatch} among them, over
+      \TlcNegOnlyStates{} distinct states at depth \TlcNegOnlyDepth{}.
+\item \texttt{negative-only-delta2}: the same with a step of two, so that
+      $0 < a_1 - a_0 < d$ is reachable; it passes.
+\item \texttt{negative-only-liveness}: eventual resolution, with foreign
+      writers off; it passes. With foreign writers on, the liveness check did
+      not finish within its time budget, so liveness with foreign writers is
+      argued (\cref{sec:modelchecking}), not checked.
+\item The four boundary configurations of \cref{tab:negonly-boundary}, each
+      differing from \texttt{negative-only} in one switch, each failing on the
+      invariant named there. For the no-barrier constants, TLC checked every
+      other invariant with S3 removed and found no violation, so S3 is the only
+      property that breaks there.
+\item Three non-vacuity witnesses, which must fail: a refutation is reachable;
+      a refutation after the aggregate has advanced is reachable with a step of
+      two; and the liveness configuration's antecedent is reachable.
+\end{itemize}
+
+S2 is not a switch (the model's step is exactly $d$), and S4's
+delayed-visibility half, the misrouted-$a_0$ half of S0, and lag beyond one
+write are not modeled.
+
+\subsection{The N1 experiment: design and deviations declared before data}
+
+The design of \cref{sec:eval-n1} is a full grid of two arms, the
+\NegOnlyCrashPoints{} crash points, three stale-read levels and two
+foreign-writer rates, \NegOnlyCells{} cells in all. Runs are interleaved at run
+level, every cell's $r$-th repetition before any cell's next one, so drift
+cannot line up with an arm. There was no early stopping in either direction,
+and no run is excluded from a verdict. Five deviations from the design document
+were declared in the pre-registration, before collection:
+
+\begin{itemize}
+\item the foreign-writer rate has two levels, zero and one positive rate;
+\item the grid is not reduced;
+\item the stale-read knob applies to every aggregate read, $a_0$ included
+      (\cref{sec:threats} explains why this is safe and inert at $\rho=0$);
+\item nothing retries after a refutation, so an unsound refutation appears as
+      a lost effect and a run disagreeing with the oracle, not as an
+      undetected duplicate. That is why H1's primary count is unsound
+      refutations;
+\item foreign increments are delivered in one-second ticks, and an increment
+      arriving during a tick lands at its end.
+\end{itemize}
+
+\paragraph{Refutation conditions} H1 is refuted by any unsound refutation,
+undetected duplicate or lost effect in arm~N at $q=0$. H2 is refuted if any
+arm-N execution at the two pre-dispatch crash points stays ambiguous with no
+applied effect and no foreign increment in its window, or if the removed
+share's interval excludes arm~C's removable rate measured in the same
+collection. H2$'$ is refuted if the lower end of the removed share's interval
+at $\rho>0$ exceeds $\mathrm{removable}_C \cdot e^{-\rho W_{\min}}$, with
+$\mathrm{removable}_C$ at its interval's upper end and $W_{\min}$ the shortest
+window between the two reads that the protocol's delays allow less one
+delivery tick (the bound \NegOnlyHTwoPrimeBound{} of \cref{tab:n1-verdicts}),
+or if the interval of the share's change from $\rho=0$ lies above zero. H3 is
+refuted if the unsound-refutation count at the higher stale-read level is zero
+or not larger than at the lower level, since a zero would mean the injector did
+not bite. None of these conditions was met. The change in removed share from
+$\rho=0$ has an interval entirely below zero.
+
+\paragraph{Predictions reported but not deciding} The removed share's interval
+overlaps the interval predicted from the earlier frozen data. Of the
+per-crash-point predictions for H2, one did not hold: at
+\path{after_response_before_resolution} the prediction was that no arm-C
+execution would be removable, and a few were; arm~N refuted those soundly. The
+other small crash points were below their predicted values. The H3 counts at
+the two applied crash points were somewhat below the predicted per-cell
+magnitudes. With a foreign writer, unsound refutations still occur at $q>0$,
+fewer than without one; that is exploratory and decides nothing.
+
+\paragraph{Tooling checks} In every run the foreign increments the harness
+delivered agreed with the endpoint's own log, and no foreign-writer call
+failed. Every run with a foreign writer and no delivered increment lies at
+\path{before_intent_write}, the pre-registered exception. No coordinator
+restarted unexpectedly, and all \NegOnlyRunsSettled{} runs settled.

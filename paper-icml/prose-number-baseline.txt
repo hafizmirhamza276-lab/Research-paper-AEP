@@ -8,8 +8,6 @@
 paper-icml/sections/04-protocol.tex | 16 | {same, duplicate horn} & no undetected duplicate & 16 \\
 paper-icml/sections/04-protocol.tex | 10 | The reconciliation delay & no lost effect & 10 \\
 paper-icml/sections/04-protocol.tex | 12 | Operator authentication & no lost effect & 12 \\
-paper-icml/sections/06-evaluation.tex | 30 | 30 of 30 under {none} and {pos-only}, and zero under
-paper-icml/sections/06-evaluation.tex | 30 | 30 of 30 under {none} and {pos-only}, and zero under
 paper-icml/sections/06-evaluation.tex | 82 | that pattern appears in 82 of B4b's 90 executions, and it is the signature of
 paper-icml/sections/06-evaluation.tex | 90 | that pattern appears in 82 of B4b's 90 executions, and it is the signature of
 paper-icml/sections/08-threats.tex | 1\,068 | plan is 1\,068 runs; we collected {}, comprising
@@ -23,7 +21,6 @@ paper-icml/sections/09-artifact.tex | 2\,790 | roots, 1\,332 run directories, 18
 paper-icml/sections/09-artifact.tex | 44\,794 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
 paper-icml/sections/09-artifact.tex | 848 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
 paper-icml/sections/09-artifact.tex | 42 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
-paper-icml/sections/09-artifact.tex | 432 | them they carry the 432-run evaluation, the {appendfsync=always} arm,
 paper-icml/sections/09-artifact.tex | 26\,300 | extracted and checked file-by-file before deposit, 26\,300 and 18\,494
 paper-icml/sections/09-artifact.tex | 18\,494 | extracted and checked file-by-file before deposit, 26\,300 and 18\,494
 paper-icml/sections/09-artifact.tex | 114 | re-analyzed (114 tracked analysis products byte-identical, 8 identical

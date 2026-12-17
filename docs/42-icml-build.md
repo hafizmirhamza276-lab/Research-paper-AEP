@@ -465,3 +465,23 @@ baseline, which works like this:
 anonymous build, after the AI-language gate. A failure counts towards
 `DO NOT SUBMIT`, exactly as the other gates do. Shown failing on a
 scratch tree with `AEP_PAPER_ICML_DIR`.
+
+## 11. Phase 70 (ICML-5b): N1 prose, and the macro file wired in
+
+`paper-icml/main.tex` now reads `\input{generated/numbers-n1}` right
+after `\input{generated/numbers}`, in the preamble. The appendix is
+`\input` into the same document, so it sees the same macros; the
+"Not yet wired" note of §10.1 no longer applies to the ICML tree. The
+IEEE tree still does not read the file.
+
+Two layout facts for the compression phase:
+
+* `tab:nonclaims` (model section) and `tab:classification` (protocol
+  section) are now `[tp]`. With N1's rows each grew past what a `[t]`
+  float may occupy. As `[t]` they could not be placed, and because LaTeX
+  keeps floats of one type in order, every later table queued behind
+  them, past the references. `[tp]` lets them take a float page.
+  Compressing them may allow `[t]` again.
+* The prose-number baseline went from 25 to 22 entries
+  (`--write-baseline`, which only drops). The phase 70 report lists the
+  remaining 22 and the macro each would need.

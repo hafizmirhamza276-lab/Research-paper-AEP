@@ -48,8 +48,10 @@ success and failure values, required non-empty and disjoint; any other value,
 and any exception whatever, is coerced to ambiguity.
 
 \paragraph{Reconciliation capability} What the endpoint can be asked after the
-fact is a declared, typed property with three values
-(\cref{tab:capabilities}). The declaration fails closed: a missing, null or
+fact is a declared, typed property with four values, the four capability
+classes of \cref{tab:capabilities}: \textsc{authoritative},
+\textsc{positive-only}, \textsc{negative-only-readback} and
+\textsc{no-readback}. The declaration fails closed: a missing, null or
 unrecognized capability is treated as the weakest, not as the strongest.
 Classification is total. In particular, ``the endpoint reports the mutation
 absent'' combined with a positive-only capability is a \emph{named contract
@@ -58,9 +60,15 @@ happen''.
 
 \begin{table}[t]
 \centering
-\caption{Endpoint reconciliation capability. The right-hand column is the
-ceiling on what any protocol can conclude, and \cref{sec:eval-rq1} shows
-AEP's declared-ambiguity rate tracking it.}
+\caption{Endpoint reconciliation capability, the four declared classes. Each
+row's right-hand column is the ceiling on what any protocol can conclude
+\emph{for an endpoint of that declared class}, from the evidence that class
+provides; it is not a ceiling across classes. For
+\textsc{negative-only-readback} the ceiling is a proposition, proved tight under
+S0--S5 when foreign writers may move the aggregate
+(\cref{sec:protocol-negonly}). \Cref{sec:eval-rq1} shows AEP's
+declared-ambiguity rate tracking the ceiling for the three classes the matrix
+exercises, and \cref{sec:eval-n1} measures the fourth.}
 \label{tab:capabilities}
 \small
 \begin{tabular}{@{}p{0.30\columnwidth}p{0.60\columnwidth}@{}}
@@ -73,11 +81,52 @@ Capability & Conclusions the endpoint can support \\
 \textsc{positive-only} \textsc{readback} &
   applied, unknown, conflict. Presence can be confirmed; absence proves
   nothing. \\
+\textsc{negative-only} \textsc{readback} &
+  not-applied, and only from an unchanged monotone aggregate under S0--S5
+  (\cref{sec:model-negonly}); never applied. A rise of $d$ or more proves
+  nothing. \\
 \textsc{no-readback} &
   none. The endpoint cannot be queried at all. \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{The negative-only class}
+\label{sec:model-negonly}
+
+A \textsc{negative-only-readback} endpoint cannot look a request up, but it
+exposes a \emph{monotone aggregate} that every applied call moves: a ledger's
+sequence number, a statement's line count, an append-only log's length, a
+cumulative posting counter. Under the lease and before the intent is written,
+the runner reads the aggregate and records the baseline
+$\{\mathit{aggregate\_key}, a_0, d\}$ in the intent, so the durability barrier
+that authorizes dispatch also acknowledges the baseline; $d>0$ is the declared
+smallest step one applied call adds. After a crash, recovery waits out the
+settlement lag and reads $a_1$ from the same aggregate. The protocol compares
+$a_1$ with $a_0$; the connector returns a raw value and never a conclusion.
+The comparison is sound under six assumptions, stated compactly here and in
+full in \cref{supp:negonly}:
+
+\begin{itemize}
+\item[\textbf{S0}] \emph{Identity.} $a_0$ and $a_1$ are reads of the same
+      aggregate, whose key is bound into the intent, and that aggregate covers
+      every place the call can take effect.
+\item[\textbf{S1}] \emph{Monotone.} The aggregate never decreases, under any
+      writer: no reset, wrap, rollback or delete.
+\item[\textbf{S2}] \emph{Step.} If the call is applied, the aggregate rises by
+      at least $d$.
+\item[\textbf{S3}] \emph{Durable baseline.} $a_0$ is read before dispatch and
+      recorded in the intent before the barrier acknowledges it; with no
+      acknowledgment there is no dispatch.
+\item[\textbf{S4}] \emph{Settled.} $a_1$ is read only after the settlement lag,
+      by which time every effect of the call is visible in the aggregate.
+\item[\textbf{S5}] \emph{Fresh.} The $a_1$ read is not stale: it reflects every
+      write committed before it was issued. A stale $a_0$ is harmless, since a
+      lower baseline only makes a refutation less likely.
+\end{itemize}
+
+The assumptions are self-declared, as every capability is: the protocol
+validates the declaration's shape, never its truthfulness.
 
 \subsection{Failure model}
 
@@ -148,7 +197,7 @@ Crash point & State when the worker dies \\
 We state these because reviewers are right to look for them, and because
 several are structural rather than incidental.
 
-\begin{table}[t]
+\begin{table}[tp]
 \centering
 \caption{Non-claims, with the reason each is out of scope.}
 \label{tab:nonclaims}
@@ -179,6 +228,25 @@ A verified implementation
   & The properties are model-checked (\cref{sec:modelchecking}); the Python is
     not. Refinement from the specification to the code is neither proven nor
     claimed. \\
+\textsc{negative-only} on a real endpoint
+  & Evaluated on a mock endpoint only, where S0, S1 and S5 hold by
+    construction; no production deployment. Whether any production API offers
+    such an aggregate is untested. \\
+\textsc{negative-only} where S1 or S5 fails
+  & No benefit, and no soundness: on an endpoint whose aggregate can decrease
+    or whose reads can be stale, the class refutes unsoundly
+    (\cref{sec:modelchecking,sec:eval-n1}) and must not be declared. \\
+A production-rate benefit
+  & The removed share of \cref{sec:eval-n1} is pooled equally over crash
+    points with every execution killed: a design quantity, not an expected
+    reduction in deployment. Foreign writers reduce it. \\
+A measured duplicate from an unsound refutation
+  & Nothing retries after a refutation in the harness, so an unsound
+    refutation is observed as a lost effect; it \emph{would authorise a
+    duplicate} on a retrying caller, and no duplicate rate is claimed. \\
+Liveness with foreign writers
+  & Argued, not model-checked: the class's liveness configuration has no
+    foreign writers (\cref{sec:modelchecking}). \\
 \bottomrule
 \end{tabular}
 \end{table}

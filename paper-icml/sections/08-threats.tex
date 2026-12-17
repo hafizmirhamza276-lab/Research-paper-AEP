@@ -89,6 +89,27 @@ mutation shape. A real legacy endpoint may also \emph{misdeclare} its
 capability, which the protocol cannot detect (\cref{sec:model-endpoint}); we
 validate the capability's shape, never its truthfulness.
 
+\paragraph{The negative-only class was measured on a mock aggregate}
+\Cref{sec:eval-n1} uses one mock endpoint whose aggregate is per-resource,
+fresh unless the stale-read knob fires, and monotone by construction, so S0, S1
+and S5 hold unless the design breaks them on purpose. There is no production
+deployment, and whether any production API exposes such an aggregate, how long
+its reads take, and how long it takes to reflect an applied call (S4) are
+untested. Three properties of the harness bound what the results say. The
+stale-read knob applies to every aggregate read, $a_0$ included, which the
+design document did not intend; this was declared before collection. A stale
+$a_0$ is the safe direction, since a lower baseline can only turn a refutation
+into retained ambiguity, and at $\rho=0$ it is inert: before an execution's own
+$a_0$ read its target has received no increment, so the stale and the fresh
+value coincide. H3 is evaluated at $\rho=0$ for that reason. Second, the runs
+with a foreign writer in which no foreign increment was delivered all lie at
+\path{before_intent_write}, the pre-registered exception: the worker dies
+before any intent exists, the run is short, and there is nothing to recover.
+Third, the foreign writer is a Poisson process at one rate on a per-resource
+aggregate; it reduces the benefit (\cref{sec:eval-n1}), and bursty or
+adversarial writers, other rates, and endpoint-wide aggregates are not in the
+design, so the size of that reduction is specific to this configuration.
+
 \paragraph{The dispatch guard assumes trusted same-process code} The guard
 prevents accidental or ordinary control-flow bypass through the supported
 dispatch API, and its registry detects copying, reuse and scope mismatch. It is
@@ -153,8 +174,8 @@ faults it covers.
 The cell is no longer one collection under one injector.
 \Cref{sec:eval-prevention} leads with a \emph{controlled} fault (the
 container frozen before it is killed, landing in \ControlledLanding{}\,ms
-against \UncontrolledLanding{}\,ms) over \ArmASessions{} sessions and all
-\ArmAClasses{} capability classes. AEP-full's unwanted-applied rate is
+against \UncontrolledLanding{}\,ms) over \ArmASessions{} sessions and the
+\ArmAClasses{} capability classes the matrix exercises. AEP-full's unwanted-applied rate is
 \ArmAAepRate{} against B3's \ArmABthreeRate{}, with a between-session spread of
 \ArmASpreadMax{} count per class: a measured quantity with a stated spread
 rather than one draw from a distribution we could only name. \textbf{It is
@@ -407,4 +428,9 @@ at fifteen runs per arm that quantity is
 an interval containing zero (\cref{sec:eval-rq3}). A ratio whose denominator
 is not distinguishable from zero is not a measurement. AEP is for the case where the precondition those systems
 require cannot be obtained, and its value is a declared residual rather than a
-better guarantee.
+better guarantee. The \textsc{negative-only-readback} declaration, in
+particular, gives no benefit and loses soundness on an endpoint whose aggregate
+is not monotone (S1) or whose reads can be stale (S5): there it refutes calls
+that were applied (\cref{tab:negonly-boundary}, H3 in
+\cref{tab:n1-verdicts}), and such an endpoint should be declared
+\textsc{no-readback}.

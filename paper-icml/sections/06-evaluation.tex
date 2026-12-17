@@ -9,7 +9,16 @@
 \item[\textbf{RQ3}] What does the protocol cost, and how much of that cost is
       a choice?
 \item[\textbf{RQ4}] How does recovery behave?
+\item[\textbf{RQ5}] Does the \textsc{negative-only-readback} class refute
+      soundly, how much declared ambiguity does it remove, and what do foreign
+      writers and stale reads do to it?
 \end{itemize}
+
+RQ1--RQ4 use the fault-injection matrix, which exercises three of the four
+capability classes: \textsc{authoritative}, \textsc{positive-only} and
+\textsc{no-readback}, written \textsc{auth}, \textsc{pos-only} and
+\textsc{none} below. RQ5 is a separate, pre-registered experiment on the fourth
+(\cref{sec:eval-n1}).
 
 \subsection{Setup}
 \label{sec:eval-setup}
@@ -143,7 +152,7 @@ Three readings, in the order they matter.
 
 \paragraph{AEP's two silent columns are empty, everywhere measured} Across
 \AepExecAuth{}, \AepExecPosOnly{} and \AepExecNoReadback{} crashed executions on
-the three capability classes, AEP-full recorded an undetected-duplicate rate of
+the matrix's three of the four capability classes, AEP-full recorded an undetected-duplicate rate of
 \AepDupAuth{}, \AepDupPosOnly{} and \AepDupNoReadback{}, and a lost-effect rate
 of \AepLostAuth{}, \AepLostPosOnly{} and \AepLostNoReadback{}. Every one of
 those executions was killed by \texttt{SIGKILL} at a named point around the
@@ -224,7 +233,7 @@ comparison is incomplete: the engine has no position answering to
 \textsc{after-intent-before-barrier}, because its pre-dispatch record is written
 by the server inside one RPC, so there is no worker-side instant between the
 write and its acknowledgment. That is a hole exactly where B4 and B4b have
-data at all three capability classes. The rates are conditional on a
+data at all of the matrix's capability classes. The rates are conditional on a
 \BfiveStartToClose{}\,ms Start-To-Close timeout that B4 has no analogue for; a
 different timeout is a different cell, and no timing number here is any engine's
 recovery latency. The interval arithmetic is asymmetric: B4's intervals rest
@@ -292,15 +301,17 @@ per-cell metrics are wider and are the ones to quote.
 
 The rate decomposes further by crash point, and that is where the protocol's
 conservatism becomes visible; the supplementary material gives the full
-decomposition across all six crash points and three capability classes.
+decomposition across all six crash points and the matrix's three of the four
+capability classes.
 
 Two cells carry the argument. At \texttt{before\_intent\_write} the rate is
 zero in every capability class: the crash precedes the intent, nothing was
 promised, and there is nothing to be ambiguous about. At
 \texttt{after\_barrier\_before\_dispatch} it is at its maximum, and it is
-equally at that maximum at \texttt{after\_intent\_before\_barrier}: both read
-30 of 30 under \textsc{none} and \textsc{pos-only}, and zero under
-\textsc{auth}. At both, AEP-full's worker died before sending anything, so its
+equally at that maximum at \texttt{after\_intent\_before\_barrier}: at both,
+every execution is declared ambiguous under \textsc{none} and
+\textsc{pos-only}, and none under \textsc{auth}
+(\cref{tab:ambiguity-by-crashpoint}). At both, AEP-full's worker died before sending anything, so its
 own attempt left no effect behind. That is a property of the attempt and not
 of the crash point: a system that re-executes after the crash can still reach
 the provider from there, and \cref{sec:eval-abd} reports four baselines doing
@@ -511,7 +522,7 @@ change, since it is the same F3 crash-stop at the same instruction boundary,
 so the two are comparable, and the injector's own contribution to the race is
 narrowed by measurement rather than argued away.
 
-Over \ArmASessions{} sessions and all \ArmAClasses{} capability classes,
+Over \ArmASessions{} sessions and the \ArmAClasses{} capability classes the matrix exercises,
 AEP-full's unwanted-applied rate is \ArmAAepRate{} (\ArmAAepApplied{} of
 \ArmAAepN{} executions) and B3's is \ArmABthreeRate{}
 (\ArmABthreeApplied{}/\ArmABthreeN{}), on the same injected fault. The
@@ -885,6 +896,112 @@ gives that argument in full and carries the one reconciliation disagreement
 in \RunsCollected{} runs and what became of it.
 
 
+\subsection{RQ5: the negative-only class}
+\label{sec:eval-n1}
+
+\paragraph{Design} One mock endpoint, declared two ways. The endpoint keeps a
+per-resource aggregate that every applied call raises by one ($d=1$), and every
+execution has its own target. Arm~C runs AEP-full declaring
+\textsc{no-readback}, the control; arm~N runs AEP-full declaring
+\textsc{negative-only-readback}. The arms share seeds cell by cell, so every
+arm-N run has a paired control. The other factors are the
+\NegOnlyCrashPoints{} crash points of \cref{tab:crashpoints}; a stale-read
+probability $q$, at zero and at two positive levels, with which an aggregate
+read returns the value from before the target's most recent increment; and a
+foreign-writer rate $\rho$, at zero and at one positive level, a Poisson
+process of increments on the same aggregate, delivered in one-second ticks.
+That is \NegOnlyCells{} cells, \NegOnlyRuns{} runs and \NegOnlyExecutions{}
+executions, every execution killed at its cell's crash point, collected in
+\NegOnlyWallHours{}\,h on one host. The unit is the run, and every interval is
+a run-clustered bootstrap interval stratified by crash point. The hypotheses,
+their refutation conditions and the analysis were committed before any N1 data
+existed, and the verdicts in \cref{tab:n1-verdicts} are that analysis's output,
+reproduced identically from the frozen data. The full design, including the
+deviations declared before collection, is in \cref{supp:negonly}.
+
+\begin{table}[t]
+\centering
+\caption{The four pre-registered N1 hypotheses and their verdicts, as computed
+by the pre-registered analysis. \emph{Not refuted} is the outcome of a
+refutation condition fixed before the data, not a proof. Shares are of arm~C's
+declared ambiguity, with run-clustered bootstrap intervals.}
+\label{tab:n1-verdicts}
+\small
+\begin{tabular}{@{}p{0.27\columnwidth}p{0.47\columnwidth}p{0.16\columnwidth}@{}}
+\toprule
+Hypothesis (cells) & Result & Verdict \\
+\midrule
+H1 soundness (arm~N, $q=0$, both $\rho$)
+  & \NegOnlyHOneUnsound{} unsound refutations and \NegOnlyHOneLost{} lost
+    effects in \NegOnlyHOneRuns{} runs (\NegOnlyHOneExecutions{} executions)
+  & \NegOnlyHOneVerdict{} \\
+H2 benefit ($q=0$, $\rho=0$)
+  & removed share \NegOnlyHTwoShare{}
+    [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}]; oracle's removable
+    fraction \NegOnlyHTwoOracle{}
+  & \NegOnlyHTwoVerdict{} \\
+H2$'$ foreign writer ($q=0$, $\rho>0$)
+  & removed share \NegOnlyHTwoPrimeShare{}
+    [\NegOnlyHTwoPrimeShareLow{}, \NegOnlyHTwoPrimeShareHigh{}];
+    pre-registered bound \NegOnlyHTwoPrimeBound{}
+  & \NegOnlyHTwoPrimeVerdict{} \\
+H3 boundary (arm~N, $q>0$, $\rho=0$)
+  & unsound refutations: \NegOnlyHThreeUnsoundLow{} at the lower $q$,
+    \NegOnlyHThreeUnsoundHigh{} at the higher
+  & \NegOnlyHThreeVerdict{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{H1: soundness, and why its duplicate count says nothing} With fresh
+reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
+\NegOnlyHOneRuns{} runs, with and without the foreign writer; the one-sided
+rule-of-three upper bound is \NegOnlyHOneRuleOfThree{} per execution, computed
+over executions, which are not the unit. In this harness nothing retries after
+a refutation: AEP moves on to the next execution. An unsound refutation is
+therefore recorded as a confirmed failure of a call the oracle shows applied,
+which is a lost effect here and \emph{would authorise a duplicate} on a caller
+that retries; it never becomes an undetected duplicate in this harness, and no
+duplicate was measured. H1's count of \NegOnlyHOneDup{} undetected duplicates is
+therefore vacuous, and the operative criterion is \NegOnlyHOneUnsound{} unsound
+refutations at $q=0$.
+
+\paragraph{Runs that disagree with the oracle} \NegOnlyDisagreeRuns{} of the
+\NegOnlyRuns{} runs disagree with the oracle, and every one of them is an
+arm-N run at $q>0$ containing unsound refutations, \NegOnlyDisagreeUnsound{} in
+all, each a confirmed failure that the oracle's ledger contradicts.
+
+\paragraph{H2 and H2$'$: the benefit, and what foreign writers take from it}
+With fresh reads and no foreign writer, arm~N removed a share of
+\NegOnlyHTwoShare{} [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}] of
+arm~C's declared ambiguity, equal to three decimals to the oracle's removable
+fraction, \NegOnlyHTwoOracle{}, which counts the ambiguous executions that
+had no effect; almost all of that share comes from the two crash points before
+dispatch. With the foreign writer, the share fell to \NegOnlyHTwoPrimeShare{}
+[\NegOnlyHTwoPrimeShareLow{}, \NegOnlyHTwoPrimeShareHigh{}], below the bound of
+\NegOnlyHTwoPrimeBound{} that the pre-registration derived from arm~C's
+removable rate, the writer's rate and the shortest settlement window, while H1 held at both rates. A
+foreign increment inside the window raises $a_1$ above $a_0$, and an execution
+the class would have refuted stays ambiguous: foreign writers cut the benefit,
+not the soundness. Both shares are pooled equally over the crash points with
+every execution killed. They are design quantities, not the reduction a
+deployment would see.
+
+\paragraph{H3: the boundary, observed} With stale $a_1$ reads and no foreign
+writer, arm~N refuted applied calls \NegOnlyHThreeUnsoundLow{} times at the
+lower stale-read level and \NegOnlyHThreeUnsoundHigh{} times at the higher, and
+only at crash points where the effect could already have been applied; the
+three earlier crash points had none. This is the stale-$a_1$ boundary of
+\cref{tab:negonly-boundary} reproduced in the harness: a fresh $a_1$ (S5) is a
+requirement the endpoint must meet, not something the class provides.
+
+\paragraph{The control and the collection} Arm~C recorded \NegOnlyArmCDup{}
+undetected duplicates in all \NegOnlyArmCCells{} of its cells, and all
+\NegOnlyRunsSettled{} runs settled. The pre-registered tooling checks (foreign
+deliveries against the endpoint's own log, hook failures, runs without a
+delivery) found no defect; \cref{supp:negonly} gives them, with the
+per-crash-point predictions that were reported but did not decide a verdict.
+
 \subsection{A re-collected crash point, reported separately}
 \label{sec:eval-abd}
 
@@ -893,8 +1010,8 @@ in \RunsCollected{} runs and what became of it.
 firing inside the socket wait, so what they measure is a kill during
 transmission. On \AbdDate{} we collected that position again with the kill
 delivered at the instant the name denotes: \AbdCells{} cells, \AbdRuns{} runs,
-\AbdExecutions{} executions, the five baselines across all three capability
-classes.
+\AbdExecutions{} executions, the five baselines across the matrix's three of
+the four capability classes.
 
 \textbf{This is a separate session, and none of it is pooled with the rest of
 this section.} The matrix was collected in early August. A rate computed

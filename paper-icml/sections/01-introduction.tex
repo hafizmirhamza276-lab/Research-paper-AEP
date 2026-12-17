@@ -53,10 +53,11 @@ bounded, declared delay). AEP's typed outcomes are classified against a
 \textsc{authoritative}, \textsc{positive-only}, \textsc{negative-only-readback}
 and \textsc{no-readback} (\cref{sec:model}). The new class,
 \textsc{negative-only-readback}, admits a sound \emph{refutation} of a
-non-idempotent call by reading a monotone endpoint aggregate under five stated
-assumptions \textbf{S0--S5} (aggregate monotonicity, snapshot consistency,
-absence of foreign compensations in the call window, bounded staleness, and
-unique attribution to the executing caller), with a tightness result that
+non-idempotent call by reading a monotone endpoint aggregate under six stated
+assumptions \textbf{S0--S5} (the same aggregate is read twice, it never
+decreases, an applied call raises it by at least a declared step, its baseline
+is durable before dispatch, the second read waits out the settlement lag, and
+that read is not stale), with a tightness result that
 delimits what any protocol can decide per class and forbids stronger
 inferences.
 
@@ -75,10 +76,10 @@ inferences.
       (\cref{sec:model,sec:protocol}).
 
 \item[\textbf{C3}] A machine-checked model in TLA+ covering the protocol and
-      the new class, with boundary configurations that show each of S0--S5 is
-      necessary: for each assumption, one configuration in which, removed, the
-      model-checker exhibits an unsound refutation, and a corresponding
-      configuration in which, restored, the refutation is sound
+      the new class, with boundary configurations for four of the six
+      assumptions (S0, S1, S3 and S5): with all assumptions in place the
+      class's configurations pass, and with any one of the four removed the
+      model checker returns a counterexample
       (\cref{sec:protocol}, appendix).
 
 \item[\textbf{C4}] A pre-registered evaluation on mock endpoints across the
