@@ -2824,6 +2824,22 @@ restate them here. Our measured comparison is with one engine and does not
 transfer to the others, and no rate in this paper should be read as a
 product's.
 
+\paragraph{Workflow-persistence conformance} A machine-checked contract for the
+checkpoint, interrupt and resume semantics of workflow persistence layers
+proposes six properties, among them effect exactly-once, with a TLA+ reference
+semantics whose parts are proved in TLAPS and a deterministic harness that
+tests five agent frameworks at pinned releases; the harness is reported to
+distinguish the frameworks' behaviour, including a case of a gated effect
+firing twice when two processes resume the same
+interrupt~\cite{khan2026resume}. The contract is about the persistence layer
+that resumes the caller: what guarantees a durable-execution runtime must
+maintain across its own crash and restart. AEP's axis is the next layer out,
+the call boundary to a legacy endpoint that offers neither prepare, neither
+idempotency key nor an authoritative read-back, so the two are complementary
+rather than comparable: an orchestrator conforming to the cited contract
+could sit above AEP and would still obtain no exactly-once guarantee from the
+endpoint AEP is written for.
+
 The ablation supplies AEP's narrower empirical delta. B3 and AEP-full share the
 pre-dispatch record and no-re-entry transition but differ on the durability
 barrier. We observe no difference in their crashed-regime detection outcomes,
@@ -2855,6 +2871,52 @@ adjacent rather than a basis for ranking which work is ``nearest.'' AEP's
 distinct evidence is the four endpoint-capability classes, terminal declared
 ambiguity, real \texttt{SIGKILL} and Redis durability faults, and the B3/AEP
 ablation.
+
+\paragraph{Where exactly-once lives, as measured in a sandbox} A sandbox
+graded against a ledger of committed effects reports twelve fault modes
+across many thousands of simulated episodes, and asks where exactly-once
+can be enforced when agents retry tool calls whose writes may already have
+happened. When an immediate read-back can reveal the outcome, the model's
+behaviour is reported mostly to decide; when the request is in flight or
+delivered twice, only the tool contract --- especially idempotency keys ---
+substantially reduces duplicates, and the harness itself is reported to
+matter little; the paper's framing is that verification alone cannot
+guarantee exactly-once under late commits without a bound on in-flight
+time, and agents are reported usually to declare success even after
+duplicating an effect~\cite{li2026exactlyonce}. AEP addresses the case
+beneath: an endpoint that offers no idempotency contract at all, in which
+the lever that study identifies is unavailable by assumption. The
+\textsc{negative-only-readback} class offers a different lever, a monotone
+aggregate under six stated assumptions S0--S5 (\cref{supp:negonly}), and
+the soundness result is model-checked rather than measured. The two sides
+of the comparison answer different questions: the sandbox measures how
+much of the duplicate rate is removed by a tool contract in a model of
+imperfect delivery; this paper asks what any protocol can decide at a call
+to a legacy endpoint that supplies nothing, and is evaluated against a
+mock-endpoint ledger under named \texttt{SIGKILL} and Redis-durability
+faults.
+
+\paragraph{Harm after a rewrite-and-rerun} A trajectory study of what
+happens when an agent's generated code fails partway, after some API
+writes have taken effect, and the code is rewritten and rerun records runs
+from AppWorld and reports that harm remained at the end of the run in a
+non-trivial share of confirmed cases with a determinable outcome;
+about two thirds of the reported harm is duplicated effects, the rest
+deleted data or a wrong first-time write; model-supplied operation
+identifiers did not measurably reduce harm in a small
+pilot~\cite{trofimov2026recovery}. AEP's point of intervention is earlier
+and narrower: at each call to the non-cooperative endpoint, either the
+capability-specific readback resolves the outcome or a durable, typed
+ambiguity is recorded that forbids further automated action on that
+execution, so a subsequent rewrite of the caller's code does not take a
+retrying path through the same intent. The comparison axes are different.
+The trajectory study measures harm across whole replayed runs on a diverse
+API mix without an idempotency contract; AEP evaluates a single call's
+outcome against an independent ledger and does not claim a duplicate rate
+in deployment. A soundness failure of AEP --- a refutation issued under a
+stale read or a violated assumption --- would in a retrying deployment
+produce the first kind of harm that study measures, which is why S5 is
+singled out in the limits.
 
 \subsection{The residual when the assumption fails}
 

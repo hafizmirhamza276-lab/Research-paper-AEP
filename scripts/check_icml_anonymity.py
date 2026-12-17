@@ -42,11 +42,18 @@ called ``aep``, which is also the protocol's name, so the gate could never
 pass on a paper about AEP. The author ruled (2026-12-16) that "AEP" is not
 identifying. The absolute repository path stays a needle.
 
-One narrow exemption: the bare acronym ``FAST`` is also the USENIX
-"Conference on File and Storage Technologies (FAST)", which the
-bibliography cites twice. ``FAST`` is forbidden everywhere EXCEPT inside
-that exact venue phrase (``TOKEN_EXEMPTIONS``); ``FAST-NUCES`` and
-``NUCES`` have no exemption.
+Two narrow exemptions, both tied to a cited work. ``FAST`` is also the
+USENIX "Conference on File and Storage Technologies (FAST)", which the
+bibliography cites twice, so ``FAST`` is forbidden everywhere EXCEPT
+inside that exact venue phrase (``TOKEN_EXEMPTIONS``); ``FAST-NUCES``
+and ``NUCES`` have no exemption. ``Khan`` is the author's surname, and
+the ICML bibliography added in phase 76 cites a different person with
+the same surname (``Sajjad Khan``, arXiv 2608.03836). The icml2027.bst
+author-year style renders that cited author as ``Khan, S.`` in the
+reference list and as ``Khan, 2026`` in body parentheticals; ``Khan``
+is forbidden everywhere EXCEPT inside those two exact forms. The
+paper's own author initialed (``Khan, H.``), the full ``Hamza Khan``,
+or any other ``Khan`` outside those forms still fires.
 
 The previous derivation read the public PDF's first-page byline. In ICML
 submission mode the public build is typeset anonymously too ("Anonymous
@@ -108,8 +115,25 @@ _GENERIC_WORDS = {
 
 #: Exact contexts in which an otherwise-forbidden token is legitimate.
 #: Keyed by identifier label. Matched on whitespace-normalised text.
+#:
+#: ``Khan`` appears as the author's surname. Phase 76 adds a cited work by
+#: ``Sajjad Khan`` (arXiv 2608.03836); icml2027.bst's author-year style
+#: types the body citation as ``Khan, 2026`` and the reference-list entry
+#: as ``Khan, S.``, so the plain tokens ``Sajjad Khan`` never appear in
+#: the rendered PDF. The two exempt forms below match ONLY those citation
+#: forms. ``Khan, H.`` (the paper's own author with the author-year style),
+#: ``Hamza Khan``, or any other ``Khan`` without the comma-then-``S.`` or
+#: comma-then-``2026`` punctuation is still caught.
 TOKEN_EXEMPTIONS: dict[str, tuple[str, ...]] = {
     "FAST": (r"Storage\s+Technologies\s+\(FAST\)",),
+    "Khan": (
+        # Reference-list form: `Khan, S.` (initial "S" for Sajjad; "H" for
+        # Hamza is NOT exempt and would still fire).
+        r"Khan,\s*S\.",
+        # Body citation form: `Khan, 2026` (cited work's year; the paper's
+        # own byline never has a year beside the author name).
+        r"Khan,\s*2026",
+    ),
 }
 
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")

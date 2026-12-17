@@ -250,6 +250,74 @@ def test_authorerr_is_a_failure():
     assert any("AUTHORERR" in h for h in hits)
 
 
+# -- Phase 76: the cited-work exemption for Sajjad Khan (arXiv 2608.03836) --
+#
+# icml2027.bst's author-year style renders the cited author as `Khan, S.` in
+# the reference list and as `Khan, 2026` in body parentheticals. The plain
+# string `Sajjad Khan` never appears in the rendered PDF, so the exemption
+# matches the two bst-rendered forms.
+
+def test_cited_khan_bibliography_entry_is_exempt():
+    """A reference-list entry `Khan, S. ...` is exempt from the Khan rule."""
+    text = (
+        _ANON_PAGE
+        + "\nKhan, S. Resume Means Resume: A Machine-Checked Conformance\n"
+        + "Contract ... In Workflow Persistence Layers.\n"
+        + "CoRR, abs/2608.03836, 2026.\n"
+    )
+    hits = gate.find_identity_in_pdf_text(text, _source_needles())
+    assert hits == [], (
+        f"a bibliography `Khan, S.` entry should not trip the Khan rule, "
+        f"got: {hits}")
+
+
+def test_cited_khan_body_parenthetical_is_exempt():
+    """A body citation `(Khan, 2026)` is exempt from the Khan rule."""
+    text = (
+        _ANON_PAGE
+        + "\nA six-property conformance contract (Khan, 2026) addresses "
+        + "the persistence layer that resumes the caller.\n"
+    )
+    hits = gate.find_identity_in_pdf_text(text, _source_needles())
+    assert hits == [], (
+        f"a body `(Khan, 2026)` citation should not trip the Khan rule, "
+        f"got: {hits}")
+
+
+@pytest.mark.parametrize("planted,reason", [
+    ("Dr. Khan is at this institution", "bare Khan, no citation context"),
+    ("Hamza Khan did the work", "paper's own author (full name)"),
+    ("Khan, H. wrote the paper", "paper's own author initialed"),
+    ("Khan and colleagues report", "Khan without comma and marker"),
+    ("Ahmed Khan works at the institution", "another full name + Khan"),
+    # A year other than 2026 after Khan is not the cited work, and is a
+    # suspicious pattern for a different author with the same surname.
+    ("as Khan, 2024 shows", "Khan with a different year"),
+    # Author's initial with the comma is the paper's own author, not the
+    # cited Sajjad.
+    ("Khan, H., proposes nothing here", "Khan, H. is the paper's author"),
+], ids=["bare", "paper-author-full", "paper-author-initial",
+        "no-marker", "other-full-name", "different-year", "H-initial"])
+def test_khan_outside_citation_contexts_still_fails(planted, reason):
+    """The exemption is narrow: only `Khan, S.` and `Khan, 2026` pass."""
+    text = _ANON_PAGE + "\n" + planted + "\n"
+    hits = gate.find_identity_in_pdf_text(text, _source_needles())
+    assert hits, f"gate did not catch Khan in context: {reason}"
+
+
+def test_token_exemptions_has_khan_entry():
+    """Regression: the Sajjad Khan citation exemption must be present."""
+    assert "Khan" in gate.TOKEN_EXEMPTIONS
+    import re as _re
+    patterns = gate.TOKEN_EXEMPTIONS["Khan"]
+    # Each of the two rendered forms must be exempted.
+    assert any(_re.search(p, "Khan, S. Resume Means Resume") for p in patterns)
+    assert any(_re.search(p, "(Khan, 2026)") for p in patterns)
+    # And it does not cover the paper's own author.
+    assert not any(_re.search(p, "Hamza Khan") for p in patterns)
+    assert not any(_re.search(p, "Khan, H.") for p in patterns)
+
+
 def test_derivation_fails_closed_without_author_macros(tmp_path):
     """A main.tex the gate cannot read identities from must not pass."""
     bare = tmp_path / "main.tex"

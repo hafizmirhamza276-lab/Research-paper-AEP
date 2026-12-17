@@ -2,23 +2,28 @@
 \label{sec:related}
 
 AEP composes established mechanisms: leases, fenced compare-and-swap,
-write-ahead logging, and an fsync barrier. We do not claim that durable intent
-plus locking is new. The contribution is a capability-specific recovery
-semantics for effects outside the coordinator's atomicity domain, and an
-evaluation that separates detection from prevention.
+write-ahead logging, and an fsync barrier. The contribution is a
+capability-specific recovery semantics for effects outside the coordinator's
+atomicity domain, and an evaluation that separates detection from prevention.
+Of the fourteen mechanisms placed against three questions in
+\cref{app:related} --- what each requires of the endpoint, whether it can
+report \emph{unknown}, and its residual when its assumption fails --- only
+AEP answers \emph{no} to the first and \emph{yes} to the second.
 
-Prior work is therefore organized here by the three questions that decide
-whether it applies to a non-cooperative endpoint. \textbf{First, what does it
-require the endpoint to supply?} A mechanism may need idempotence, an
-idempotency key, enrollment in a transaction, or a compensating action, and one
-that needs any of these does not apply where none can be obtained. \textbf{Second, can it
-report \emph{unknown}?} That is, does it have a terminal outcome meaning
-``an effect may exist and I cannot establish whether it does'', as distinct from
-success or failure. \textbf{Third, what residual does it leave when its stated
-assumption fails?} The candidates are a duplicate effect, a lost effect, a
-blocked participant, a compensation gap, or a declared ambiguity.
-Every system discussed is placed against all three questions in
-\cref{app:related}. The
-same placement is tabulated in the supplementary material, which lists fourteen
-mechanisms and AEP against these columns; of the fourteen, only AEP answers
-\emph{no} to the first question and \emph{yes} to the second.
+Three contemporaneous studies of tool-calling agents bound the comparison.
+A simulated sandbox grading twelve fault modes against a committed-effects
+ledger reports that, under late commits, only the tool contract --- notably
+idempotency keys --- substantially reduces
+duplicates~\cite{li2026exactlyonce}; AEP addresses the case beneath, where
+no key is available, and declares ambiguity, with a
+\textsc{negative-only-readback} class that \emph{refutes} a call under six
+stated assumptions (S0--S5) checked in TLA+. A replay study of agent code
+that failed partway and was rewritten and rerun reports residual harm and
+no measurable reduction from model-supplied operation
+identifiers~\cite{trofimov2026recovery}; AEP intervenes per call, so a typed
+ambiguity forbids further automated action on that execution and a rewrite
+has no retrying path. A six-property conformance contract for workflow
+persistence layers, with a TLA+ reference semantics and a harness across
+five agent frameworks~\cite{khan2026resume}, addresses the persistence
+layer that resumes the caller; AEP addresses the call boundary to a legacy
+endpoint that offers neither prepare nor idempotency.

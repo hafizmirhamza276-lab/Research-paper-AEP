@@ -118,6 +118,12 @@ EXEMPT_CITATIONS = [
     "in agentic control planes",
     "acrfence: preventing semantic rollback attacks in agent "
     "checkpoint-restore",
+    # Phase 76: positioned against in the body related work. Contains "LLM
+    # Agents"; the trailing-punctuation forms ("Agents.", "Agents,") are
+    # covered because the pattern matches by whole-word prefix and the
+    # exempted span must only cover the matched term.
+    "where does exactly-once live? model, harness, and tool-contract "
+    "effects on duplicate side effects in llm agents",
 ]
 
 #: The senses of "model" this manuscript uses, all legitimate, none flagged.

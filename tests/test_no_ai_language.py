@@ -191,12 +191,73 @@ def _bib_titles(bib: Path) -> list[str]:
     return titles
 
 
-@pytest.mark.parametrize("bib", ["paper/refs.bib", "paper-icml/refs.bib"])
-def test_every_exemption_is_a_title_in_refs_bib(bib):
-    """The exemption list may only name works the paper actually cites."""
-    titles = _bib_titles(Path(__file__).resolve().parents[1] / bib)
-    assert titles, f"no titles parsed from {bib}"
+def test_every_exemption_is_a_title_in_at_least_one_refs_bib():
+    """The exemption list may only name works the paper actually cites.
+
+    Phase 76 relaxes an earlier per-tree assertion: a title cited only in
+    the ICML version's body related-work (e.g. arXiv 2609.29095, positioned
+    against AEP in paper-icml only) is a real cited work for that tree but
+    is not in paper/refs.bib. The invariant kept here is that every entry in
+    EXEMPT_CITATIONS names an actual title in at least one of the paper
+    trees' refs.bib files, so a typo or an abandoned exemption still fails.
+    """
+    bibs = ("paper/refs.bib", "paper-icml/refs.bib")
+    titles_per_bib = {
+        b: _bib_titles(Path(__file__).resolve().parents[1] / b) for b in bibs
+    }
+    for ts in titles_per_bib.values():
+        assert ts, "parsed no titles from one of the refs.bib files"
     for exempt in EXEMPT_CITATIONS:
         pattern = _title_pattern(exempt)
-        assert any(pattern.search(t) for t in titles), (
-            f"{exempt!r} is not the title of any entry in {bib}")
+        assert any(pattern.search(t)
+                   for ts in titles_per_bib.values() for t in ts), (
+            f"{exempt!r} is not the title of any entry in {bibs}")
+
+
+# -- Phase 76: the new arXiv 2609.29095 exemption, and the prose-use proof ---
+
+# The title contains "LLM Agents" (a flagged generative-AI term). It must be
+# exempt inside the reference list AND the gate must still fire on the term
+# anywhere else, so a reviewer cannot sneak "LLM" into the body behind the
+# citation. The second half of the test is the "gate that cannot fail is
+# decoration" rule for this specific exemption.
+
+_LI = ("Li, J. {}. CoRR, abs/2609.29095, 2026.")
+_LI_TITLE = ("Where Does Exactly-Once Live? Model, Harness, and "
+             "Tool-Contract Effects on Duplicate Side Effects in LLM Agents")
+
+
+@pytest.mark.parametrize("title", [
+    # Flat.
+    _LI_TITLE,
+    # Two-column wrap between the subtitle and the "Effects on" clause.
+    "Where Does Exactly-Once Live? Model, Harness, and Tool-Contract\n"
+    "Effects on Duplicate Side Effects in LLM Agents",
+    # Hyphenation break inside "Tool-Contract" and later inside "duplicate".
+    "Where Does Exactly-Once Live? Model, Harness, and Tool-\n"
+    "Contract Effects on Duplicate Side Effects in LLM Agents",
+    # Many short wraps, matching ICML two-column reference-list reflow.
+    "Where Does Exactly-Once Live?\nModel, Harness, and Tool-\nContract Effects "
+    "on\nDuplicate Side Effects in\nLLM Agents",
+], ids=["flat", "wrap", "hyphenated-wrap", "many-wraps"])
+def test_phase76_wrapped_exempt_title_passes(title):
+    """arXiv 2609.29095's title, in and out of a two-column wrap, is exempt."""
+    assert findings(_LI.format(title)) == []
+
+
+@pytest.mark.parametrize("prose", [
+    # The gate must still fire when LLM is used in body prose, even on a page
+    # that also contains the exempt title.
+    "We measure how LLM behaviour changes under crash points.",
+    "a large language model picking a retry",
+    # An "LLM"-containing prose line on the next line of a reference entry.
+    _LI.format(_LI_TITLE) + "\nWe also report LLM retry rates here.",
+    # A sentence that borrows the title's opening words but is NOT the title
+    # (the title's prefix alone is not an exemption).
+    "Where Does Exactly-Once Live in an LLM agent? our answer differs.",
+], ids=["prose", "wrapped-collocation", "after-exempt-title",
+        "title-prefix-only"])
+def test_phase76_prose_use_of_llm_is_still_caught(prose):
+    """A gate that cannot fail is decoration: show it still firing."""
+    hits = findings(prose)
+    assert hits, f"gate missed an LLM term in prose: {prose!r}"

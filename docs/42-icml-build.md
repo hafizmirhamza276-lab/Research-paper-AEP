@@ -900,3 +900,76 @@ on page 9. Anonymous build: 45 pages total, main text 7.93 pages,
 anonymity gate "names nobody". No content moved to the appendix (the
 rule excludes the statement from the count, so no room needed to be
 made); nothing was deleted.
+
+## 17 Phase 76 (ICML-9): related work for the ICML version
+
+Prompt: `prompts/phase-76-icml-related-2026-12-16.md`. Report:
+`reports/phase-report-76-icml-related-2026-12-16.md`.
+
+### 17.1 The three new citations
+
+Three recent third-party arXiv preprints were added to
+`paper-icml/refs.bib` and positioned in both the body and appendix
+related-work sections:
+
+| key                      | eprint        | positioned on                                             |
+|--------------------------|---------------|-----------------------------------------------------------|
+| `li2026exactlyonce`      | 2609.29095    | tool-contract vs NEGATIVE\_ONLY\_READBACK (difference a + b) |
+| `trofimov2026recovery`   | 2611.31554    | agent-recovery harm vs per-call typed ambiguity (a)          |
+| `khan2026resume`         | 2608.03836    | workflow-persistence contract vs call-boundary (c)          |
+
+Only the five fields the prompt allows are populated on each entry
+(`author`, `title`, `year`, `archivePrefix`, `eprint`); no `journal`,
+no `volume`, no `doi`, no `note`. The entry type is `@misc`, which
+`icml2027.bst`'s `empty.misc.check` passes as long as `author`,
+`title` and `year` are each populated. Only the pre-existing warning
+`Warning--empty year in richardson-transactional-outbox` remains.
+
+### 17.2 A new cited-title exemption in `scripts/check_no_ai_language.py`
+
+The title of arXiv 2609.29095 contains "LLM Agents", a flagged
+generative-AI term. `EXEMPT_CITATIONS` now also carries that title; the
+phase-67 mechanism matches the title across line wraps, hyphenation and
+soft hyphens, so the two-column ICML reference list extracts the title
+contiguously and the exemption fires. `tests/test_no_ai_language.py`
+adds a parametric `test_phase76_wrapped_exempt_title_passes` (flat,
+wrap, hyphenated-wrap, many-wraps) and a companion
+`test_phase76_prose_use_of_llm_is_still_caught` that proves the gate
+still fires on "LLM" outside the exempt title. The IEEE build's
+`paper/refs.bib` did not gain a corresponding entry, so
+`test_every_exemption_is_a_title_in_refs_bib` was relaxed into
+`test_every_exemption_is_a_title_in_at_least_one_refs_bib`: every
+exemption must name a real title in at least one tree, so a typo or an
+abandoned exemption still fails.
+
+### 17.3 A new cited-author exemption in `scripts/check_icml_anonymity.py`
+
+The paper's author (`Hamza Khan`) and the cited author of arXiv
+2608.03836 (`Sajjad Khan`) share a surname. The icml2027.bst
+author-year style renders the cited author as `Khan, S.` in the
+reference list and as `(Khan, 2026)` in body parentheticals, so the
+plain tokens `Sajjad Khan` never appear in the extracted PDF text.
+`TOKEN_EXEMPTIONS["Khan"]` therefore matches only those two rendered
+forms --- `Khan, S.` and `Khan, 2026` --- and every other `Khan`
+(including `Hamza Khan`, `Khan, H.`, `Dr. Khan`, and `Khan, 2024` with
+any non-2026 year) is still caught. This parallels the pre-existing
+FAST exemption (`Storage Technologies (FAST)`, the USENIX venue), which
+likewise exempts an author-token only in a precise cited-work context.
+`tests/test_icml_anonymity.py` adds
+`test_cited_khan_bibliography_entry_is_exempt`,
+`test_cited_khan_body_parenthetical_is_exempt`,
+`test_khan_outside_citation_contexts_still_fails` (seven cases) and
+`test_token_exemptions_has_khan_entry` to prove the gate still fails
+closed on broken input.
+
+### 17.4 Builds and lengths
+
+Both builds exit 0 with every gate PASSing. Normal build: 46 pages
+total, main text 8.00 pages (exactly the limit), Impact Statement on
+page 9. Anonymous build: 46 pages total, main text 7.97 pages, Impact
+Statement on page 8, anonymity gate "names nobody". Related Work grew
+from 0.25 pages (phase 72) to 0.44 pages (normal) / 0.44 (anonymous),
+inside the 0.5-page budget in `docs/41` §3.1. No body block was moved
+to the appendix: the compression was absorbed by tightening the
+opening paragraph and dropping the explicit three-question list from
+the body (the list is now only in \cref{app:related}).
