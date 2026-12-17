@@ -531,3 +531,73 @@ does 26 300 on the "extracted and checked" line: the baseline keys an
 entry on its whole stripped line, so making 26 300 a macro there would
 re-key the 18 494 entry beside it, which the "only shrinks" rule does not
 allow. Nine baseline entries remain; strict mode stays off until they go.
+
+## 13. Phase 72 (ICML-6): the 8-page main text, the page gate, relocation
+
+Prompt: `prompts/phase-72-icml-compress-2026-12-16.md`. Report:
+`reports/phase-report-72-icml-compress-2026-12-16.md`.
+
+### 13.1 What counts toward the 8 pages
+
+ICML 2027 limits the main body to 8 pages; references, the appendix, the
+impact statement and the AI disclosure are unlimited and uncounted
+(`docs/41` §1 row F1, from the Call for Papers and the Author
+Instructions). In `paper-icml/main.tex` the bibliography is typeset
+immediately before the `% ICML-APPENDIX-STARTS-HERE` marker and the
+appendix after it, so the counted text is **everything typeset before the
+References heading**.
+
+### 13.2 The page gate: `scripts/check_icml_pages.py`
+
+```
+uv run --frozen python scripts/check_icml_pages.py paper-icml/main.pdf
+uv run --frozen python scripts/check_icml_pages.py --sections paper-icml/main-anon.pdf
+```
+
+* Reads the **built PDF** with `pdftotext -bbox-layout`, drops the running
+  header, the page number and the review-mode line numbers in both margins,
+  and finds the first text line reading exactly `References` at a column's
+  left edge.
+* Main text = `(page − 1) + 0.5·column + 0.5·f`, where `f` is how far down
+  the column's text area the heading starts; `f` is 0 when no body line
+  precedes the heading in its column, so a References heading at the top of
+  page 9 measures exactly 8.0 and one body line above it fails.
+* Fails (exit 1) above 8 pages (`--max-pages`), when no References heading
+  is found, or when `pdftotext` is missing or fails.
+* `--sections` prints where each numbered section, the References heading
+  and each appendix section start, and their lengths.
+* `scripts/build_icml_paper.sh` runs it on **both** builds, after the
+  prose-number gate. `tests/test_check_icml_pages.py` drives every failing
+  branch on synthetic bbox XML; two tests read the built PDFs.
+
+### 13.3 Relocation in the prose-number gate
+
+`check_prose_numbers.py` keys its allowlist and baseline by file, so moving
+a paragraph into `appendix.tex` turned its entries STALE and its literals
+into FAILs although nothing was added. New mode:
+
+```
+mkdir -p .scratch/before && git archive HEAD paper-icml | tar -x -C .scratch/before
+uv run --frozen python scripts/check_prose_numbers.py \
+    --relocate-from .scratch/before/paper-icml
+```
+
+It writes nothing unless the multiset of `(literal, stripped line)` over the
+before-copy equals that of the current tree; an added, removed or re-worded
+literal is listed and refused. It then re-keys each allowlist entry to the
+file(s) its covered hits now sit in (merging entries that become identical),
+checks that exactly the same hits are exempted and none goes stale, and
+rewrites the baseline with the same entries re-keyed (count cannot grow).
+A hit is now credited to its most specific covering allowlist entry (longest
+context), so a broad entry (`24 hours`) cannot make a narrow one
+(`at least 24 hours`) look stale once both sit in one file; which hits are
+exempt is unchanged. Phase 72 result: 52 hits before and after, baseline
+9 → 9 (re-keyed to `appendix.tex`), 25 allowlist entries re-keyed, 4 merged.
+
+### 13.4 Layout of the moved material
+
+Nothing was deleted. Blocks were cut from the section files and pasted
+unchanged into eight new appendix sections at the end of
+`paper-icml/appendix.tex` (K–R: traces, model, protocol, implementation,
+evaluation, related work, artifact, threats), each with a label
+(`app:…`) that the main text points to.

@@ -58,6 +58,30 @@ Baseline (``paper-icml/prose-number-baseline.txt``) -- the report-only mode
     it was used once, in phase 69, and any further use shows in the file's
     diff.
 
+Relocation (``--relocate-from DIR``) -- phase 72
+    The allowlist and the baseline are keyed by FILE, so moving a paragraph
+    from a section into the appendix (the 8-page compression) turns every
+    entry on it STALE and every literal on it into a FAIL, although nothing
+    was added. ``--relocate-from DIR`` re-keys the entries, and does so only
+    after PROVING that the move was a move. ``DIR`` is a copy of the paper
+    directory before the edit (e.g. extracted with ``git archive``). The
+    proof: the multiset of ``(literal, stripped line)`` over every scanned
+    file of ``DIR`` must equal the same multiset over the current paper --
+    the same literals on the same lines, only in other files. Any literal
+    added, removed or re-worded fails (exit 1) and NOTHING is written.
+    Then, for each allowlist entry, the files its previously covered hits now
+    sit in replace its ``<file>`` field (one line per file if they were split
+    across files, same context, same reason); the set of covered
+    ``(literal, line)`` pairs must come out exactly as before, or the run
+    fails. The baseline is rewritten from the current hits, each re-keyed only
+    if an entry with the same literal and line existed before (multiset, so
+    the count cannot grow); anything else is refused. Comments and the order
+    of the allowlist are kept. Two entries that end up identical (same file,
+    same context) are merged, and the run fails if any entry would be STALE
+    after re-keying. A hit is credited to its most specific covering entry
+    (longest context), so moving text next to a broader entry cannot make a
+    narrower one look stale.
+
 Exit status: 0 when every hit is allowlisted or baselined and no entry is
 stale; 1 otherwise, with ``file:line: literal`` for every failing hit.
 """
@@ -67,6 +91,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -261,7 +286,13 @@ def evaluate(hits: list[Hit], allow: list[Entry], baseline: list[str]):
     baselined: list[Hit] = []
     failing: list[Hit] = []
     for hit in hits:
-        entry = next((e for e in allow if covers(e, hit)), None)
+        # Phase 72: credit the most specific covering entry (longest context;
+        # the first in file order among equals). Coverage is unchanged -- a
+        # hit is allowed iff some entry covers it -- but a broad entry
+        # ("24 hours") can no longer make a specific one ("at least 24 hours")
+        # on the same file look STALE when text is moved next to it.
+        covering = [e for e in allow if covers(e, hit)]
+        entry = max(covering, key=lambda e: len(e.context)) if covering else None
         if entry is not None:
             used.add(entry.lineno)
             allowed.append(hit)
@@ -274,6 +305,141 @@ def evaluate(hits: list[Hit], allow: list[Entry], baseline: list[str]):
         failing.append(hit)
     stale_allow = [e for e in allow if e.lineno not in used]
     return allowed, baselined, failing, stale_allow, remaining
+
+
+def _pair(hit: Hit) -> tuple[str, str]:
+    return (hit.literal, hit.text.strip())
+
+
+def scan_before(before: Path, prefix: str) -> list[Hit]:
+    """Scan a pre-edit copy of the paper directory, naming its files as the
+    current tree names them (``<prefix>/sections/x.tex``)."""
+    hits = scan_paths(default_targets(before), before)
+    return [Hit(f"{prefix}/{h.file}", h.line, h.literal, h.start, h.end, h.text)
+            for h in hits]
+
+
+def relocate(before_hits: list[Hit], hits: list[Hit], allow_path: Path,
+             baseline_path: Path) -> int:
+    before_pairs = Counter(_pair(h) for h in before_hits)
+    after_pairs = Counter(_pair(h) for h in hits)
+    if before_pairs != after_pairs:
+        added = after_pairs - before_pairs
+        removed = before_pairs - after_pairs
+        for (lit, line), n in sorted(added.items()):
+            print(f"  ADDED   {lit}  ({n}x) on: {line}")
+        for (lit, line), n in sorted(removed.items()):
+            print(f"  REMOVED {lit}  ({n}x) on: {line}")
+        print("relocate: REFUSED -- the literals changed, not only their "
+              "location; nothing written")
+        return 1
+
+    allow = read_allowlist(allow_path)
+    # Where did each (literal, line) go? A multiset of files per pair.
+    went: dict[tuple[str, str], list[str]] = {}
+    for h in hits:
+        went.setdefault(_pair(h), []).append(h.file)
+    left = {k: list(v) for k, v in went.items()}
+
+    new_files: dict[int, list[str]] = {}
+    before_covered = Counter()
+    for entry in allow:
+        files: list[str] = []
+        for h in before_hits:
+            if covers(entry, h):
+                before_covered[_pair(h)] += 1
+                pool = left.get(_pair(h), [])
+                # Prefer the same file if the pair is still there.
+                pick = entry.file if entry.file in pool else (pool[0] if pool else None)
+                if pick is None:
+                    print(f"  FAIL    allowlist:{entry.lineno}: '{entry.context}' "
+                          "lost a hit it covered")
+                    return 1
+                pool.remove(pick)
+                if pick not in files:
+                    files.append(pick)
+        new_files[entry.lineno] = files or [entry.file]
+
+    # Two entries that end up with the same file and context would cover the
+    # same hits, and the second would then be STALE: keep the first.
+    relocated: list[Entry] = []
+    keep: dict[int, list[str]] = {}
+    seen: set[tuple[str, str]] = set()
+    merged = 0
+    for e in allow:
+        keep[e.lineno] = []
+        for f in new_files[e.lineno]:
+            if (f, e.context) in seen:
+                merged += 1
+                print(f"  MERGED  allowlist:{e.lineno}: '{e.context}' in {f} "
+                      "(an identical entry already covers it)")
+                continue
+            seen.add((f, e.context))
+            keep[e.lineno].append(f)
+            relocated.append(Entry(f, e.context, e.reason, e.lineno))
+    after_covered = Counter(_pair(h) for h in hits
+                            if any(covers(e, h) for e in relocated))
+    if after_covered != before_covered:
+        for (lit, line), n in sorted((after_covered - before_covered).items()):
+            print(f"  NEWLY ALLOWED {lit} on: {line}")
+        for (lit, line), n in sorted((before_covered - after_covered).items()):
+            print(f"  NO LONGER ALLOWED {lit} on: {line}")
+        print("relocate: REFUSED -- re-keying the allowlist would change what "
+              "it exempts; nothing written")
+        return 1
+
+    stale = evaluate(hits, relocated, [])[3]
+    if stale:
+        for e in stale:
+            print(f"  STALE   allowlist:{e.lineno}: '{e.context}' in {e.file} "
+                  "would cover no hit after re-keying")
+        print("relocate: REFUSED; nothing written")
+        return 1
+
+    old_baseline = read_baseline(baseline_path)
+    pool = Counter()
+    for key in old_baseline:
+        parts = key.split(" | ", 2)
+        pool[(parts[1], parts[2])] += 1
+    kept: list[Hit] = []
+    refused: list[Hit] = []
+    for h in hits:
+        if any(covers(e, h) for e in relocated):
+            continue
+        if pool[_pair(h)] > 0:
+            pool[_pair(h)] -= 1
+            kept.append(h)
+        else:
+            refused.append(h)
+    if refused:
+        for h in refused:
+            print(f"  REFUSED {h.file}:{h.line}: {h.literal} (not in the baseline "
+                  "before the move)")
+        print("relocate: REFUSED; nothing written")
+        return 1
+
+    # Write the allowlist: same lines, file field replaced, splits inserted
+    # right after the original line.
+    lines = allow_path.read_text(encoding="utf-8").splitlines()
+    out: list[str] = []
+    moved = 0
+    by_line = {e.lineno: e for e in allow}
+    for number, raw in enumerate(lines, 1):
+        entry = by_line.get(number)
+        if entry is None:
+            out.append(raw)
+            continue
+        for f in keep[number]:
+            out.append(f"{f} | {entry.context} | {entry.reason}")
+        if keep[number] != [entry.file]:
+            moved += 1
+    allow_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    before_n = len(old_baseline)
+    write_baseline(baseline_path, kept)
+    print(f"relocate: literals unchanged ({sum(after_pairs.values())} hits); "
+          f"{moved} allowlist entr(ies) re-keyed, {merged} merged; baseline {before_n} -> "
+          f"{len(kept)} entries")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -298,6 +464,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="with --write-baseline: record every current hit "
                         "even if not already baselined. Used once, in phase "
                         "69; any later use is visible in the file's diff")
+    parser.add_argument("--relocate-from", type=Path, default=None,
+                        metavar="DIR",
+                        help="re-key the allowlist and baseline after text was "
+                        "MOVED between files; DIR is a copy of the paper "
+                        "directory before the move. Fails, writing nothing, "
+                        "unless the (literal, line) multiset is unchanged")
     parser.add_argument("--summary", action="store_true",
                         help="print hit counts by file")
     args = parser.parse_args(argv)
@@ -307,6 +479,11 @@ def main(argv: list[str] | None = None) -> int:
     paths = args.paths or default_targets(args.paper)
     hits = scan_paths(paths, args.root)
     allow = read_allowlist(allowlist)
+
+    if args.relocate_from is not None:
+        prefix = _rel(args.paper, args.root)
+        before_hits = scan_before(args.relocate_from, prefix)
+        return relocate(before_hits, hits, allowlist, baseline_path)
 
     if args.write_baseline:
         unlisted = [h for h in hits if not any(covers(e, h) for e in allow)]

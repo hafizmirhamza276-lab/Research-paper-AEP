@@ -1,14 +1,6 @@
 \section{System and Failure Model}
 \label{sec:model}
 
-This section condenses a formal model held in the
-artifact, which states every claim below with a citation to the enforcing
-code by file and line and is machine-checked in CI: a script fails the build if a
-cited path stops existing or a cited line falls outside its file. That check
-proves the citation ranges are valid, not that the semantics are right. The
-semantic evidence is the per-property regression tests named in
-\cref{sec:protocol}.
-
 \subsection{Principals and store}
 
 A \emph{runner} performs at most one external mutation per invocation. A
@@ -18,21 +10,8 @@ touches the external API. The store is a single self-hosted Redis~7.2 instance
 with the append-only file enabled and RDB snapshots disabled. There is no
 replica, no Sentinel and no Cluster.
 
-Redis executes a Lua script without interleaving, so a script is a single
-serialization point. This is the only atomicity primitive the protocol has and
-every invariant below is expressed inside one.
-
-\subsection{Clocks}
-\label{sec:model-clocks}
-
-There is no synchrony assumption beyond lease TTLs. All ordering decisions
-between principals are taken against the Redis server clock; no cross-worker
-clock comparison occurs. Process-local monotonic time is used only for
-heartbeat intervals and watchdogs, never for an authoritative decision. The
-lease budget $T_{\text{client}} \le T_{\text{lock}} - B$ with $B \ge 15$\,s is
-enforced at configuration time. It is a timing budget rather than a
-guarantee: a scheduling gap remains between a successful preflight and
-transmission, and we declare it as such.
+The atomicity primitive, the clocks and the formal model behind this section
+are in \cref{app:model-lua,sec:model-clocks,app:model-formal}.
 
 \subsection{The external endpoint}
 \label{sec:model-endpoint}
@@ -52,11 +31,8 @@ fact is a declared, typed property with four values, the four capability
 classes of \cref{tab:capabilities}: \textsc{authoritative},
 \textsc{positive-only}, \textsc{negative-only-readback} and
 \textsc{no-readback}. The declaration fails closed: a missing, null or
-unrecognized capability is treated as the weakest, not as the strongest.
-Classification is total. In particular, ``the endpoint reports the mutation
-absent'' combined with a positive-only capability is a \emph{named contract
-violation} that resolves to ambiguity, not a fall-through to ``it did not
-happen''.
+unrecognized capability is treated as the weakest, not as the strongest
+(see also \cref{app:model-total}).
 
 \begin{table}[t]
 \centering
@@ -104,26 +80,10 @@ that authorizes dispatch also acknowledges the baseline; $d>0$ is the declared
 smallest step one applied call adds. After a crash, recovery waits out the
 settlement lag and reads $a_1$ from the same aggregate. The protocol compares
 $a_1$ with $a_0$; the connector returns a raw value and never a conclusion.
-The comparison is sound under six assumptions, stated compactly here and in
-full in \cref{supp:negonly}:
-
-\begin{itemize}
-\item[\textbf{S0}] \emph{Identity.} $a_0$ and $a_1$ are reads of the same
-      aggregate, whose key is bound into the intent, and that aggregate covers
-      every place the call can take effect.
-\item[\textbf{S1}] \emph{Monotone.} The aggregate never decreases, under any
-      writer: no reset, wrap, rollback or delete.
-\item[\textbf{S2}] \emph{Step.} If the call is applied, the aggregate rises by
-      at least $d$.
-\item[\textbf{S3}] \emph{Durable baseline.} $a_0$ is read before dispatch and
-      recorded in the intent before the barrier acknowledges it; with no
-      acknowledgment there is no dispatch.
-\item[\textbf{S4}] \emph{Settled.} $a_1$ is read only after the settlement lag,
-      by which time every effect of the call is visible in the aggregate.
-\item[\textbf{S5}] \emph{Fresh.} The $a_1$ read is not stale: it reflects every
-      write committed before it was issued. A stale $a_0$ is harmless, since a
-      lower baseline only makes a refutation less likely.
-\end{itemize}
+The comparison is sound under six assumptions, S0--S5, stated compactly in
+\cref{app:model-s05} and in full in \cref{supp:negonly}.
+% Phase 72: the compact list moved to the appendix; the sentence above was
+% "...stated compactly here and in full in \cref{supp:negonly}:".
 
 The assumptions are self-declared, as every capability is: the protocol
 validates the declaration's shape, never its truthfulness.
@@ -134,119 +94,20 @@ The model is crash-and-delay, not Byzantine. Redis is trusted to execute
 scripts atomically
 and honor expiry; the provider is trusted only insofar as its declared
 evidence is truthful.
-
-\begin{itemize}
-\item[\textbf{F1}] \textbf{Worker crash at any instruction boundary.} Six named
-      crash points around the external call
-      (\cref{tab:crashpoints}). In the evaluation these are OS-level
-      \texttt{SIGKILL} of a separate worker process, not in-process
-      exceptions.
-\item[\textbf{F2}] \textbf{Partition between a worker and Redis.} Any Redis
-      command may raise; every raise forbids progress rather than permitting a
-      guess. A partition outlasting the lease is observationally equal to F5.
-\item[\textbf{F3}] \textbf{Redis restart with AOF replay.} Up to roughly one
-      second of acknowledged-but-unsynced writes may be absent under
-      \texttt{appendfsync everysec}~\cite{redis-persistence}.
-      \Cref{sec:eval-durability} reports two probes that sharpen this
-      considerably. The set of faults that can actually realize that loss is
-      narrower than the documentation's wording suggests, and a process kill
-      is not among them; a host-level write loss is, and realizes the loss
-      every time.
-\item[\textbf{F4}] \textbf{Delayed or duplicated external responses.} A late
-      effect cannot be recalled; recovery waits out a reconciliation delay
-      before drawing any conclusion, and never re-dispatches.
-\item[\textbf{F5}] \textbf{Worker pause past lease expiry} (GC or VM stall),
-      handled by an atomic pre-dispatch preflight, cancellation of the
-      protected task on ownership loss, and CAS rejection of the late write.
-\end{itemize}
+The five faults F1--F5, among them a worker \texttt{SIGKILL} at the six crash
+points of \cref{tab:crashpoints}, are in \cref{app:model-failure}.
 
 Out of model: Byzantine Redis; a provider whose declared evidence contradicts
 its own effects; loss of the Redis host once the fsync acknowledgment has been
 returned; adversarial writers with direct socket access; compromise of vault
 keys.
 
-\begin{table}[t]
-\centering
-\caption{The six crash points, and what exists in the world at each
-\emph{when the kill is delivered at the position named}. The right-hand column
-is why the declared-ambiguity rate in \cref{sec:eval-rq1} varies so sharply
-across them. This table describes the intended position. For the five baseline
-systems the kill at \texttt{after\_barrier\_before\_dispatch} was delivered
-later than the position named here, and \cref{sec:eval-setup} states what was
-delivered instead.}
-\label{tab:crashpoints}
-\small
-\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.46\columnwidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Crash point & State when the worker dies \\
-\midrule
-\path{before_intent_write}            & no record, no effect \\
-\path{after_intent_before_barrier}     & record in memory, maybe not on disk; no effect \\
-\path{after_barrier_before_dispatch}   & record durable; \textbf{no effect} \\
-\path{mid_dispatch}                    & record durable; effect \textbf{likely} \\
-\path{after_response_before_resolution} & record durable; effect known to the dead process only \\
-\path{after_resolution_before_barrier} & outcome written, not yet acknowledged \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
 \subsection{Non-claims}
 \label{sec:nonclaims}
 
-We state these because reviewers are right to look for them, and because
-several are structural rather than incidental.
-
-\begin{table}[tp]
-\centering
-\caption{Non-claims, with the reason each is out of scope.}
-\label{tab:nonclaims}
-\small
-\begin{tabular}{@{}p{0.36\columnwidth}p{0.54\columnwidth}@{}}
-\toprule
-Non-claim & Why \\
-\midrule
-Exactly-once external execution
-  & Redis and a legacy provider share no transaction coordinator. The
-    protocol converts this into declared ambiguity. \\
-Duplicate \emph{prevention}
-  & AEP prevents \emph{automatic} duplicates. An effect the provider already
-    accepted cannot be recalled. \\
-HA, consensus, split-brain immunity
-  & Single instance; the lock is a lease~\cite{gray1989leases}. This is also
-    why the AOF-rewind residual below has no local fix. \\
-A hardened trust domain
-  & No Redis ACL; any principal reaching the socket can write the state key
-    directly. \\
-Durability beyond one local AOF fsync
-  & The barrier requires one \emph{local} fsync~\cite{redis-waitaof}; it is
-    explicitly not a substitute for replication. \\
-Operator alerting
-  & Not implemented. ``Escalates'' means \emph{reaches a terminal automated
-    state and pauses the execution}, nothing more. \\
-A verified implementation
-  & The properties are model-checked (\cref{sec:modelchecking}); the Python is
-    not. Refinement from the specification to the code is neither proven nor
-    claimed. \\
-\textsc{negative-only} on a real endpoint
-  & Evaluated on a mock endpoint only, where S0, S1 and S5 hold by
-    construction; no production deployment. Whether any production API offers
-    such an aggregate is untested. \\
-\textsc{negative-only} where S1 or S5 fails
-  & No benefit, and no soundness: on an endpoint whose aggregate can decrease
-    or whose reads can be stale, the class refutes unsoundly
-    (\cref{sec:modelchecking,sec:eval-n1}) and must not be declared. \\
-A production-rate benefit
-  & The removed share of \cref{sec:eval-n1} is pooled equally over crash
-    points with every execution killed: a design quantity, not an expected
-    reduction in deployment. Foreign writers reduce it. \\
-A measured duplicate from an unsound refutation
-  & Nothing retries after a refutation in the harness, so an unsound
-    refutation is observed as a lost effect; it \emph{would authorise a
-    duplicate} on a retrying caller, and no duplicate rate is claimed. \\
-Liveness with foreign writers
-  & Argued, not model-checked: the class's liveness configuration has no
-    foreign writers (\cref{sec:modelchecking}). \\
-\bottomrule
-\end{tabular}
-\end{table}
+The non-claims, each with the reason it is out of scope, are in
+\cref{tab:nonclaims}. Among them: the evaluation is on mock endpoints only,
+with no production deployment; foreign writers reduce the
+\textsc{negative-only-readback} benefit; and an unsound refutation
+\emph{would authorise a duplicate} on a retrying caller, but no duplicate was
+measured and no duplicate rate is claimed.

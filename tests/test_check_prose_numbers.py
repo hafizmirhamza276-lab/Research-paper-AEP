@@ -186,3 +186,95 @@ def test_the_committed_baseline_is_exactly_the_unlisted_hits(tmp_path: Path) -> 
     before = (copy / "prose-number-baseline.txt").read_bytes()
     assert _run(copy, "--write-baseline") == 0
     assert (copy / "prose-number-baseline.txt").read_bytes() == before
+
+
+# --- phase 72: relocation (--relocate-from) and the specificity rule ---------
+
+_MOVED = "On Redis~7.2 we saw 82 of 90 executions.\n"
+_ALLOW = "paper-icml/sections/01-a.tex | Redis~7.2 | software version\n"
+
+
+def _moved_tree(tmp_path: Path) -> tuple[Path, Path]:
+    """A 'before' tree with the line in the section, baselined and allowlisted,
+    and an 'after' tree in which the same line sits in the appendix."""
+    before = _tree(tmp_path / "before", _MOVED, _ALLOW)
+    assert _run(before, "--write-baseline", "--bootstrap") == 0
+    after = tmp_path / "after" / "paper-icml"
+    shutil.copytree(before, after)
+    (after / "sections" / "01-a.tex").write_text("Pointer only.\n", encoding="utf-8")
+    (after / "appendix.tex").write_text("Clean.\n" + _MOVED, encoding="utf-8")
+    return before, after
+
+
+def test_moving_a_line_fails_until_relocated(tmp_path: Path, capsys) -> None:
+    _, after = _moved_tree(tmp_path)
+    assert _run(after) == 1  # file-keyed entries are STALE, the hits FAIL
+    assert "STALE" in capsys.readouterr().out
+
+
+def test_relocate_rekeys_a_pure_move_and_the_gate_then_passes(tmp_path: Path,
+                                                               capsys) -> None:
+    before, after = _moved_tree(tmp_path)
+    assert _run(after, "--relocate-from", str(before)) == 0
+    allow = (after / "prose-number-allowlist.txt").read_text(encoding="utf-8")
+    base = (after / "prose-number-baseline.txt").read_text(encoding="utf-8")
+    assert "paper-icml/appendix.tex | Redis~7.2 | software version" in allow
+    assert "sections/01-a.tex" not in allow
+    lines = [x for x in base.splitlines() if x and not x.startswith("#")]
+    assert len(lines) == 2 and all(x.startswith("paper-icml/appendix.tex | ")
+                                   for x in lines)
+    assert _run(after) == 0
+
+
+def test_relocate_refuses_an_added_literal_and_writes_nothing(tmp_path: Path,
+                                                             capsys) -> None:
+    before, after = _moved_tree(tmp_path)
+    (after / "appendix.tex").write_text("Clean.\n" + _MOVED + "And 35.1\\% more.\n",
+                                        encoding="utf-8")
+    allow0 = (after / "prose-number-allowlist.txt").read_bytes()
+    base0 = (after / "prose-number-baseline.txt").read_bytes()
+    assert _run(after, "--relocate-from", str(before)) == 1
+    out = capsys.readouterr().out
+    assert "ADDED   35.1\\%" in out and "nothing written" in out
+    assert (after / "prose-number-allowlist.txt").read_bytes() == allow0
+    assert (after / "prose-number-baseline.txt").read_bytes() == base0
+
+
+def test_relocate_refuses_a_reworded_line(tmp_path: Path, capsys) -> None:
+    before, after = _moved_tree(tmp_path)
+    (after / "appendix.tex").write_text(
+        "Clean.\nOn Redis~7.2 we saw 82 of the 90 executions.\n", encoding="utf-8")
+    assert _run(after, "--relocate-from", str(before)) == 1
+    assert "REMOVED" in capsys.readouterr().out
+
+
+def test_relocate_refuses_a_removed_literal(tmp_path: Path, capsys) -> None:
+    before, after = _moved_tree(tmp_path)
+    (after / "appendix.tex").write_text("Clean.\n", encoding="utf-8")
+    assert _run(after, "--relocate-from", str(before)) == 1
+
+
+def test_relocate_refuses_when_a_moved_entry_would_exempt_a_new_hit(
+        tmp_path: Path, capsys) -> None:
+    # The appendix already had "Redis~7.2.5" uncovered-but-baselined; re-keying
+    # the section's "Redis~7.2" entry to the appendix would newly exempt it.
+    before = _tree(tmp_path / "before", _MOVED, _ALLOW)
+    (before / "appendix.tex").write_text("Pinned at Redis~7.2.5 here.\n",
+                                         encoding="utf-8")
+    assert _run(before, "--write-baseline", "--bootstrap") == 0
+    after = tmp_path / "after" / "paper-icml"
+    shutil.copytree(before, after)
+    (after / "sections" / "01-a.tex").write_text("Pointer only.\n", encoding="utf-8")
+    (after / "appendix.tex").write_text("Pinned at Redis~7.2.5 here.\n" + _MOVED,
+                                        encoding="utf-8")
+    assert _run(after, "--relocate-from", str(before)) == 1
+    assert "NEWLY ALLOWED" in capsys.readouterr().out
+
+
+def test_the_most_specific_entry_is_credited(tmp_path: Path) -> None:
+    allow = ("paper-icml/sections/01-a.tex | 24 hours | a budget\n"
+             "paper-icml/sections/01-a.tex | at least 24 hours | a draft's constant\n")
+    paper = _tree(tmp_path, "A budget of 24 hours.\nKept for at least 24 hours.\n",
+                  allow)
+    # Under first-match the second entry would be STALE.
+    assert _run(paper) == 0

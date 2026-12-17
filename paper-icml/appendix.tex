@@ -884,3 +884,2485 @@ delivered agreed with the endpoint's own log, and no foreign-writer call
 failed. Every run with a foreign writer and no delivered increment lies at
 \path{before_intent_write}, the pre-registered exception. No coordinator
 restarted unexpectedly, and all \NegOnlyRunsSettled{} runs settled.
+
+% ====================================================================
+% Phase 72 (ICML-6): material MOVED from the main text to meet the 8-page
+% limit. Nothing below was deleted from the paper; each block was cut from
+% the section file named in its section heading and pasted here unchanged,
+% and the main text keeps a one-sentence pointer to it. The headings of the
+% sections below, and the few subsection headings that give a moved
+% paragraph its context, are the only new lines. They follow the order of
+% the main text.
+% ====================================================================
+
+\section{The motivating traces, in full}
+\label{app:traces}
+None of the four traces below is hypothetical. Each is a run of our harness
+(\cref{sec:evaluation}), replayed from its event log and cross-checked against
+the mock provider's ground-truth ledger, an independently written record of
+every mutation the provider actually applied. In each, the
+workload is the same: acquire work, call one non-idempotent endpoint, record
+the outcome. It is a scripted caller, not an agent. The traces show what
+the endpoint does to a caller that crashes, which is the property an agent
+deployment would inherit.
+
+\subsection{Trace 1: the duplicate nobody sees (B0, naive retry)}
+
+A worker sends the mutation. The provider applies it. The worker is
+\texttt{SIGKILL}ed after the response is on the wire but before the outcome is
+recorded (crash point \texttt{after\_response\_before\_resolution}). A
+supervisor observes an execution with no terminal record and runs the step
+again. The provider applies the mutation a second time.
+
+The ground-truth ledger now holds two applied mutations for one logical
+step. The system's own records hold one successful execution. Nothing in the
+system is in a state that a monitor could alert on: there is no error, no
+retry counter above its threshold, and no ambiguous record. The execution is
+green.
+
+This is not a strawman configuration. It is what a retry-on-timeout loop does,
+and it is the behavior we measure for B0. Across the crashed cells B0 ends
+this way in \BaselineDupLow{}--\BaselineDupHigh{} of executions depending on
+the endpoint, and so do B1 and B2 (\cref{tab:outcomes}).
+% \BaselineDupLow / \BaselineDupHigh: generated/numbers.tex, the min and max
+% undetected-duplicate rate over {B0,B1,B2} x three response classes,
+% crashed regime.
+
+\subsection{Trace 2: a lease and a fenced write do not help}
+
+We run the same crash against B1 (a real Redis lease) and B2 (a lease plus an
+exact expected-version compare-and-swap on the state document). Both are the
+patterns an experienced engineer reaches for, and both are doing their job: no
+stale writer corrupts the state document, and no two workers hold the lock at
+once.
+
+Neither prevents the second effect, because the mechanisms that protect the
+database do not protect the world. The lease governs who may write state, and
+the CAS governs which version of state may be replaced; the external call is
+neither. When the supervisor re-runs the step it holds a valid, freshly
+acquired lease, and the correctly versioned record it writes is a record of a
+duplicate. \Cref{sec:evaluation} shows B1 and B2 duplicating at substantially
+the same rate as B0.
+
+\subsection{Trace 3: a durable log is necessary and not sufficient (B4)}
+
+B4 is an event-sourced durable-execution engine of the kind these systems are
+built on: an append-only history in Redis, each append acknowledged durable
+with the same \texttt{WAITAOF} barrier AEP uses, replay after a crash,
+and completed activities memoized so they are not re-run. It is not ablated on
+durability, and its history is on disk before the call.
+
+It duplicates anyway. The history records that the activity was scheduled. It
+does not record whether the provider applied the effect, and cannot, because
+that fact was never available to the engine. On replay the engine sees a
+scheduled activity with no completion and schedules it again, following the
+vendor's documented default, under which Activity Maximum Attempts is
+unlimited~\cite{temporal-retry}.
+
+The mitigation the vendor recommends is to make the activity
+idempotent~\cite{temporal-activity-definition}. That is exactly the
+precondition this paper's premise removes.
+
+\subsection{Trace 3b: the at-most-once configuration loses the effect}
+
+Setting Maximum Attempts to 1 is documented and standard: ``Setting the value
+to 1 means a single execution attempt and no retries''~\cite{temporal-retry}.
+We run it as B4b. It cannot produce a caller-caused duplicate, and it does not.
+
+What it produces instead is the other silent failure. Where the provider
+applied the mutation before the worker died, B4b's history records an activity
+that timed out, the workflow fails, and the effect exists while the records
+deny it. That record is an ordinary failure and not a declared
+ambiguity. B4b has no outcome class in which the engine can say that it does
+not know, so nothing escalates and no operator is told that a
+real-world effect may be unaccounted for.
+
+\subsection{The trilemma table}
+\label{app:traces-table}
+\begin{table}[t]
+\centering
+\caption{The trilemma, as the systems under comparison instantiate it. A
+durable write-ahead record is necessary (Traces 1, 2) and not sufficient
+(Trace 3); what distinguishes AEP is an outcome class in which it can decline
+to decide. B3, which is AEP with the durability barrier removed and nothing
+else, reaches the same corner wherever the record survives, so the barrier is
+not what buys declared ambiguity (\cref{sec:eval-detection} measures the
+ablation), and \cref{sec:eval-prevention} isolates what it does buy.}
+\label{tab:trilemma}
+\small
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xccc@{}}
+\toprule
+ & \shortstack{\emph{undetected}\\\emph{duplicate}}
+ & \shortstack{\emph{lost}\\\emph{effect}}
+ & \shortstack{\emph{declared}\\\emph{ambiguity}} \\
+\midrule
+B0 naive retry            & \textbf{yes} & --- & no \\
+B1 lease-only             & \textbf{yes} & --- & no \\
+B2 CAS-only               & \textbf{yes} & --- & no \\
+B4 durable, max attempts $\infty$  & \textbf{yes} & --- & no \\
+B4b durable, max attempts $=1$     & no & \textbf{yes} & no \\
+\midrule
+B3 AEP minus the barrier  & no & no & \shortstack{\textbf{yes,}\\\textbf{bounded}} \\
+AEP-full                  & no & no & \shortstack{\textbf{yes,}\\\textbf{bounded}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\section{System and failure model: material moved from the main text}
+\label{app:model}
+\subsection{The formal model behind this section}
+\label{app:model-formal}
+This section condenses a formal model held in the
+artifact, which states every claim below with a citation to the enforcing
+code by file and line and is machine-checked in CI: a script fails the build if a
+cited path stops existing or a cited line falls outside its file. That check
+proves the citation ranges are valid, not that the semantics are right. The
+semantic evidence is the per-property regression tests named in
+\cref{sec:protocol}.
+
+\subsection{Clocks}
+\label{sec:model-clocks}
+
+There is no synchrony assumption beyond lease TTLs. All ordering decisions
+between principals are taken against the Redis server clock; no cross-worker
+clock comparison occurs. Process-local monotonic time is used only for
+heartbeat intervals and watchdogs, never for an authoritative decision. The
+lease budget $T_{\text{client}} \le T_{\text{lock}} - B$ with $B \ge 15$\,s is
+enforced at configuration time. It is a timing budget rather than a
+guarantee: a scheduling gap remains between a successful preflight and
+transmission, and we declare it as such.
+
+\subsection{The failure model, F1--F5}
+\label{app:model-failure}
+\begin{itemize}
+\item[\textbf{F1}] \textbf{Worker crash at any instruction boundary.} Six named
+      crash points around the external call
+      (\cref{tab:crashpoints}). In the evaluation these are OS-level
+      \texttt{SIGKILL} of a separate worker process, not in-process
+      exceptions.
+\item[\textbf{F2}] \textbf{Partition between a worker and Redis.} Any Redis
+      command may raise; every raise forbids progress rather than permitting a
+      guess. A partition outlasting the lease is observationally equal to F5.
+\item[\textbf{F3}] \textbf{Redis restart with AOF replay.} Up to roughly one
+      second of acknowledged-but-unsynced writes may be absent under
+      \texttt{appendfsync everysec}~\cite{redis-persistence}.
+      \Cref{sec:eval-durability} reports two probes that sharpen this
+      considerably. The set of faults that can actually realize that loss is
+      narrower than the documentation's wording suggests, and a process kill
+      is not among them; a host-level write loss is, and realizes the loss
+      every time.
+\item[\textbf{F4}] \textbf{Delayed or duplicated external responses.} A late
+      effect cannot be recalled; recovery waits out a reconciliation delay
+      before drawing any conclusion, and never re-dispatches.
+\item[\textbf{F5}] \textbf{Worker pause past lease expiry} (GC or VM stall),
+      handled by an atomic pre-dispatch preflight, cancellation of the
+      protected task on ownership loss, and CAS rejection of the late write.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{The six crash points, and what exists in the world at each
+\emph{when the kill is delivered at the position named}. The right-hand column
+is why the declared-ambiguity rate in \cref{sec:eval-rq1} varies so sharply
+across them. This table describes the intended position. For the five baseline
+systems the kill at \texttt{after\_barrier\_before\_dispatch} was delivered
+later than the position named here, and \cref{sec:eval-setup} states what was
+delivered instead.}
+\label{tab:crashpoints}
+\small
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.46\columnwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Crash point & State when the worker dies \\
+\midrule
+\path{before_intent_write}            & no record, no effect \\
+\path{after_intent_before_barrier}     & record in memory, maybe not on disk; no effect \\
+\path{after_barrier_before_dispatch}   & record durable; \textbf{no effect} \\
+\path{mid_dispatch}                    & record durable; effect \textbf{likely} \\
+\path{after_response_before_resolution} & record durable; effect known to the dead process only \\
+\path{after_resolution_before_barrier} & outcome written, not yet acknowledged \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Non-claims, in full}
+\label{app:model-nonclaims}
+We state these because reviewers are right to look for them, and because
+several are structural rather than incidental.
+
+\begin{table}[tp]
+\centering
+\caption{Non-claims, with the reason each is out of scope.}
+\label{tab:nonclaims}
+\small
+\begin{tabular}{@{}p{0.36\columnwidth}p{0.54\columnwidth}@{}}
+\toprule
+Non-claim & Why \\
+\midrule
+Exactly-once external execution
+  & Redis and a legacy provider share no transaction coordinator. The
+    protocol converts this into declared ambiguity. \\
+Duplicate \emph{prevention}
+  & AEP prevents \emph{automatic} duplicates. An effect the provider already
+    accepted cannot be recalled. \\
+HA, consensus, split-brain immunity
+  & Single instance; the lock is a lease~\cite{gray1989leases}. This is also
+    why the AOF-rewind residual below has no local fix. \\
+A hardened trust domain
+  & No Redis ACL; any principal reaching the socket can write the state key
+    directly. \\
+Durability beyond one local AOF fsync
+  & The barrier requires one \emph{local} fsync~\cite{redis-waitaof}; it is
+    explicitly not a substitute for replication. \\
+Operator alerting
+  & Not implemented. ``Escalates'' means \emph{reaches a terminal automated
+    state and pauses the execution}, nothing more. \\
+A verified implementation
+  & The properties are model-checked (\cref{sec:modelchecking}); the Python is
+    not. Refinement from the specification to the code is neither proven nor
+    claimed. \\
+\textsc{negative-only} on a real endpoint
+  & Evaluated on a mock endpoint only, where S0, S1 and S5 hold by
+    construction; no production deployment. Whether any production API offers
+    such an aggregate is untested. \\
+\textsc{negative-only} where S1 or S5 fails
+  & No benefit, and no soundness: on an endpoint whose aggregate can decrease
+    or whose reads can be stale, the class refutes unsoundly
+    (\cref{sec:modelchecking,sec:eval-n1}) and must not be declared. \\
+A production-rate benefit
+  & The removed share of \cref{sec:eval-n1} is pooled equally over crash
+    points with every execution killed: a design quantity, not an expected
+    reduction in deployment. Foreign writers reduce it. \\
+A measured duplicate from an unsound refutation
+  & Nothing retries after a refutation in the harness, so an unsound
+    refutation is observed as a lost effect; it \emph{would authorise a
+    duplicate} on a retrying caller, and no duplicate rate is claimed. \\
+Liveness with foreign writers
+  & Argued, not model-checked: the class's liveness configuration has no
+    foreign writers (\cref{sec:modelchecking}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The atomicity primitive}
+\label{app:model-lua}
+Redis executes a Lua script without interleaving, so a script is a single
+serialization point. This is the only atomicity primitive the protocol has and
+every invariant below is expressed inside one.
+
+\subsection{Classification is total}
+\label{app:model-total}
+Classification is total. In particular, ``the endpoint reports the mutation
+absent'' combined with a positive-only capability is a \emph{named contract
+violation} that resolves to ambiguity, not a fall-through to ``it did not
+happen''.
+
+\subsection{The negative-only assumptions S0--S5, compactly}
+\label{app:model-s05}
+\begin{itemize}
+\item[\textbf{S0}] \emph{Identity.} $a_0$ and $a_1$ are reads of the same
+      aggregate, whose key is bound into the intent, and that aggregate covers
+      every place the call can take effect.
+\item[\textbf{S1}] \emph{Monotone.} The aggregate never decreases, under any
+      writer: no reset, wrap, rollback or delete.
+\item[\textbf{S2}] \emph{Step.} If the call is applied, the aggregate rises by
+      at least $d$.
+\item[\textbf{S3}] \emph{Durable baseline.} $a_0$ is read before dispatch and
+      recorded in the intent before the barrier acknowledges it; with no
+      acknowledgment there is no dispatch.
+\item[\textbf{S4}] \emph{Settled.} $a_1$ is read only after the settlement lag,
+      by which time every effect of the call is visible in the aggregate.
+\item[\textbf{S5}] \emph{Fresh.} The $a_1$ read is not stale: it reflects every
+      write committed before it was issued. A stale $a_0$ is harmless, since a
+      lower baseline only makes a refutation less likely.
+\end{itemize}
+
+
+\section{The protocol: material moved from the main text}
+\label{app:protocol}
+\subsection{Ordering}
+\label{app:protocol-ordering}
+
+The runner's sequence, with the property each step exists to serve:
+
+\begin{enumerate}
+\item Acquire the lease with jittered retry.
+\item Require that execution state already exists.
+\item Prepare, vault and read back the request \emph{before any intent
+      exists}, so that the intent, once written, names a request that is
+      already durable.
+\item Write the intent \textsc{none}$\rightarrow$\textsc{about-to-fire} by
+      fenced CAS, \textbf{and} run the durability barrier on the \emph{same
+      pinned connection}.
+\item Convert the barrier's acknowledgment into a Redis-visible dispatch
+      authorization.
+\item Run the atomic pre-dispatch preflight, which re-checks that
+      authorization.
+\item Mint a single-use dispatch capability.
+\item Only then call the connector.
+\end{enumerate}
+
+Two of these steps can refuse, and both refusals happen before any
+provider bytes exist, so both may soundly record a confirmed failure. If the
+barrier fails at step~4, the runner makes one fenced attempt to record
+\textsc{failed-confirmed} with evidence \texttt{LOCAL\_NO\_DISPATCH}. If the
+preflight rejects at step~6 (a lost lease, a moved version, an absent
+authorization), the runner does the same, with a reason naming the preflight
+rather than the barrier, provided it still owns the lease. Either way, if
+ownership has already been lost the runner records nothing and leaves the
+intent for recovery. Together these are the paths that produce the measured
+result of \cref{sec:eval-prevention}. The outcome classifier keys on the
+resulting status rather than on which of the two refused, so they are counted
+alike.
+
+\subsection{P1: declared residuals}
+\label{app:protocol-p1}
+\paragraph{Declared residuals} A plain \texttt{SET} from any client with socket
+access is unconstrained (there is no ACL). Expiry, not deletion, ends the
+guarantee: after the retention floor elapses the record is gone and any writer
+may create version~1 again. An AOF rewind can also un-fence, and that is
+confirmed by a probe rather than argued. P1 is a statement about one monotonic
+Redis timeline, and lock keys are by design not barriered, so a lease
+whose release was lost can reappear alongside a rewound version and a
+previously fenced writer then satisfies both conjuncts. There is no local fix;
+the fix is consensus, which is a non-claim (\cref{tab:nonclaims}).
+
+\subsection{P2: what makes the barrier a checked precondition}
+\label{app:protocol-p2}
+\emph{Terminal automated} is exact rather than cautious. The only edges out of
+\textsc{permanently-ambiguous} are the two operator transitions of
+\cref{sec:p3}, so an intent that has been escalated can still be resolved
+later by a person who holds the lease and the exact version and asserts
+something the protocol cannot check.
+
+The design question P2 raises is what makes ``barrier before dispatch'' more
+than a convention. In this protocol it is a checked precondition, in four
+links:
+
+\begin{enumerate}
+\item Through the supported API, the barrier issues a \texttt{DurabilityAck}
+      only when \texttt{WAITAOF} returned at least one local fsync.
+\item Ordinary callers cannot construct, subclass or copy
+      \texttt{DurabilityAck}; the in-process registry detects reuse and binds
+      the guard to \texttt{execution:intent:prepared\_version}, so a guard for
+      one attempt cannot authorize another through the supported path.
+\item Authorizing dispatch \emph{consumes} the ack, then runs a script that
+      re-checks lease, version, status and binding digest and writes an
+      authorization key.
+\item The preflight script requires that exact value; an absent authorization
+      defaults to a value that cannot match, so it fails closed.
+\end{enumerate}
+
+\paragraph{The irreducible gap, stated} Redis exposes no way for a Lua script
+to verify that a previous \texttt{WAITAOF} succeeded. A complete in-store proof
+is therefore impossible. Under trusted-code assumptions, an authorization
+records that the supported path received and consumed its ordinary barrier
+guard; it is not an independent proof that Redis fsynced. The HMAC and registry
+are mutation/reuse checks, not a cryptographic security boundary. Python
+underscore naming and closure placement do not prevent arbitrary same-process
+code from calling the module-internal issuer without running the barrier. A
+principal with direct Redis access can also write the authorization key, and a
+caller inside the process can compose the binding service with a connector
+directly, bypassing the runner. A stronger attacker model requires a separately
+enforced process or service boundary, which this implementation does not have.
+
+\paragraph{A fifth link, and it is a clock} The four links above run from the
+barrier to the dispatch. They are silent about the other end, and P2 needs it:
+recovery must not classify an intent whose worker may still be about to
+transmit. Nothing structural prevents that, because both principals are acting
+on the same fenced state and a lease can expire at any moment. What prevents it
+is a delay. An intent becomes eligible for recovery only after
+$T_{\text{client}} + B + T_{\text{settle}}$ has elapsed since it was prepared,
+which is sized to cover the whole dispatch window. Remove that delay and the
+protocol loses an effect: recovery reads back \emph{not applied}, truthfully,
+because the request has not been sent yet, and records a confirmed failure that
+the dispatch then contradicts. \Cref{sec:modelchecking} produces this in ten
+steps. The delay is therefore a precondition of P2's soundness rather than a
+courtesy about late responses. It is also a real-time argument, which is why
+the residual named in \cref{sec:model-clocks} is the gap it cannot close.
+
+\subsection{P3: declared residuals}
+\label{app:protocol-p3}
+\paragraph{Declared residuals} The bound is consulted only on the
+\emph{unknown} branch. Every other observation resolves immediately, so this
+is not a gap in practice, but it is not a global watchdog either. Lease
+contention does not consume budget. There is no escalation \emph{mechanism}:
+``ejects to operator escalation'' means reaching a terminal state and pausing,
+and nothing alerts. Escalated records also expire: a retention floor of 31
+days is enforced for any ledger containing an unresolved or ambiguous record,
+but a floor is not permanence, so after it elapses the escalation evidence is
+deleted without an operator having acted. Both residuals are confirmed by
+executable probes in the artifact, not asserted.
+
+\subsection{The state machine}
+\label{app:protocol-sm}
+
+\Cref{fig:statemachine} is the transition set exported from the implementation,
+not a drawing of it, so the presence or absence of an edge is a fact about the
+code. Three states are terminal for automated reconciliation:
+\textsc{fired-confirmed}, \textsc{failed-confirmed} and
+\textsc{permanently-ambiguous}, which is the declared-ambiguity corner. Nothing
+returns to \textsc{about-to-fire}: once an intent leaves the dispatch window it
+cannot re-enter it, and that absence is P2's ``never silently re-dispatched''.
+The dashed edges are the operator transitions of \cref{sec:p3}, and they are the
+only way out of that corner.
+
+\begin{figure}[t]
+\centering
+\input{figures/state-machine}
+\caption{The intent state machine, generated from the transition table in
+the implementation. Solid edges are automated; the dashed edges
+from \textsc{permanently-ambiguous} are the operator-only transitions. Every
+state with a thick border is terminal for automated reconciliation. There is no
+edge
+back into \textsc{about-to-fire}. That absence is what ``never silently
+re-dispatched'' means, and it is enforced inside the atomic script rather than
+by the caller.}
+\label{fig:statemachine}
+\end{figure}
+
+\subsection{Model checking, in full}
+\label{app:protocol-mc}
+The endpoint is modeled as \cref{sec:model-endpoint} describes it, and this is
+the modeling decision the result rests on. It is never given an intent
+identifier, so it cannot deduplicate and a second dispatch yields a second
+effect; whether an effect is applied is chosen adversarially rather than
+derived from anything the caller did; and ambiguous evidence is reachable on
+every path, so no caller can ever separate \emph{no effect} from \emph{effect,
+answer lost}. A god-view variable records what really happened at the endpoint,
+and no protocol action may read it, which is enforced textually across the
+specification's protocol definitions, because a guard that could see it would
+verify a protocol strictly stronger than the implementation while every
+property still came back green.
+
+\begin{table}[t]
+\centering
+\caption{The configurations that must fail by removing one stated assumption
+of the protocol without the negative-only class; \emph{steps} is the length of
+the counterexample TLC returns. The class's own boundary configurations are in
+\cref{tab:negonly-boundary}. The remaining configurations that must fail, not
+shown, are non-vacuity witnesses: \textsc{p2}'s liveness property is an
+implication, and they establish that its antecedent, or a refutation, is
+reachable rather than letting a property pass while meaning nothing.}
+\label{tab:modelchecking}
+\small
+\begin{tabular}{@{}p{0.44\columnwidth}p{0.34\columnwidth}r@{}}
+\toprule
+Assumption removed & Property that breaks & Steps \\
+\midrule
+% Steps are COUNTEREXAMPLE LENGTHS -- the number of States in the trace TLC
+% prints -- at the committed bounds; one row per failing file in
+% formal/configs/. Not the DEPTH column scripts/run_tlc.sh prints, which is the
+% search depth reached and is a larger number: aof-rewind returns a 4-state
+% counterexample at search depth 5, with 24 states left on the queue. Lengths
+% are used rather than state counts because a failing run stops at its first
+% counterexample, so its state count reflects the search order and is not
+% reproducible.
+A single Redis timeline   & P1 monotonicity      & 4 \\  % aof-rewind.cfg
+A truthful \texttt{fsync} & no lost effect       & 8 \\  % write-loss.cfg
+The barrier, plus a restart & no lost effect     & 8 \\  % b3-no-barrier-restart.cfg
+A truthful endpoint       & no lost effect       & 9 \\  % untruthful-endpoint.cfg
+\quad\emph{same, duplicate horn} & no undetected duplicate & \TlcStepsUntruthfulDup{} \\ % untruthful-endpoint-duplicate.cfg
+The reconciliation delay  & no lost effect       & \TlcStepsNoReconcileDelay{} \\ % no-reconcile-delay.cfg
+Operator authentication   & no lost effect       & \TlcStepsOperator{} \\ % operator.cfg
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Not checked, and the exclusions are the interesting half.} Every
+cryptographic construction (the request binding, the vault, the digest) is
+out of the model rather than modeled badly, because an uninterpreted function
+standing in for a hash proves nothing about the real one and assuming it
+unforgeable would assume exactly what is in question. The in-process
+acknowledgment chain of the four links above is \emph{assumed}, not checked:
+what the model checks is the part that is atomic and Redis-visible, the
+authorization key and the preflight that requires it. Real time is not
+modeled. Where that cuts in the protocol's favor it is neutralized, since a
+lease may expire at any instant, which is more adversarial than the budget;
+where it cuts against, it is the reconciliation delay named above. Liveness is
+checked within the version bound, so it establishes that nothing gets stuck for
+a reason internal to the protocol, not termination in an unbounded run.
+
+% (continues the paragraph "configurations exist to fail" of Section 4)
+\Cref{tab:modelchecking} is where the section's content actually
+is. Two rows are worth reading twice. The AOF-rewind
+residual of \cref{sec:p1}, previously argued and then confirmed by a probe,
+falls out in four steps once the single-timeline assumption is dropped. The
+truthful-\texttt{fsync} row is the write-loss result of
+\cref{sec:eval-durability} in the model: the barrier is issued, it reports
+success, the write is discarded, and an effect ends up with no record at all.
+
+\paragraph{The negative-only class} The specification models the class as
+the code implements it: the baseline is written into the intent by the same
+CAS the barrier acknowledges, a failed $a_0$ read refuses dispatch, and the
+recovery action transcribes the rule of \cref{sec:protocol-negonly} branch for
+branch, with no branch that writes \emph{applied}. The endpoint's aggregate
+rises by the step when the call applies, foreign writers may add to it, and a
+switch per assumption lets a configuration break S0, S1 or S5. The class's
+main configuration passes, with \TlcNegOnlyStates{} distinct states at depth
+\TlcNegOnlyDepth{}, checking a new invariant, \emph{no unsound refutation},
+together with the existing ones. Four boundary configurations each remove one
+assumption and must fail, on the invariant \cref{tab:negonly-boundary} names.
+Two of the six assumptions have no boundary configuration: S2 is not a switch
+(the model's step is exactly $d$), and S4's delayed-visibility half is not
+modeled. \textbf{Liveness with foreign writers is argued, not model-checked}:
+the class's liveness configuration runs without foreign writers, because with
+them the check did not finish within its time budget. The argument is that
+foreign increments are finite and carry no fairness, and that no recovery
+action's enabledness reads the aggregate.
+
+\begin{table}[t]
+\centering
+\caption{The negative-only class's boundary configurations. Each removes one
+assumption and must fail on the invariant named, which is the one TLC reports.}
+\label{tab:negonly-boundary}
+\small
+\begin{tabular}{@{}p{0.42\columnwidth}p{0.48\columnwidth}@{}}
+\toprule
+Configuration (assumption broken) & Invariant violated \\
+\midrule
+stale $a_1$ (S5)             & no undetected duplicate \\
+wrong aggregate (S0)         & no undetected duplicate \\
+no barrier on the baseline (S3) & baseline durable before dispatch \\
+non-monotone aggregate (S1)  & no lost effect \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The stale and wrong-aggregate configurations check the duplicate horn: in
+their counterexample an applied call is refuted, and the model, unlike the
+harness of \cref{sec:eval-n1}, then lets the step run again, so a second effect
+appears. Checked against every invariant, both first fail on no lost effect, at
+the wrong refutation itself. The non-monotone row fails on the other horn: the
+call applies, a decrease returns the aggregate to $a_0$, and the rule refutes
+an applied effect. The regression detector ($a_1<a_0$) cannot see a decrease
+that lands exactly on $a_0$.
+
+\paragraph{The barrier is a query about durability, not a guarantee} The
+ablated barrier of B3 returns success without asking anything. The real barrier
+under write loss returns success because the server answers that it fsynced.
+These are the same state in the model, and the specification expresses them with
+one expression, which is the sharpest available statement of what the mechanism
+is worth: \textbf{the barrier is not a durability guarantee but a question about
+durability, and it inherits the truthfulness of whatever answers it}. The two
+are not quite the same system. The ablated barrier cannot report failure,
+where the real one still fails when the server does not answer, so write loss
+removes the barrier's ability to inform while leaving its ability to fail.
+
+\paragraph{What this establishes, and what it does not} TLC explored every
+reachable state under these bounds and found no violation. That is a fact about
+a specification of a few hundred lines, and four things bound what it transfers.
+The model is \emph{not} the implementation: nothing connects them but a hand
+transcription and one gate over the transition table and status alphabet, so
+refinement is neither proven nor claimed, and a defect in the Lua's JSON
+handling or arithmetic is invisible here. Redis is \emph{assumed}: script
+atomicity, expiry and \texttt{WAITAOF} semantics are premises, and
+\cref{sec:eval-durability} is the standing demonstration that one of them can be
+false in a way nothing detects. The scope is \emph{small}: two workers, two
+intents, five versions, one step, so a defect requiring a third worker or a
+second step would not appear. And the properties listed above as not checked
+remain unchecked, most of the implementation's security argument among them.
+What model checking changes is narrower than it looks and still worth having:
+the composition of the fences, the state machine and the classification table
+was previously an argument over code paths and is now a checked one, together
+with the price of each assumption it rests on in \cref{tab:modelchecking}.
+
+\subsection{P1: what else the script freezes}
+\label{app:protocol-p1-freeze}
+% Moved from the paragraph after Property 1 in Section 4 (continues "...so they
+% cannot interleave.").
+The same script additionally
+freezes, inside the atomic region, the execution identity, the schema version,
+every envelope field outside a declared mutable set, every other ledger entry,
+and the intent's immutable fields. Transitions are append-only with a prefix
+check, and ledger entries can never be deleted.
+
+\subsection{Model checking: what is specified and what is checked}
+\label{app:protocol-mc-what}
+% Moved from the start of "Model checking" in Section 4, which keeps its first
+% sentence.
+We specify the protocol in TLA+ and check it with TLC. The specification is
+transcribed from the implementation, meaning the Lua guards, the exhaustive
+transition table, the creation fence and the recovery classification, and not
+from this section. A gate re-derives the transition table and
+the status alphabet from the source and fails if the two disagree, because a
+model checker asked about the wrong state machine does not complain: it reports
+success.
+
+\emph{Checked:} P1 as version monotonicity and the absence of status
+regression; P2 as legal-edges-only, no re-entry into \textsc{about-to-fire}, at
+most one unresolved intent, and eventual resolution under fairness; P3 as the
+bounded attempt budget; and the trilemma as two invariants: no undetected
+duplicate, and no lost effect. Declared ambiguity is not a violation, and that
+asymmetry is \cref{sec:trilemma} stated formally.
+
+\subsection{The recovery classification table}
+\label{app:protocol-classification}
+\begin{table}[tp]
+\centering
+\caption{Recovery classification. The two rows in bold are where declared
+ambiguity is produced by design rather than by failure, and they are what
+\cref{sec:eval-rq1} measures.}
+\label{tab:classification}
+\small
+\begin{tabular}{@{}p{0.50\columnwidth}p{0.40\columnwidth}@{}}
+\toprule
+Observation & Outcome \\
+\midrule
+capability undeclared / unrecognized & \textbf{ambiguous}, no query \\
+\textsc{no-readback}                 & \textbf{ambiguous}, no query \\
+applied (either querying class)      & confirmed \\
+not-applied $+$ \textsc{authoritative} & refuted \\
+not-applied $+$ \textsc{positive-only} & \textbf{ambiguous} (named violation) \\
+conflict                             & \textbf{ambiguous} \\
+unknown, budget remaining            & stay unresolved, backoff \\
+unknown, budget exhausted            & \textbf{ambiguous} \\
+\midrule
+\multicolumn{2}{@{}l}{\textsc{negative-only-readback} (\cref{sec:protocol-negonly})} \\
+baseline missing, or aggregate key differs & \textbf{ambiguous} \\
+$a_1 < a_0$ (an assumption is violated) & \textbf{ambiguous} (named) \\
+$0 \le a_1 - a_0 < d$                 & refuted \\
+$a_1 - a_0 \ge d$                     & \textbf{ambiguous} \\
+read unusable                        & as \emph{unknown} above \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{P3: the defaults, and what exhaustion does}
+\label{app:protocol-p3-defaults}
+Defaults are 8 attempts and 24 hours, with full-jitter backoff. Attempt
+counting is monotone and re-checked inside the atomic script: an
+unresolved-to-unresolved edge must increment the counter by exactly one. On
+exhaustion the intent becomes \textsc{permanently-ambiguous}, the execution is
+paused, no new intent may be created for it, and the only exit is an operator
+transition that itself requires the lease and the exact version.
+
+\subsection{Model checking: configurations that must fail}
+\label{app:protocol-mc-red}
+% Moved from the paragraph "configurations exist to fail" of Section 4.
+A configuration that passes when it should fail turns the build red,
+which is what keeps this from being a check that cannot fail.
+
+\subsection{False-positive ambiguity in the data}
+\label{app:protocol-fp}
+% Moved from the paragraph "False-positive ambiguity is the price" of Section 4.
+\Cref{sec:eval-rq1} shows this asymmetry directly in
+the data: ambiguity is at its maximum at the two crash points where no effect
+can exist.
+
+\subsection{Negative-only recovery: an unusable read}
+\label{app:protocol-unusable}
+% Moved from "Recovery for the negative-only class" (Section 4).
+An unusable
+read spends the attempt budget of \cref{sec:p3}, as any unknown does.
+
+
+\section{Implementation, in full}
+\label{app:implementation}
+\paragraph{What the protocol rests on} Three Lua scripts carry the intent
+path, each a single serialization point: the intent compare-and-swap that
+holds the whole transition table, the pre-dispatch preflight, and the
+dispatch-authorization writer. Three further scripts implement the lock's
+release and renewal and the generic document compare-and-swap; they are not on
+the dispatch path and none of the properties of \cref{sec:protocol} rests on
+them. A Lua re-implementation of the strict UTF-8 and duplicate-JSON-member
+checks is prefixed to every authoritative script, so the store rejects a
+malformed document rather than trusting the client that sent it.
+
+\paragraph{Composition modes} A start-up gate distinguishes \textsc{test},
+\textsc{evaluation} and \textsc{production} compositions and refuses to run a
+mismatched one. \textsc{production} and \textsc{evaluation} share one block of
+requirements and differ only in the connector endpoint, which makes ``the
+measurements ran in a production-shaped composition'' a property of the code
+rather than of this sentence. \textsc{production} is nevertheless
+unsatisfiable in this repository: there is no production vault and no
+production connector, and the gate fails closed for it. Every number in
+\cref{sec:evaluation} was therefore collected in \textsc{evaluation} mode, with
+no test-only flags anywhere in the harness. The evaluation vault has two
+weaknesses relative to the production design, and both are declared rather than
+hidden: it shares the Redis trust domain, and its keys are operator-supplied
+rather than KMS-wrapped.
+
+\paragraph{On test counts} The artifact carries a large automated suite and CI
+that fails if any test is skipped. We do not offer the test
+count as evidence of protocol assurance. A prior internal audit of this
+repository established that the suite had grown chiefly in rejection branches,
+gate scripts and artifact metadata, while the number of tests exercising the
+write-ahead path was close to unchanged; a reader who reads a doubled test
+count as a doubled protocol guarantee would be wrong. The evidence for the
+protocol's behavior under faults is \cref{sec:evaluation}. The harness also
+found three defects the suite had missed, discussed in \cref{sec:threats}
+because two of them would have biased results in AEP's favor had they gone
+unnoticed.
+
+\paragraph{Reproducibility} The environment is locked by a resolved dependency
+lockfile, the
+Redis image is pinned by digest, and CI provisions Redis from the same compose
+file the experiments use, so no job can pass against a differently configured
+store. Continuous integration runs four jobs: the full suite, the
+\texttt{WAITAOF} durability suite, a citation-range check over the formal
+model, and a gate that rebuilds the manuscript and re-derives every number in
+it from the frozen results. The build fails if any test is skipped.
+
+
+\section{Evaluation: material moved from the main text}
+\label{app:eval}
+\subsection{Setup, in full}
+\label{app:eval-setup}
+% Moved from the "Faults" paragraph of Section 6 (follows its sentence on
+% the provider's own duplicates).
+One code path in the runner applies this
+configuration to every run, which means it holds in every regime below,
+including the crash-free one.
+
+\paragraph{What was delivered at \texttt{after\_barrier\_before\_dispatch}}
+\Cref{tab:crashpoints} names the position each crash point is meant to
+interrupt, and for two of the seven systems that is what was delivered.
+AEP-full and B3 resolve \texttt{after\_barrier\_before\_dispatch} and
+\texttt{mid\_dispatch} to different positions, and the kill at the first
+arrives before any byte is sent: in the crashed regime neither system records
+a dispatch attempt or an applied effect there. The five baselines resolve the
+two names to a single position, and the harness delivers that position by a
+watchdog that fires inside the socket wait. For B0, B1, B2, B4 and B4b the
+request was therefore sent, and the provider may already have applied the
+mutation, at both names. What those cells measure is a kill during
+transmission rather than a kill before it.
+
+Those cells are therefore \emph{excluded from every pooled baseline rate} in
+this section. The systems do not all pool the same number of crash points as a
+result: AEP-full and B3 pool six, B4 and B4b pool five, and B0 to B2 pool four,
+the fourth also being unavailable to them because
+\texttt{after\_intent\_before\_barrier} cannot occur in a system that writes no
+intent. \Cref{tab:outcomes} carries the same statement in its caption. Nothing
+is excluded from AEP-full or B3, whose kill at that position was immediate.
+
+The position itself was re-collected at the intended instant, and
+\cref{sec:eval-abd} reports it as a separate session.
+
+The second source is the worker. Workers are separate OS processes killed with
+real \texttt{SIGKILL} at one of the six crash points of
+\cref{tab:crashpoints}. A \emph{regime} is a named crash or store fault, not a
+matrix dimension, and we report each separately because they are different
+experiments. Five are reported, and each is named here with the section that
+reports it:
+
+\begin{itemize}
+\item \textbf{crashed}: every execution is killed at the cell's crash point.
+      This is the regime RQ1 is about (\cref{sec:eval-rq1}), and it is also
+      the regime of the detection ablation (\cref{sec:eval-detection}).
+\item \textbf{crash-free} (\texttt{p0}): no worker is killed and the store is
+      left alone. The provider faults above still apply. The only regime RQ3
+      may use (\cref{sec:eval-rq3}).
+\item \textbf{\texttt{redis-kill-preack}}: no worker crash; Redis is hard-killed
+      with \texttt{docker kill -s KILL} at the instruction boundary between the
+      intent CAS and the barrier acknowledgment, then restarted and verified.
+      This is RQ2's ablation (\cref{sec:eval-prevention}).
+\item \textbf{\texttt{redis-kill-inflight}}: the same fault armed at the last
+      instruction before transmission and delivered afterwards, so that it
+      lands once both arms have dispatched. It is the control for
+      \texttt{redis-kill-preack}: where the fault falls on the far side of the
+      branch point, the arms should tie, and they do
+      (\cref{sec:eval-prevention}, under \emph{Where the fault lands after the
+      branch point}).
+\item \textbf{\texttt{write-loss-preack}}: no worker crash and no Redis kill;
+      the block device under Redis's append-only file stops accepting writes
+      while reporting success, armed at the intent checkpoint. This is the
+      fault the durability claim is defined against, and the regime that
+      refuted our prediction (\cref{sec:eval-writeloss-cell}).
+\end{itemize}
+
+A sixth regime, a $30\%$ crash probability, was collected and is in the
+artifact; no table here quotes its rates, so it is not one of the five.
+
+The timeouts change how every rate below should be read. A timeout leaves the
+caller unable to say whether the effect was applied, which is the situation
+this protocol exists for, and a caller that retries can apply the effect twice
+with no crash involved. The four retrying baselines do: in the crash-free
+cells they duplicate at \CrashFreeDupLow{}--\CrashFreeDupHigh{} over
+\CrashFreeDupExec{} executions each, where AEP-full, B3 and B4b record none.
+Every pooled baseline rate below sits on that background. Where the kill lands
+after the request is on the wire the rate approaches one; where it lands
+before transmission it falls back toward the background
+(\cref{fig:bycrashpoint}). A low per-cell rate is therefore evidence about the
+timeouts and not about the crash.
+
+\paragraph{Two reporting rules we hold ourselves to} First, \emph{no pooled
+table}. A rate computed across fault regimes is a property of how many runs of
+each kind were collected, not of any system; our own analysis tool prints a
+warning whenever more than one regime is present, and every number below names
+its regime. Second, \emph{no absolute timing from an ungated host}. A run
+contributes a duration only if the operator declared before the run that the
+host cannot suspend \emph{and} the run's wall-versus-monotonic divergence stays
+within tolerance. Both halves are necessary: a host that merely was not idle
+long enough to suspend is indistinguishable from one that cannot. Under this
+gate, zero runs collected before this rule existed contribute a timing
+number, and none does. Both rules were adopted after the first collection:
+the pooling rule when a mid-study review found the pooled summary table
+unusable as a source, the timing gate after a host suspension was discovered
+mid-run. Every rate and duration below is reported under them.
+
+\subsection{RQ1: the production engine, run against the same endpoint}
+\label{app:eval-b5}
+\paragraph{The engine itself was run, and it separates what B4 licenses from
+what it does not} We ran the production engine against the same non-cooperative
+endpoint, in the two configurations B4 and B4b instantiate, at the one crash
+point both the engine and our model can be cut at. With unlimited attempts it
+duplicated at \BfiveDup{} over \BfiveExec{} executions and lost effects at
+\BfiveLost{}; with Maximum Attempts set to one it lost at \BfivebLost{} over
+\BfivebExec{} executions and duplicated at \BfivebDup{}. Neither configuration
+declared ambiguity in any of \BfiveRuns{} non-void runs (\BfiveAmb{} and
+\BfivebAmb{} declarations), so the third corner of \cref{sec:trilemma} goes
+unreached by the engine itself and not merely by our model of it.
+
+Each configuration lands in the corner the supplementary comparison assigns
+it, with exactly zero events of the other kind. The provider produced those
+events, not the crash: the engine's cell kills one worker per ten-execution
+run, and its \BfiveDup{} sits at the provider's \ProviderTimeoutPct{}\%
+timeout rate. The result is therefore about what a durable-execution engine
+does with an ambiguous call, which is the case this paper is about, and not
+about how it recovers from a crash. We do not set its rates against B4's or
+B4b's: ours kills every execution, so the two cells differ in exposure and in
+how many executions meet a timeout at all, and a cell matching both the
+position and the exposure has not been collected. \textbf{B4's rates are our
+model's, not the product's}, and no rate in this paper should be read as an
+engine's.
+
+The collection itself took three attempts, and the record is in the
+artifact. The first was voided; the second was replaced because every run
+shared one fault seed; the replacement was registered before it was collected.
+Only the third is reported here.
+
+Four things bound this and none is removed by having run the engine. The
+comparison is incomplete: the engine has no position answering to
+\textsc{after-intent-before-barrier}, because its pre-dispatch record is written
+by the server inside one RPC, so there is no worker-side instant between the
+write and its acknowledgment. That is a hole exactly where B4 and B4b have
+data at all of the matrix's capability classes. The rates are conditional on a
+\BfiveStartToClose{}\,ms Start-To-Close timeout that B4 has no analogue for; a
+different timeout is a different cell, and no timing number here is any engine's
+recovery latency. The interval arithmetic is asymmetric: B4's intervals rest
+on three runs against the engine's thirty, and three clusters put resampled
+means on multiples of one thirtieth. And the crash window at the dispatch point is sized by the
+server and by loopback rather than by the protocol, so its width is not
+like-for-like with B4's.
+
+That is the sharpest form of the argument the paper can make \emph{against our
+model of a durable-execution engine}. That qualification carries the argument, and
+the paragraphs above are why: B4 is our implementation
+of the pattern, not a product, and we registered before collecting B5 that a
+large gap between the two would oblige us to re-scope every B4 claim. The
+argument is nonetheless made against a system that has everything the
+write-ahead pattern is supposed to provide. The record is necessary and it is
+not sufficient, because the record cannot contain the fact that matters, which
+is whether the provider applied the effect. What separates B3 and AEP-full from B4 is not durability but the
+absence of an edge back into the dispatching state: the transition
+table has no path that re-enters \textsc{about-to-fire}, checked inside the
+atomic script (\cref{fig:statemachine}). What separates them from B4b is that
+declining to re-send is not the same as knowing whether to.
+
+\subsection{RQ1: read-back keying, and the residual by crash point}
+\label{app:eval-residual}
+\paragraph{The \textsc{pos-only} rate depends on how the read-back is keyed, and
+we did not expect it to} The read-back in the cells above is keyed by the
+caller's own reference. We pre-registered an alternative keying, an oracle
+fingerprint of the request, as a sensitivity check, and predicted it would
+leave every headline rate inside a $\pm\BthreeVsAepAmbMargin{}$ percentage-point
+margin. On \textsc{pos-only} it does not: declared ambiguity is
+\KeyingAmbiguityCaller{}\% under the caller's reference and
+\KeyingAmbiguityOracle{}\% under the fingerprint, a difference of
+\KeyingAmbiguityDelta{} percentage points, and the margin was
+\BthreeVsAepAmbMargin{}.
+% generated/numbers.tex | ws5-2026-09-10/t2-keying/analysis/
+% per-cell-metrics.csv against analysis/per-cell-metrics.csv, metric=
+% known_ambiguity_rate, system=AEP_FULL, response_class=POSITIVE_ONLY_READBACK,
+% pooled over the six crash points as sum(successes)/sum(total).
+
+The two columns that carry the safety claim are unmoved: undetected duplicates
+and lost effects are zero under both keyings. What moves is the residual, and
+the consequence is a limit on generality rather than on correctness. The
+\textsc{pos-only} ambiguity rate is a property of the protocol \emph{and} of how
+the recovering worker phrases its question, so the figure quoted above should
+be read as this keying's, not as the class's. \textsc{auth} is unaffected,
+because a read-back that can prove absence resolves the execution whichever key
+it is asked under.
+
+The supplementary material plots the same executions as one bar pair per system,
+pooled over crash points and capabilities: AEP-full, B3 and B4b have no left
+bar, and only AEP-full and its ablation B3 have a right bar at all.
+Every rate the figure plots lies within the values this section states; the
+bars are Wilson
+intervals on pooled counts, and the cluster-aware bootstrap intervals in the artifact's
+per-cell metrics are wider and are the ones to quote.
+
+The rate decomposes further by crash point, and that is where the protocol's
+conservatism becomes visible; the supplementary material gives the full
+decomposition across all six crash points and the matrix's three of the four
+capability classes.
+
+Two cells carry the argument. At \texttt{before\_intent\_write} the rate is
+zero in every capability class: the crash precedes the intent, nothing was
+promised, and there is nothing to be ambiguous about. At
+\texttt{after\_barrier\_before\_dispatch} it is at its maximum, and it is
+equally at that maximum at \texttt{after\_intent\_before\_barrier}: at both,
+every execution is declared ambiguous under \textsc{none} and
+\textsc{pos-only}, and none under \textsc{auth}
+(\cref{tab:ambiguity-by-crashpoint}). At both, AEP-full's worker died before sending anything, so its
+own attempt left no effect behind. That is a property of the attempt and not
+of the crash point: a system that re-executes after the crash can still reach
+the provider from there, and \cref{sec:eval-abd} reports four baselines doing
+so. AEP declares ambiguity most often exactly where its own attempt did
+nothing. That is the false-positive ambiguity
+of \cref{sec:p2}, and its direction is the whole design: the protocol's errors
+are toward saying ``I might have done something'' when it did not, never toward
+silence when it did. The cells where an effect \emph{does} typically exist,
+\texttt{mid\_dispatch} and \texttt{after\_response\_before\_resolution} under
+\textsc{pos-only}, show low ambiguity, because a positive read-back
+confirms the effect and the intent resolves.
+
+\subsubsection{Why the provably-empty cell is not resolved}
+\label{sec:eval-provable}
+
+The \texttt{after\_barrier\_before\_dispatch} row invites an obvious
+question: if the worker died before sending anything, \emph{the system
+could know that}. It cannot, and the reason is the protocol's rather than
+the implementation's: nothing durable distinguishes that history from one
+where the worker died \emph{during} transmission with the request already
+on the wire. Recovery sees an authorized, unresolved intent in both, so it
+fails closed. \textbf{The cell is empty in the world and unresolvable from
+the store.} The supplementary material, under \emph{Why the provably-empty
+cell is not resolved}, gives the probe detail and prices the third barrier
+that would split the two cases.
+% Single column rather than full width. A float's cost is its area, and for a
+% graphic -- unlike a table -- narrowing genuinely shrinks the area rather than
+% re-wrapping the same rows taller: measured at 0.29 pages saved, against 0.02
+% to 0.04 for the three tables that were tested the same way and left alone.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/figure-2-duplicates-by-crash-point.pdf}
+\caption{Undetected duplicate rate by crash point, crashed regime, pooled over
+endpoint capabilities weighted by executions. The systems do not all plot the
+same crash points, for the reasons \cref{tab:outcomes} gives: B4 and B4b have
+no bar at \texttt{after\_barrier\_before\_dispatch}, those cells excluded
+because the harness delivered that kill inside the socket wait rather than
+before dispatch, and B0 to B2 have none there for that reason and none at
+\texttt{after\_intent\_before\_barrier}, which cannot occur in a system that
+writes no intent. AEP-full and B3 give the two positions different kills and
+plot all six, at zero throughout. The baselines' rate is near one
+wherever the kill lands once the request is on the wire, which is why a
+mechanism acting only \emph{after} the call cannot help. At
+\texttt{before\_intent\_write}, where nothing has been sent, it falls back to
+the timeout background of \cref{sec:eval-setup}.}
+% Generated by experiments/analyze.py write_figures(), regime "crashed".
+% scripts/rebuild_paper_figures.py relabels the legacy "(session-3)" rows to
+% "crashed" before plotting, so "(session-3)" is not the regime this figure is
+% filtered to even though it is the label in the tracked CSV.
+\label{fig:bycrashpoint}
+\end{figure}
+
+\subsubsection{The cost of the third corner}
+
+Declared ambiguity is not free, and a paper that presented it as a pure win
+would be selling something. Each declared ambiguity is an execution that has
+stopped, that will not proceed without a human, and whose resolution requires
+someone to establish out-of-band what the endpoint will not say. On a
+\textsc{no-readback} endpoint under a crash-heavy regime that is most of the
+crashed executions. What we claim is not that this is cheap but that it is
+the price of the information the endpoint withholds, and that
+the alternative is not fewer incidents but the same incidents discovered later
+by a different department. We have not evaluated whether operators handle
+declared ambiguities well, or how much a real deployment would generate; both
+are stated as gaps in \cref{sec:threats}.
+
+\subsection{RQ2: what the zero counts support}
+\label{app:eval-zeros}
+\textbf{A word on what the zeros can and cannot support.} Fisher's exact test
+on $\BthreeVsAepDupCount{}/\BthreeVsAepN{}$ against
+$\BthreeVsAepDupCount{}/\BthreeVsAepN{}$ returns
+$p = \BthreeVsAepDupP{}$ for duplicates and $p = \BthreeVsAepLostP{}$ for lost
+effects. Neither $p$-value carries information: a test between two zero
+counts has no power, and failing to distinguish them is not evidence that they
+are the same. What two zeros do support is a \emph{bound}. The unit for that bound
+is the run, not the execution: each arm's \BthreeVsAepN{} executions are
+\BthreeVsAepRuns{} runs of ten, and ten executions that share a run, a crash
+point and a system are not ten independent trials. The one-sided
+95\% Wilson upper confidence bound on a zero numerator over
+\BthreeVsAepRuns{} run clusters is \AblationZeroUpperRun{}\%. This is a
+one-sided bound using the 95th normal quantile; it is not the upper endpoint of
+a two-sided 95\% Wilson interval, which uses the 97.5th quantile. Each rate is
+individually bounded this way. Four are stated simultaneously, two metrics on
+each of the two systems, so Bonferroni gives joint coverage of at least 80\%,
+not 95\%. Under that simultaneous event every rate lies in
+$[0,\AblationZeroUpperRun{}\%]$, so each metric's difference between the arms
+is at most \AblationZeroUpperRun{} percentage points. This finite-sample bound
+is the support for ``no observed difference'' in the two zero-event metrics;
+the corresponding Fisher values are not evidence of equivalence.
+
+Treating the executions as independent would give
+\AblationZeroUpperExec{}\%. We use the run, for the same reason the Fisher
+values in \cref{tab:ablation} are not read as equivalence: with no events
+observed, nothing in these data estimates the within-run correlation that
+execution-level independence would require. The choice of unit decides nothing
+claimed below:
+the baseline duplicate rates this bound is contrasted against are
+\BaselineDupLowPct{}--\BaselineDupHighPct{}\%, more than an order of magnitude
+from either figure, so the conservative unit is taken because it is the
+defensible one and not because the comparison needs it.
+
+\subsection{RQ2: why the pre-registered bound was wrong}
+\label{app:eval-bound}
+The reason the bound was wrong is measurable, and it is not calibration: the
+model behind it fails on two independent premises that push in opposite
+directions. First, it treats the exposure window as the injector's bench-measured
+landing latency. That does not survive contact with a collection:
+\ModelAcksPastLanding{} of \ModelAckN{} uncontrolled AEP-full runs received a
+genuine \texttt{WAITAOF} acknowledgment \emph{after} the bench landing had
+supposedly passed, and a \texttt{WAITAOF} acknowledgment requires a live
+server. Timed during the collections themselves, the same injector call takes
+\ModelInSituKill{}\,ms against the bench's \ModelBenchKill{}\,ms, a factor of
+\ModelInSituRatio{}$\times$, with ranges that do not overlap. Second, it treats
+the \texttt{WAITAOF} wait as uniform on $U(0, 1\,000)$\,ms. Measured over the
+runs the model was calibrated against, the fraction of waits under
+\ControlledLanding{}\,ms is \ModelEmpiricalWindow{}, where uniformity assigns
+\ModelUniformWindow{}, which is \ModelUniformOverstates{}$\times$ too generous,
+and worse the narrower the window. The two errors partly canceled at the
+uncontrolled window and could not at the controlled one.
+
+The calibration that appeared to license the bound compared the wrong two
+quantities. The model predicts \emph{dispatch}; the estimand is an
+\emph{applied effect}, and dispatch is necessary for one without being
+sufficient. On the same runs the dispatch rate is \ModelDispatchRate{} and the
+applied rate is \ModelAppliedRate{}. Against the quantity it actually predicts,
+the model was already wrong on its own calibration data. We record this because
+a pre-registered bound that agrees for the wrong reason is worse than one that
+disagrees: a disagreement is visible in the result, and an agreement
+reached for the wrong reason is visible only if someone checks.
+
+\subsection{RQ2: the uncontrolled cell, and the fault after the branch point}
+\label{app:eval-uncontrolled}
+\paragraph{The uncontrolled cell replicates the direction, and is not pooled
+with the controlled one} The original collection used \texttt{docker kill}
+alone, and is kept as the uncontrolled replication. It is reported separately
+rather than pooled: the two injectors have different landing distributions, and
+combining them would trade a stated limitation for an unstated confound. There
+the rate is \AepUnwantedRate{} for AEP-full against \BthreeUnwantedRate{} for B3
+(Fisher's exact test, two-tailed, $p = \UnwantedP{}$), a difference of
+\UnwantedPrevented{} executions on the same injected fault, the same
+direction as the controlled cell, at a magnitude the uncontrolled injector sets.
+This is the only fault in the study under which the two systems diverge;
+everywhere else they differ by at most $\BthreeVsAepAmbDelta{}$ executions in
+\BthreeVsAepN{} (\cref{tab:ablation}). Both systems declared ambiguity on all
+\AepKillRuns{} runs: the endpoint is \textsc{no-readback}, so neither can
+resolve what it does not know, and both fail closed. The difference between them
+is not in what they \emph{say}, which is the detection guarantee that
+\cref{sec:eval-detection} showed does not depend on the barrier under these
+faults. It is
+in what they did to the outside world before saying it.
+
+\textbf{The direction replicates; the magnitude moves, which is why the
+controlled cell exists.} The cell was re-collected \ReplicationSessions{}
+further times under an identical configuration, and AEP-full's unwanted-applied
+count ranged \ReplicationAepMin{}--\ReplicationAepMax{} out of \AepKillRuns{}
+while B3 stayed at \ReplicationBthreeApplied{}/\AepKillRuns{} in every one.
+Taking the session as the unit, the difference averaged
+\ReplicationPreventedMean{} effects, 95\% interval
+[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}]; against that spread
+the controlled cell's \ArmASpreadMax{}-count per-class spread over
+\ArmASessions{} sessions is the change worth reporting. Two negative findings
+travel with the cell and are not softened by being moved: attributing the
+movement to kill latency did not succeed at this design's precision, and B3 is
+not the negative control an earlier version of this paper reported it to be,
+because its own session-level interval is far too wide to have contradicted the
+mechanism whatever it had done. The supplementary material carries the
+per-session tables for both: the uncontrolled counts, the four session-level
+kill-latency differences with their intervals, and the same analysis for B3.
+The scope of the cell is one pre-acknowledgment crash point and one host, and
+the \textsc{authoritative-readback} class was subsequently collected over
+\ClassSessions{} sessions at a precision inadequate to the
+question.
+
+\paragraph{Where the fault lands after the branch point, the arms tie} The
+same fault delivered \emph{after} dispatch separates nothing, and we collected
+that rather than inferring it. Arming the kill at the last instruction before
+transmission and delivering it $200$\,ms later puts it in flight, after both
+arms have already dispatched. Over \InflightSessions{} sessions the two arms
+differ by at most \InflightMaxDiff{} count in any capability class, and both sit
+at their ceiling. Two qualifications belong with that number. The second session
+is a deterministic replay of the first rather than an independent draw. The
+harness assigns seeds per cell and repetition, so where no race remains the
+second collection reproduces the first exactly, which is itself the clearest
+evidence that no race remains. And B3's lowest cell is
+\InflightBthreeFloor{}/\AepKillRuns{}, exactly the floor below which the result
+would have been read as a mis-timed injector rather than a tie. The result
+sits on that boundary, with no margin above it.
+
+What is structural, across all three faults, is that the race exists for
+AEP-full at all and cannot exist for B3.
+
+\subsection{RQ2: the barrier's durability claim, and the write-loss cell}
+\label{app:eval-durability}
+\subsubsection{The barrier's durability claim, under the fault that can
+actually test it}
+\label{sec:eval-durability}
+
+There remains a third thing the barrier is supposed to do, and it is the one
+most readers assume it does first: protect the write-ahead record from being
+lost when Redis dies. We tested that premise before building on it,
+and for the fault everyone reaches for first, it is false.
+
+\ProcessKillTrials{} trials, each phase-aligning the \texttt{everysec} timer
+with a \texttt{WAITAOF} so the window under test is as wide as it can be,
+writing a key \emph{without} waiting for it, hard-killing the container with
+\texttt{docker kill -s KILL}, restarting, and reading back. Every kill landed
+(every container came back with its \texttt{uptime} at zero) and every kill
+landed inside the window (write-to-death
+\ProcessKillWindowMin{}--\ProcessKillWindowMax{}\,ms against a $1\,000$\,ms
+fsync period).
+\textbf{Not one unfsynced write was lost: $\ProcessKillUnackLost{}$.}
+% source: reports/raw/e1-durability-window.txt; Session 3B section C.2.
+
+The mechanism is not subtle once seen. \texttt{appendfsync everysec} defers the
+\texttt{fsync(2)}, \textbf{not} the \texttt{write(2)}: Redis writes the AOF
+buffer to the operating system on every event-loop iteration. A
+\texttt{SIGKILL} destroys the \emph{process}; the kernel and its page cache are
+untouched, and a kernel that is still running flushes those bytes to disk. The
+same result reappears at $n{=}\KillCanaryN{}$ inside the ablation cells above, where a
+canary write made immediately before each kill survived in \AepKillCanary{} and
+\BthreeKillCanary{} runs.
+
+That narrows the claim to a named fault class: loss of the page cache, by
+host power failure, kernel panic or VM destruction. An earlier draft of this
+paper stopped there, naming a fault it had not injected. We now inject it.
+
+\paragraph{Making the storage lose the writes} The probe is the one above with
+the fault swapped. A loop-backed block device carries a \texttt{dm-flakey}
+target whose \texttt{drop\_writes} feature silently discards every write bio
+while serving reads correctly, which is what a storage stack looks like to a
+kernel whose writes will never reach the platter. Redis 7.2.5, the same
+build as the rest of the evaluation, runs with its append-only file on an
+ext4 filesystem over that device. Each trial writes one key through
+\texttt{WAITAOF} and one without, switches the device into
+\texttt{drop\_writes}, kills the server, unmounts to discard the page cache,
+restores the device and reads both keys back. The switch is the instant of
+power loss: what was \texttt{fsync}-ed before it is on the device, what was
+still dirty is not.
+
+Two details decide whether this measures anything. \texttt{dmsetup suspend}
+freezes the filesystem and flushes outstanding I/O by default, either of which
+would push the unacknowledged write out before the fault took effect and
+produce a confident null; the reload runs with \texttt{--nolockfs --noflush}.
+And a self-test runs first on the device alone, with no Redis in the picture: a
+file \texttt{fsync}-ed before the switch must survive and one \texttt{fsync}-ed
+after it must not. The probe refuses to report Redis trials unless that holds.
+% source: experiments/flakey_write_loss.py; reports/raw/g2-flakey-write-loss.txt.
+
+\paragraph{The result} The probe ran \FlakeyN{} trials in \FlakeyReplications{}
+independent replications. Each replication builds the device stack from
+scratch, and each \emph{trial} within it rebuilds the filesystem with
+\texttt{mkfs.ext4} and starts a fresh server, so no trial can read a key a
+previous trial's append-only file still holds. \textbf{Separation was perfect in
+every replication}: the acknowledged record survived
+\FlakeyPerRepAckSurvived{} and the unacknowledged one was destroyed
+\FlakeyPerRepUnackLost{} in each, \FlakeyAckSurvived{} and \FlakeyUnackLost{}
+overall. Against the same two keys under a process kill,
+$\ProcessKillUnackLost{}$ were lost; the fault classes separate completely.
+
+We give no $p$ for either comparison, and the reason is that no unit supports
+one. At the trial level the test would assume an independence the shared
+device stack violates, and it would ignore the pairing, since both records are
+written in the same trial and meet the same write-loss event. At the
+replication level, three against three, the two-sided minimum a perfectly
+separated result can reach is $0.1$, which is the design's floor rather than a
+statement about these data. The complete separation in every replication is the finding, and it
+does not need one. The filesystem was mounted
+\texttt{ext4 rw,relatime} with its journal enabled and no \texttt{nobarrier},
+and the server's \texttt{appendfsync} was read back as \texttt{everysec} from
+the running instance; the probe refuses to measure if either is otherwise,
+because under \texttt{always} there is no unacknowledged write to lose and
+under \texttt{nobarrier} a surviving acknowledged one would prove nothing.
+
+\textbf{The barrier's durability benefit to the \emph{record} is therefore real
+and now measured, and the fault class matters more than the mechanism.} What
+that benefit is worth to a \emph{dispatch} is the next subsubsection's question,
+and the answer there is not the one we expected. The Redis documentation's
+``you may lose 1 second of data if there is a disaster''~\cite{redis-persistence}
+is correct; what our two probes add is that ``disaster'' must mean the host,
+that the widely repeated reading of the sentence as covering a crashed Redis
+\emph{process} is wrong, and that once the host is the fault the sentence is
+exactly right.
+
+One qualification, and it is the same one the process-kill probe carries: the
+exposure window is maximized by design. The unacknowledged write is issued
+\FlakeyWindowMin{}--\FlakeyWindowMax{}\,ms before the device stops accepting
+writes, inside a $1\,000$\,ms fsync period that a preceding \texttt{WAITAOF}
+has just reset. \FlakeyUnackLost{} is therefore the loss probability for a
+power cut placed where it does the most damage, not the rate a uniformly-timed
+one would produce; that rate is bounded above by it and approaches it as the
+write approaches the start of the period. The design is deliberate and it is
+the same design that made the process-kill probe's $\ProcessKillUnackLost{}$
+strong: both probes
+give the loss hypothesis its best case, and only one of them finds loss.
+
+\subsubsection{Running the protocol under that fault, and what it refuted}
+\label{sec:eval-writeloss-cell}
+
+The probe above tests \texttt{WAITAOF}, not AEP. It runs two Redis keys against
+a device that stops accepting writes; it does not run AEP-full and B3 through
+the harness under that fault, and so it measures no difference in \emph{protocol}
+outcomes. What it establishes is the premise the durability argument rests on.
+We then ran the extension, and it is reported here rather than as a caveat
+because it refuted what we predicted.
+
+\paragraph{What was registered, and what happened} We pre-registered that
+AEP-full would withhold dispatch when its write-ahead record was destroyed and
+that B3 would proceed. A full session was collected with the harness's Redis
+running its append-only file on the flakey device: both arms,
+\WriteLossRunsPerArm{} runs each, \WriteLossExecPerRun{} executions per run,
+\texttt{drop\_writes} armed at the intent checkpoint, without a delivery
+failure. \textbf{The prediction is refuted.} AEP-full applied an effect in
+\WriteLossAepApplied{} of \WriteLossExecPerArm{} executions and B3 in
+\WriteLossBthreeApplied{}; both arms finished at ceiling, and neither withheld.
+
+\paragraph{Why, and it is the more useful finding} \textbf{\texttt{WAITAOF}
+returned success for every durability acknowledgment requested after the device
+had stopped accepting writes}, \WriteLossAcksAfterFault{} of them, with
+\WriteLossAckFailures{} failures. \texttt{dm-flakey}'s \texttt{drop\_writes}
+discards each write bio and reports success, so the kernel sees no error,
+\texttt{fsync(2)} succeeds, and Redis has no way to learn otherwise. The barrier
+withholds dispatch on a \emph{failed or absent} acknowledgment; it was handed a
+successful one and dispatched, behaving exactly as specified on an input that
+was false.
+
+\paragraph{The bounds, stated narrowly} \textbf{This is not evidence that the
+barrier fails to withhold under write loss}: the condition the experiment exists
+to create, the barrier meeting an acknowledgment that fails or never arrives,
+was never reached, so no run exercised withholding. \textbf{Neither is it
+evidence that the barrier works.} What it establishes is that the durability
+guarantee rests on an unstated premise, that a \texttt{WAITAOF} success means
+the record reached the device, and that under storage which discards writes
+\emph{silently} the premise is false and the protocol cannot detect it. Storage
+returning \texttt{EIO} would let the acknowledgment fail and put the barrier
+back on the input its guarantee is defined over, so this result bounds the
+guarantee to storage that reports its own failures and says nothing about
+storage that does not. It is evidence about storage, not about the protocol. One
+host, one Redis version (7.2.5, \texttt{appendfsync everysec}), and we claim it
+for no other.
+
+\subsection{RQ3: what the barrier's cost buys, and the deployment points}
+\label{app:eval-rq3}
+Read against \cref{sec:eval-detection} the ordering still says something
+stronger than ``AEP costs two seconds''. Whatever the detection guarantee
+costs, it is the difference between B0 and B3, since B3 already has that
+guarantee under these faults, and it is small enough that fifteen runs
+cannot separate it from zero. The \BarrierCostFifteen{}\,ms buys the prevention
+guarantee of \cref{sec:eval-prevention}. Under a fault that destroys the
+record it would buy detection as well, which \cref{sec:eval-detection}
+predicts and we have not tested.
+
+That figure is also a property of a \emph{configuration}, not of AEP. Under
+\texttt{appendfsync everysec} an acknowledgment cannot return until the next
+scheduled fsync, and those are one second apart, so a barrier costs up to a
+second and the protocol pays that twice. The measured total sits near the top
+of that range rather than in the middle of it; the reason is unmeasured.
+
+\paragraph{What the barrier costs, and the supplementary
+prices it} The $\approx 2$-second figure above is the one a reader would
+carry away as ``AEP's overhead''. It is not: it is the price of one of the
+protocol's two guarantees, under one of the durability settings that
+guarantee can be bought at. The supplementary material, under \emph{What the
+barrier costs}, gives the three measured points as a deployment faces them:
+\texttt{everysec} with the barrier, \texttt{always} with the barrier, and the
+barrier removed. Its table is built from the three-run cells, so its
+\texttt{always} column and the \BarrierCostAlwaysFortyFive{}\,ms quoted here
+differ in sign; they are two cells, not two readings of one. The claim this
+section rests on takes the later collections: the barrier costs
+\BarrierCostFifteen{}\,ms under \texttt{everysec} over fifteen runs, stated
+above with its interval, and \BarrierCostAlwaysFortyFive{}\,ms under
+\texttt{always} over fifteen, whose interval is in the supplementary.
+
+\subsection{RQ4: the sixth crash point, and recovery latency}
+\label{app:eval-rq4}
+% The first sentence below is moved from the RQ4 paragraph of Section 6.
+The classes those executions resolved to are the ones
+\cref{tab:outcomes} already reports.
+
+The sixth crash point is counted separately, and it is not a recovery
+failure. At \path{before_intent_write} the worker dies before any intent
+exists, so there is no record for recovery to act on
+(\cref{tab:crashpoints}). The \RecoveryAepNoRecord{} executions there for
+AEP-full and the \RecoveryBthreeNoRecord{} for B3 resolve to no terminal
+classification at all. Pooling them with
+the rest would produce a figure that reads as a failure rate for a component
+that was never given anything to do.
+
+We report no rate and no interval for this. The runs behind each cell
+resolved identically, so a bootstrap interval would be degenerate and would
+claim a precision they cannot support; the counts are the stronger statement.
+Absolute recovery latency is not reported either. Under the timing gate of
+\cref{sec:eval-setup}, \RunsWithUsableTiming{} of \RunsCollected{} runs
+contribute a duration, which leaves too few gated crashed runs for a
+distribution, and \cref{sec:threats} records that as a cost of the gate. The
+baselines declare no recovery service and are excluded from these counts
+rather than scored; the supplementary material, under \emph{RQ4: recovery},
+gives that argument in full and carries the one reconciliation disagreement
+in \RunsCollected{} runs and what became of it.
+
+\subsection{A re-collected crash point, reported separately}
+\label{sec:eval-abd}
+
+\Cref{sec:eval-setup} records that the five baselines'
+\texttt{after\_barrier\_before\_dispatch} cells were delivered by a watchdog
+firing inside the socket wait, so what they measure is a kill during
+transmission. On \AbdDate{} we collected that position again with the kill
+delivered at the instant the name denotes: \AbdCells{} cells, \AbdRuns{} runs,
+\AbdExecutions{} executions, the five baselines across the matrix's three of
+the four capability classes.
+
+\textbf{This is a separate session, and none of it is pooled with the rest of
+this section.} The matrix was collected in early August. A rate computed
+across two sessions is in part a property of how many runs of each it
+contains, and this paper reports sessions separately for that reason
+(\cref{sec:threats}).
+
+\textbf{We registered a prediction and it was refuted.} We predicted that an
+immediate kill at this position would leave applied effects, undetected
+duplicates, lost effects and dispatch attempts all at zero across every one of
+the \AbdExecutions{} executions, because a worker killed before transmission
+sends nothing. Four of the five systems recorded all four quantities above
+zero.
+
+The prediction was wrong about the execution rather than about the kill. It
+reasoned from the killed attempt, which does send nothing, to the execution,
+which in this regime outlives it: a supervisor re-executes, and the four
+systems configured to retry call again. Every applied effect in the collection
+has a recorded dispatch attempt behind it.
+
+What the collection does establish is the position, and it establishes it
+three ways. The number of executions recording an applied effect with no
+dispatch attempt is \AbdZeroDispatchApplied{}; in the matrix's deferred cell
+that pattern appears in \BfourbDeferredNoDispatchApplied{} of B4b's \BfourbDeferredExecutions{} executions, and it is the signature of
+a worker dying after its bytes have left. B4b, which is configured never to
+re-execute, applied \AbdBfourbApplied{} effects over \AbdBfourbDispatch{}
+dispatch attempts in all three of its cells. AEP-full and B3, whose kill at
+this position was immediate in the matrix as well, record the same zeros
+there.
+
+The duplicates in this cell are the provider's timeouts and not the
+re-execution, and we draw no duplicate-rate conclusion from it. A kill before
+transmission leaves one re-execution, and one re-execution applies one effect;
+every duplicate here required a second dispatch inside the same execution,
+which is what a timeout produces. The rates are \AbdDupRange{} per cell,
+against \CrashFreeDupLow{}--\CrashFreeDupHigh{} for the same systems in the
+crash-free cells, where no worker is killed at all.
+
+\subsection{RQ1: the stopping rule}
+\label{app:eval-stopping}
+% Moved from the end of the paragraph "AEP's two silent columns are empty,
+% everywhere measured" (Section 6, RQ1).
+The matrix runner halted on this condition: a single undetected
+duplicate in AEP-full stops the matrix, a rule carried in the runner before any
+of these cells were collected. We do not call it a pre-registration. The
+governing document at the time described a contrary result as a defect to fix
+rather than a finding to report, and this project's pre-registration practice
+began later; what the runner gives is a stopping rule fixed in advance, not a
+commitment about how the outcome would have been written up. It did not occur.
+
+\subsection{RQ2: what B4's record shows}
+\label{app:eval-b4record}
+This also sharpens what B4 shows. B4 has a durable record, acknowledged by the
+same barrier, and is the only system holding one that duplicates at all; B3 has
+a durable record, no barrier, and duplicates at zero. What separates them is not
+durability but that the record is written \emph{before} the call and that no
+path re-enters the dispatching state. Both kept their record throughout, which
+is the condition the comparison assumes.
+
+\subsection{RQ2: the controlled injector}
+\label{app:eval-controlled}
+\paragraph{The controlled fault} The result below is collected under a
+\emph{controlled} injector, and that is the change that makes it worth
+reporting. \texttt{docker kill} alone lands \UncontrolledLanding{}\,ms after it
+is issued on this host; freezing the container first with \texttt{docker pause}
+and killing it afterwards lands in \ControlledLanding{}\,ms, with a third of the
+spread, and leaves the container in the same end state. The fault class does not
+change, since it is the same F3 crash-stop at the same instruction boundary,
+so the two are comparable, and the injector's own contribution to the race is
+narrowed by measurement rather than argued away.
+
+\subsection{RQ3: median step latency, per system}
+\label{app:eval-latency}
+% Moved from the first paragraph of Section 6, RQ3.
+Only crash-free runs on a suspend-disabled host contribute. The provider is
+configured with a constant $2\,000$\,ms delay, so one round trip is the floor
+and the interesting quantity is the increment over it. The per-system medians
+are in \cref{tab:latency}.
+
+\input{generated/table-latency}
+
+\subsection{Setup: statistics}
+\label{app:eval-stats}
+\paragraph{Statistics} Rates are over executions. Per-cell rate intervals use
+a seeded run-cluster bootstrap (\BootstrapResamples{} resamples); the
+B3--AEP ambiguity difference uses a stratified run-cluster bootstrap that
+preserves crash-point, endpoint-capability, and keying strata. Fisher's exact
+tests compare execution counts and therefore do not adjust for run clustering;
+we report them descriptively, not as evidence of equivalence. Seeds and
+repetition counts are recorded per run.
+
+\subsection{RQ2: the ablation table}
+\label{app:eval-ablation}
+\input{generated/table-ablation}
+
+\subsection{RQ2: the equivalence margin, as a sensitivity analysis}
+\label{app:eval-margin}
+% Moved from the end of the margin paragraph of Section 6 (RQ2, detection).
+We do not claim it is immaterial to
+an operator: \cref{sec:threats} records that we have not evaluated declared
+ambiguity as an operational outcome, and that the artifact has no escalation
+mechanism, so we have no basis on which to price one. The result
+supports equivalence under that stated, post hoc margin, but only for this
+fixed design.
+Each arm has \BthreeVsAepAmbClusters{} run clusters distributed
+over \BthreeVsAepAmbStrata{} matched strata, three runs per stratum, so the
+cluster-aware interval is a sensitivity analysis, not a strong general
+equivalence result. The execution-level Fisher value
+($p = \BthreeVsAepAmbP{}$) is not used as equivalence evidence.
+
+\subsection{RQ2: the pre-registered bound}
+\label{app:eval-prereg}
+\paragraph{The result fell below its own pre-registered bound, and we report
+that as a surprise rather than a success} The prediction was registered before
+the data existed: \ArmAPredicted{}, bounded [\ArmABoundLow{},
+\ArmABoundHigh{}], derived from the measured landing distribution as the
+fraction of a $1\,000$\,ms \texttt{WAITAOF} window the injector leaves open.
+The observed \ArmAAepRate{} is below that bound. The pre-registration
+fixed in advance what a rate outside the bound would mean, namely the protocol
+behaving unexpectedly and not the mechanism succeeding, and we honor that here
+rather than presenting a lower-than-predicted number as a better result.
+
+Why the bound was wrong is measurable, and it is in \cref{app:eval-bound}.
+
+\subsection{RQ2: why the residual is irreducible}
+\label{app:eval-irreducible}
+% Moved from the paragraph "What this does and does not license us to say" of
+% Section 6 (RQ2, prevention); it continues the sentence "The residual is
+% non-zero and is irreducible under this fault class:".
+freezing Redis synchronously at the checkpoint would make
+\texttt{WAITAOF} unanswerable, but B3 reaches the same checkpoint and still
+needs two further Redis calls, so the same freeze would stop B3 dispatching too
+and the contrast would vanish because the injector had disabled both arms. What
+the controlled fault buys is that the residual is now bounded by something we
+measured rather than by this host's \texttt{docker} latency. As above, the
+bound we derived from that measurement was itself wrong in a way the data can
+show. The magnitude is not a constant of the protocol and this paper does
+not offer it as one.
+
+\subsection{RQ3: an ordering, not a partition}
+\label{app:eval-ordering}
+\textbf{So the decomposition supports an ordering and not a partition.} The
+barrier dominates: its interval is nowhere near zero and the residual's
+contains it under both readings. What cannot be said is what fraction of the
+protocol's cost is optional, because at this precision the non-barrier
+remainder is not distinguishable from nothing at all. An earlier draft of this
+paper quoted that remainder as a point figure of about thirty milliseconds; it
+rested on three runs per arm, and twelve more did not confirm it.
+
+\subsection{RQ2: the scope of the detection result}
+\label{app:eval-scope}
+\textbf{That condition is the scope of this result, and our own model says what
+lies outside it.} Every detection cell we collected either left the record
+readable or never restarted the store. \Cref{tab:modelchecking} carries the
+matched pair, two configurations differing in one constant: with the barrier
+ablated and a restart that replays a shorter
+log, \emph{no lost effect} fails at eight steps; with the barrier enabled under
+the same restart, version monotonicity breaks and \emph{no lost effect} holds
+over the complete bounded state space. So
+the model predicts that under a fault which destroys the record the barrier is
+what separates them, and that detection without it fails. We have not tested
+that prediction. It is falsifiable, the cell that would decide it is
+pre-registered, and it has not been collected.
+
+\subsection{RQ3: the protocol's cost apart from the barrier}
+\label{app:eval-rest}
+Everything the write-ahead protocol does apart from waiting for \texttt{fsync},
+meaning the intent ledger, the vault, the request binding, the preflight and
+the recovery service, costs
+\ProtocolMinusBarrierFifteen{}\,ms
+[\ProtocolMinusBarrierFifteenLow{}, \ProtocolMinusBarrierFifteenHigh{}]\,ms on
+a two-second call. That interval spans zero. B3's arm is a mixture of two
+modes, and restricting both arms to their lower mode gives
+\ProtocolMinusBarrierLowerMode{}\,ms
+[\ProtocolMinusBarrierLowerModeLow{}, \ProtocolMinusBarrierLowerModeHigh{}]\,ms,
+which spans zero as well. We report both because they were both pre-registered
+and they disagree, and choosing between them after seeing them is the move this
+paper is arguing against.
+% generated/numbers.tex | same CSV and bootstrap: median B3 - median B0,
+% pooled over both modes, and again restricted to each arm's lower mode. The
+% lower-mode boundary is the splitter's own lower_max, fixed before this arm
+% was collected.
+
+\subsection{RQ1: why a read-back does not rescue B4}
+\label{app:eval-b4readback}
+% Moved from the paragraph "A durable log is not enough" of Section 6 (RQ1).
+A
+read-back tells a recovering workflow what the provider currently holds, and
+B4's duplicate is a second application it chose to make, not a fact it failed
+to look up.
+
+\subsection{RQ2: prevention, the metric, the fault and the spread}
+\label{app:eval-prevention}
+% Moved from Section 6 (RQ2, "Prevention is the barrier's"); the section keeps
+% the question, the controlled-fault rates and what they license.
+That is a different guarantee, it is worth stating in its own metric, and no
+worker-crash fault can exercise it, which is why \cref{sec:eval-detection}
+returns a null. The fault that exercises it is loss of Redis itself.
+
+The metric is the \emph{unwanted-applied-effect rate}: the fraction of
+executions in which a real, non-idempotent mutation reached the provider while
+the durability of its own intent record could no longer be established. It is
+not the same quantity as an undetected duplicate and it is not measured on the
+same regime; keeping the two apart is what this subsection is for.
+
+We hard-kill Redis at \texttt{after\_intent\_before\_barrier}: the instruction
+boundary between the intent CAS and the acknowledgment. AEP-full is inside
+\texttt{WAITAOF} at that moment; B3 is not, because B3's ablation is exactly
+that round trip. One execution per run, no worker crash: the fault under
+study is Redis dying.
+
+The result below is collected under a controlled injector (\cref{app:eval-controlled}).
+
+% (follows the controlled-fault rates of Section 6)
+The
+between-session spread in AEP-full's count, which a single collection cannot
+see and which the earlier version of this result was criticized for not
+reporting, collapses to \ArmASpreadMax{} count per class across the
+\ArmASessions{} sessions. B3 stays at its ceiling throughout, never below
+\ArmABthreeFloor{} of \AepKillRuns{} in any class in any session, which is what
+rules out the reading that the injector simply disabled both arms.
+
+\subsection{RQ5: runs that disagree with the oracle}
+\label{app:eval-n1-disagree}
+\paragraph{Runs that disagree with the oracle} \NegOnlyDisagreeRuns{} of the
+\NegOnlyRuns{} runs disagree with the oracle, and every one of them is an
+arm-N run at $q>0$ containing unsound refutations, \NegOnlyDisagreeUnsound{} in
+all, each a confirmed failure that the oracle's ledger contradicts.
+
+\subsection{RQ5: H3, the boundary, observed}
+\label{app:eval-n1-h3}
+\paragraph{H3: the boundary, observed} With stale $a_1$ reads and no foreign
+writer, arm~N refuted applied calls \NegOnlyHThreeUnsoundLow{} times at the
+lower stale-read level and \NegOnlyHThreeUnsoundHigh{} times at the higher, and
+only at crash points where the effect could already have been applied; the
+three earlier crash points had none. This is the stale-$a_1$ boundary of
+\cref{tab:negonly-boundary} reproduced in the harness: a fresh $a_1$ (S5) is a
+requirement the endpoint must meet, not something the class provides.
+
+\subsection{The research questions}
+\label{app:eval-rqs}
+\begin{itemize}
+\item[\textbf{RQ1}] Under crashes, does AEP eliminate \emph{undetected}
+      duplicates, and what does its residual ambiguity depend on?
+\item[\textbf{RQ2}] Which of the protocol's two durability mechanisms produces
+      which guarantee, and against which faults is each one observable?
+\item[\textbf{RQ3}] What does the protocol cost, and how much of that cost is
+      a choice?
+\item[\textbf{RQ4}] How does recovery behave?
+\item[\textbf{RQ5}] Does the \textsc{negative-only-readback} class refute
+      soundly, how much declared ambiguity does it remove, and what do foreign
+      writers and stale reads do to it?
+\end{itemize}
+
+\subsection{RQ2: declared ambiguity per capability class, B3 against AEP-full}
+\label{app:eval-perclass}
+% Moved from the paragraph "Over ... crashed executions per arm" of Section 6.
+Per capability class the two
+systems track each other: \BthreeAmbAuth{} against \AepAmbAuth{} on \textsc{auth},
+\BthreeAmbPosOnly{} against \AepAmbPosOnly{} on \textsc{pos-only},
+\BthreeAmbNoReadback{} against \AepAmbNoReadback{} on \textsc{none}.
+
+\subsection{RQ1: the ceiling, class by class}
+\label{app:eval-ceiling}
+% Moved from "The residual is set by the endpoint, not the protocol" (Section 6).
+Where the endpoint can
+prove absence, recovery resolves everything and nothing is left ambiguous.
+Where it can only confirm presence, absence is uninformative and the correct
+answer is ``I do not know''. Where it cannot be queried at all, no amount of
+protocol recovers the fact.
+
+\subsection{RQ1: B4b, the at-most-once configuration}
+\label{app:eval-b4b}
+B4b is the same engine with Maximum Attempts set to $1$, and it is the cleaner
+half of the demonstration: over \BfourbExecPosOnly{} and
+\BfourbExecNoReadback{} executions it records zero undetected
+duplicates on both classes and loses the effect in \BfourbLostPosOnly{} and
+\BfourbLostNoReadback{} of them instead, and \BfourbLostAuth{} over
+\BfourbExecAuth{} on \textsc{auth}. One configuration line moves
+the engine from one silent corner of \cref{sec:trilemma} to the other, and
+neither configuration reaches the third: across all \BfourFamilyAmbCells{}
+B4 and B4b cells the declared-ambiguity rate never exceeds
+\BfourFamilyAmbMax{}.
+
+\subsection{Setup: what the analysis may read}
+\label{app:eval-oracle}
+% Moved from the "Oracle" paragraph of Section 6.
+The analysis is permitted to read exactly
+two files per run, the event log and the oracle ledger, and a source gate
+that parses the analysis modules fails the build if they import anything that
+could reach live protocol state.
+
+\subsection{Setup: the system descriptors}
+\label{app:eval-systems}
+% Moved from the "Systems" paragraph of Section 6.
+Each carries a machine-readable descriptor that tests
+check against the implementation, and a crash point that does not exist in a
+given system is marked inapplicable and never run rather than silently skipped.
+
+\subsection{RQ5: paired seeds}
+\label{app:eval-n1-seeds}
+% Moved from the "Design" paragraph of Section 6 (RQ5); the main text keeps
+% "with seeds shared cell by cell" in its place.
+The arms share seeds cell by cell, so every
+arm-N run has a paired control.
+
+\subsection{RQ2: detection without the barrier's cost}
+\label{app:eval-cheaper}
+% Moved from the paragraph "We report this as a finding rather than as a
+% limitation" of Section 6 (RQ2, detection).
+A reader who wants the detection guarantee and not the
+barrier's cost can have it under the faults measured here, and the
+supplementary material prices that configuration explicitly.
+
+\subsection{RQ1: the gap between B1/B2 and B0}
+\label{app:eval-gap}
+% Moved from the paragraph "The baselines without a pre-dispatch record
+% duplicate in most crashed executions" of Section 6 (RQ1).
+The gap between B1/B2 and B0 is small and that is the finding: a lease and a
+fenced CAS are doing exactly what they promise and neither promise is about the
+external call (\cref{fig:bycrashpoint}).
+
+
+\section{Related work, in full}
+\label{app:related}
+% Moved from the second paragraph of Section 7 of the main text, where the
+% subsections it introduces used to follow.
+The three subsections below are the
+three questions, and every system discussed is placed against all three.
+
+\subsection{What the endpoint must supply}
+
+\paragraph{Leases and fencing} Leases provide time-bounded mutual exclusion
+under crash faults~\cite{gray1989leases}, as an infrastructural
+service~\cite{burrows2006chubby}, as a coordination kernel for client-side
+locking~\cite{hunt2010zookeeper}, and in commodity form~\cite{redis-locks}. A
+lease holder may stall past expiry and write afterwards, so a monotonic fencing
+token is also required.
+
+Chubby states both the hazard and the remedy in primary form, which matters
+because AEP's guard depends on the remedy and because the requirement it imposes
+is the one this paper cannot satisfy. A client holding a lock may issue a request
+and then fail, a second client may acquire the lock and act, and the first
+request may arrive afterwards. The remedy is a \emph{sequencer}: the lock
+name, a generation number that changes on every transition from free to held,
+and the acquisition mode. The client passes it to the file server,
+\emph{and the file server is expected to validate it}~\cite{burrows2006chubby}.
+That validation requirement is the crux: a fencing token protects a resource only
+if the resource checks it, which makes fencing a property of the \emph{resource}
+rather than of the lock service. Chubby concedes the point by shipping a fallback
+for servers that cannot be modified to validate sequencers: \emph{lock-delay},
+which merely withholds a lock for a bounded period after an abnormal release and
+which that paper calls imperfect. It is the closest prior art to AEP's setting
+and it is a timing heuristic, not a guarantee. Kleppmann's analysis remains the
+clearest statement of the failure mode in the commodity Redis setting and is
+cited as the practitioner account it is~\cite{kleppmann2016locking}. B1 and B2
+measure exactly this boundary: fencing protects the store, not an endpoint that
+never interprets the token (\cref{tab:outcomes}).
+
+\paragraph{Logging, outboxes, and what compensation assumes} The
+expected-version CAS is optimistic concurrency control~\cite{kung1981optimistic}.
+ARIES writes intent before an action that the same recovery domain can undo or
+redo~\cite{mohan1992aries}; AEP instead records an action performed by a foreign
+endpoint that may support neither operation. The transactional-outbox pattern
+likewise stores a message before a relay publishes it, but explicitly permits the
+relay to publish twice after a crash and therefore assumes an idempotent
+consumer~\cite{richardson-transactional-outbox}. B3 is structurally outbox-like,
+with a no-re-entry rule in the measured runner; it does not make the remote
+mutation transactional.
+
+Compensation is the standard answer once atomicity is unavailable: a
+committed effect cannot be abrogated, only altered by a further
+transaction~\cite{gray1981transaction}, formalized as compensating transactions
+that undo committed work without cascading aborts~\cite{korth1990compensating}
+and applied to long-running activities by pairing each step with a compensating
+one~\cite{garciamolina1987sagas}. All three presuppose two facts about the
+effect: that it \emph{happened}, and that a semantically inverse operation
+exists and may be applied. AEP's endpoint reliably supplies neither. In the
+\textsc{no-readback} class the first is unobtainable by construction, and
+compensating for an effect that may not have occurred is itself a mutation with
+the same problem, which is why declared ambiguity is terminal here rather
+than a prelude to compensation. Helland describes the broader consequences of
+operating without distributed transactions and the centrality of
+idempotence~\cite{helland2007apostate,helland2012idempotence}.
+
+\paragraph{What an idempotency-key contract requires of the server} The expired
+IETF HTTPAPI working-group draft for an \texttt{Idempotency-Key} header
+documents the cooperative alternative, and because AEP's premise is an endpoint
+offering no such contract it is worth being precise about what one costs the
+server rather than treating it as a header. The draft places the burden squarely
+on the resource: it must manage the key's lifecycle, it \textsc{must} publish an
+idempotency specification including any expiration policy, and on a repeat it
+\textsc{should} respond with the result of the previously completed operation,
+success or error, rather than executing
+again~\cite{jena2025idempotencykey}. Storing the key is the least of it; the
+server must also retain the \emph{outcome}, scope the key, and decide how long
+the guarantee lasts.
+
+The draft mandates little beyond publication, asking servers to
+declare a policy rather than prescribing retention or scope, and the deployed
+contracts show why that matters. Stripe saves the status code and body of the
+first request for a key and returns that same result on a repeat, including
+\texttt{500}s, prunes keys after at least 24 hours, and rejects a reused key
+whose parameters differ~\cite{stripe-idempotency}. Adyen returns the original
+response without reprocessing, scopes keys to the company account, does not
+cross-check duplicates across regional endpoints, and holds keys for seven to
+fourteen days~\cite{adyen-idempotency}. The same header name therefore carries
+materially different guarantees: a retry protected at one provider is outside the
+window at another, and the caller cannot tell from the protocol. These are
+specifications and vendor documentation rather than research, and are cited as
+such. The claim is about what the contract requires, for which the normative
+text is the primary source. AEP assumes the case beneath all of them: no key is
+interpreted at all. What the deployed contracts add is that even cooperation is
+bounded, so a caller's obligation to reason about an unsettled effect does not
+disappear where a key exists; it shrinks to the retention window.
+
+\paragraph{Why not two-phase commit} The obvious objection is that atomic commit
+already solves this, so it is worth saying exactly what that would require of the
+endpoint. Under 2PC each participant durably logs its own state transitions to
+stable storage and answers the coordinator from that log during
+recovery~\cite{mohan1986rstar}. A participant that has voted to commit then
+enters an uncertainty window in which it can neither commit nor abort on its own
+authority, and must block, holding the prepared state, until the
+coordinator is heard from again~\cite{skeen1981nonblocking}. Both are obligations
+on the \emph{participant}, and a legacy endpoint that accepts a request and
+returns a response offers none of them: no prepare, no vote, and no way to ask it
+to hold a decision open. The barrier is not that 2PC is expensive here; it is
+that the protocol has no participant to run.
+
+Nor is this a counsel of despair about distributed transactions. Spanner shows
+the obligations can be met at global scale, with a 2PC implementation integrated
+with replication and concurrency control and a time API that bounds clock
+uncertainty~\cite{corbett2012spanner}. It is, however, built by an operator
+who controls every participant and can equip each one. That is the condition AEP
+assumes away, and when enrollment is unavailable the burden moves to the caller
+and idempotence becomes the pivot on which correctness turns. AEP is what is left
+when the endpoint does not supply that pivot either.
+
+\subsection{Whether it can report \emph{unknown}}
+
+\paragraph{Locks with intent, and the durable-orchestration line} Olive is the
+closest mechanistic antecedent. Its locks with intent durably associate code with
+a lock and provide exactly-once execution despite client failures and concurrent
+duplicate executions~\cite{setty2016olive}. A write-ahead intent as a checked
+precondition of execution is therefore prior work, not AEP's novelty. Olive's
+guarantee is realized through operations made recoverable within its cloud
+storage abstraction; AEP starts where that atomicity scope ends, and consequently
+offers no exactly-once claim: it terminates in declared ambiguity and
+prohibits automatic re-dispatch.
+
+The idea is older than the current generation of products. Workflow management
+systems already specified business processes and generated implementations that
+recorded progress durably across long-running
+activities~\cite{georgakopoulos1995workflow}; the recovery semantics they relied
+on were the compensation models above, which is why sagas sit underneath that
+literature rather than beside it. What the current generation added is a sharper
+boundary, and each system states the same assumption in its own documentation.
+Cadence introduced the framing: workflow code is fault-oblivious and may not call
+an external API directly, only orchestrate \emph{activities}, and because the
+service does not recover an activity's state, activity failure is expected and
+retried~\cite{cadence-workflows}. Restate journals each step and replays after a
+crash, skipping completed steps, and it names the residual exactly: if a side
+effect completes but the failure prevents its result being recorded, replay runs
+it again, so side effects are required to be
+idempotent~\cite{restate-durable-execution}. AWS states it normatively: a Step
+Functions workflow conforms to an at-least-once execution model in which each
+step may run more than once, and step-level idempotency remains the caller's
+responsibility~\cite{aws-stepfunctions-bestpractices}; its durable execution SDK
+turns the trade into an explicit per-step knob, recommending at-least-once for
+idempotent operations and at-most-once for externally side-effecting ones such as
+charging a card or posting to a non-idempotent
+API~\cite{aws-durable-execution-idempotency}. That last sentence is this paper's
+problem statement, written by a vendor. DBOS takes the other route, placing
+system state in a distributed transactional DBMS so that services are ordinary
+database operations, recoverable as such~\cite{skiadopoulos2022dbos}, with
+recoverability again purchased by keeping the effect inside the transactional
+domain, the same boundary Olive draws.
+
+Four systems in this line draw that boundary in different places. Beldi extends
+Olive's atomic logging to stateful serverless functions and adds a two-phase
+commit variant across them~\cite{zhang2020beldi}; the atomicity covers Beldi's
+own data structures and functions that speak its commit protocol, so an endpoint
+implementing neither is outside it. Boki gives functions a shared log and builds
+durability, consistency and fault tolerance on that primitive~\cite{jia2021boki};
+state living in the log is recoverable, and an effect performed elsewhere is not
+in the log to recover. Durable Functions replays the orchestration from its
+history and re-invokes activities, safe when the activity can be
+re-run~\cite{burckhardt2021durable}. ExoFlow is closest in spirit to this paper:
+it decouples recovery from execution and asks the author to annotate each task's
+semantics, including nondeterminism, so the system can choose a recovery strategy
+per task~\cite{zhuang2023exoflow}. That is a declaration about the task by
+someone who knows it, whereas AEP's declarations are about the \emph{endpoint's}
+capacity to answer after the fact, which a caller cannot annotate its way out of.
+
+The axis is not feature coverage but what each assumes of the invoked step: that
+it is idempotent, compensable, or inside the same transactional domain. Where
+that holds these systems are correct and AEP is unnecessary; AEP's endpoint
+satisfies none of the three. Temporal states the operational premise directly:
+activities should be idempotent because they may execute more than
+once~\cite{temporal-activity-definition}; setting Maximum Attempts to one selects
+the opposite retry policy~\cite{temporal-retry}, and the engine's own account of
+when an activity is considered failed rests on timeouts and heartbeats rather
+than on any fact about the endpoint~\cite{temporal-activity-failures}. Our B4 and
+B4b controls instantiate these two policies against the same non-cooperative
+endpoint. They are semantic controls, not claims about those products' complete
+implementations.
+
+That distinction is no longer only a caveat. We subsequently ran the production
+engine itself against the same endpoint, in both configurations, at the one crash
+point the engine and our controls can both be cut at. Unlimited attempts
+duplicated and lost nothing, one attempt lost and duplicated nothing, and
+neither configuration declared ambiguity in any run, so each landed in the
+corner the supplementary comparison assigns it. \Cref{sec:eval-rq1} reports
+the rates, what produced them and the four things that bound them; we do not
+restate them here. Our measured comparison is with one engine and does not
+transfer to the others, and no rate in this paper should be read as a
+product's.
+
+The ablation supplies AEP's narrower empirical delta. B3 and AEP-full share the
+pre-dispatch record and no-re-entry transition but differ on the durability
+barrier. We observe no difference in their crashed-regime detection outcomes,
+bounded by pooling the capability classes: both zero-event rates fall within
+$[0,\AblationZeroUpperRun{}\%]$ at joint coverage of at least 80\%, four
+bounds rather than two (\cref{sec:eval-detection}). The Redis-kill experiment isolates a prevention
+effect. We found no prior evaluation that measures this detection/prevention
+decomposition with an independent external-effect ledger.
+
+\paragraph{Agent execution reliability} Three contemporaneous systems overlap
+substantially and delimit the claim. Verified Tool Calls formalizes non-atomic
+agent tool failures and uses postcondition verification, verify-before-retry,
+and idempotency keys in a simulated fault environment~\cite{mansoor2026verified}.
+Its verifier requires a queryable postcondition; without server-side
+idempotency, it characterizes the remaining race as best-effort. AEP evaluates
+the authoritative, positive-only, and absent-readback cases separately and
+uses terminal ambiguity for the last case.
+
+Three contemporaneous systems bound the comparison. LogAct durably exposes
+intentions in a shared log before execution~\cite{balakrishnan2026logact},
+broader in agent-state-machine structure where AEP is narrower: what can be
+concluded about one non-idempotent external mutation after an interruption. The
+Sovereign Execution Broker reserves certificate nonces before mutation and
+refuses retry after possible invocation absent durable or target-side
+evidence~\cite{he2026seb}; its mandatory broker boundary with cryptographic
+certificates is stronger than AEP's trusted-process guard. ACRFence addresses
+semantic rollback during agent checkpoint-restore~\cite{zheng2026acrfence},
+adjacent rather than a basis for ranking which work is ``nearest.'' AEP's
+distinct evidence is the four endpoint-capability classes, terminal declared
+ambiguity, real \texttt{SIGKILL} and Redis durability faults, and the B3/AEP
+ablation.
+
+\subsection{The residual when the assumption fails}
+
+\paragraph{Durability acknowledgments and what they are worth} AEP's barrier
+withholds dispatch until the store acknowledges the intent durable, so the
+protocol is only as strong as that acknowledgment, and a body of storage work
+establishes that the acknowledgment can be false. Rebello et al.\ show that none
+of five widely deployed applications (PostgreSQL, LMDB, LevelDB, SQLite and
+Redis) handles \texttt{fsync} failure sufficiently, and that on Linux the
+affected pages are marked clean regardless of whether writeback
+succeeded~\cite{rebello2020fsync}; the operational discovery that a successful
+\texttt{fsync} does not mean the data reached persistent storage was made in
+PostgreSQL and reported at the time~\cite{corbet2018fsync}. Ganesan et al.\ find
+that eight distributed storage systems, Redis among them, do not consistently use
+redundancy to recover from file-system faults, so a single fault can produce data
+loss or unavailability~\cite{ganesan2017redundancy}. Alagappan et al.\ show that
+recovery ignoring protocol-level knowledge loses data in replicated logs, and
+repair it for Raft-style~\cite{ongaro2014raft} systems~\cite{alagappan2018par}.
+
+We place our own durability result in that line rather than beside it:
+\cref{sec:eval-writeloss-cell} reports a barrier that dispatched on an
+acknowledgment which
+was already impossible to honor, because the underlying device discarded the
+write and reported success. The protocol behaved exactly as specified on an input
+that was false. What this literature supplies is the reason that is a property of
+the storage stack rather than a defect peculiar to our implementation, and the
+reason a barrier's guarantee must be stated as conditional on the acknowledgment
+it rests on.
+
+\paragraph{Exactly-once: state, delivery, and effect} The paper declines the term
+``exactly-once,'' and should say what it is declining, because the term covers
+three different things. Consistent recovery for distributed computation is
+classically obtained by snapshotting global state~\cite{chandy1985snapshots}, and
+modern dataflow engines make that practical by injecting barriers into the stream
+and persisting operator state asynchronously~\cite{carbone2015abs}. What those
+mechanisms guarantee is that \emph{internal state} is restored to a consistent
+cut; an external mutation already performed is not inside that cut and is not
+undone by restoring it.
+
+Exactly-once \emph{delivery} is not on offer from any system, and the obstacle is
+epistemic rather than engineering. For a sender and a receiver to agree that a
+message was delivered, each acknowledgment requires its own acknowledgment;
+Halpern and Moses formalize this as the unattainability of common knowledge when
+communication is not guaranteed, and connect it to the coordinated-attack
+problem~\cite{halpern1990knowledge}. No protocol removes that regress. What
+systems provide instead is exactly-once \emph{processing}, obtained by enrolling
+the destination: Kafka couples an idempotent producer protocol with transactions
+so that output records, offset commits and state updates commit atomically, and
+the read--process--write cycle either takes effect once or not at
+all~\cite{wang2021kafka}. That guarantee is real, and it is real \emph{because}
+the sink is inside the transaction, which is also why the snapshot mechanisms
+above are paired with a transactional sink.
+
+This is the distinction the paper needs and the one the term usually obscures. A
+message delivered once is not an external mutation performed once. Where the
+destination can be enrolled (a Kafka topic, a database in the same commit
+scope), exactly-once processing is available and AEP is unnecessary. Where it
+cannot, no retry discipline on the caller's side reconstructs it, and the
+residual is not a weaker delivery guarantee but an unanswered question about an
+effect. This is also the end-to-end argument~\cite{saltzer1984endtoend} in an
+uncomfortable form: the check that would settle whether the effect happened
+belongs at the endpoints, and the endpoint that would have to perform it is
+exactly the one that cannot.
+
+\paragraph{Fault-injection lineage} AEP's named crash boundaries and
+independent oracle follow a mature crash-consistency
+methodology~\cite{pillai2014alice,zheng2014torturing,mohan2018crashmonkey,bornholt2016ferrite},
+which constructs post-crash states, injects power faults, or specifies a
+system's crash model as litmus tests. The last is unavailable here in the
+direction that matters: a legacy endpoint publishes no crash-consistency model
+to write litmus tests against, which is the problem rather than an oversight.
+
+Three distributed-systems methods bound the comparison. FATE explores
+\emph{sequences} of failures against declarative recovery
+specifications~\cite{gunawi2011fate}; our cells inject one fault at one named
+boundary, trading coverage of combinations for an exact statement of where the
+single fault landed. Lineage-driven injection reasons backwards from a correct
+outcome to the faults that could have prevented it, over a model of dropped
+messages, failed nodes and partitions~\cite{alvaro2015ldfi}, a model that
+excludes crash recovery, the class this paper is about. Elle infers a dependency
+graph from what clients saw~\cite{kingsbury2020elle}; the contrast is the
+oracle, since our provider ledger is written independently of the system under
+test and is never consulted by it. AEP applies this lineage to a
+caller-to-endpoint protocol, and the harness is an evaluation instrument rather
+than a claimed contribution.
+
+
+Read down the three columns, the position is this. AEP's claim is not the
+invention of write-ahead intent, locking, or fail-closed interposition. It is the
+measured composition for endpoints with authoritative, positive-only, or no
+readback: capability-specific recovery; a terminal declared-ambiguity outcome
+when no query can settle the effect; real process and durability-fault evaluation
+with an independent ground-truth ledger; and an ablation that, where the record
+survives, assigns detection to the pre-dispatch record plus no re-entry, and
+prevention to the durability barrier.
+
+
+\section{Artifact availability, in full}
+\label{app:artifact}
+\paragraph{The raw evidence archive} Two archives under one DOI: the
+2026-09-03 build (\ArchiveOneRoots{} collection roots, \ArchiveOneRunDirs{} run directories, \ArchiveOneFiles{}
+files) and a 2026-09-15 extension covering the trees it did not reach (11
+roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
+and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
+them they carry the \RunsCollected{}-run evaluation, the \texttt{appendfsync=always} arm,
+the deployment sweep of \cref{sec:eval-rq3}, the real-Temporal baseline, the
+write-loss cell, the voided oracle-disagreement run, every prevention
+replication, and the arms voided for having run against the wrong container
+runtime. Every file carries a SHA-256 in its own archive's
+checksum manifest, and that manifest's own digest
+(\texttt{87fa2d53\ldots} and \texttt{54d1ab0f\ldots}) attests that archive;
+the two share no path and each is verified only against its own. Both were
+extracted and checked file-by-file before deposit, 26\,300 and 18\,494
+entries, none failing or missing. The 2026-09-03 archive was additionally
+re-analyzed (\ArchiveReanalysisIdentical{} tracked analysis products byte-identical, \ArchiveReanalysisNormalised{} identical
+after two declared normalizations recorded with the deposit, none differing),
+and \emph{that re-analysis has not been repeated for the extension}.
+% Numbers discipline (main.tex header). These are properties of the deposit,
+% not of a tracked CSV, so they are not macros: their sources
+% (ARCHIVE-METADATA.json and MANIFEST.sha256 inside each archive) live
+% outside the repository, and a generated macro reading them would fail in
+% the clean clone an evaluator uses. Each figure below names its source.
+%   20 roots / 1 458 run dirs / 26 300 files / 87fa2d53... / 3aa90b21... :
+%     aep-raw-archive/{ARCHIVE-METADATA.json,MANIFEST.sha256},
+%     docs/29 1, ARTIFACT.md 5, reports/phase-report-11-rescue-2026-09-03.md
+%   11 roots / 1 332 run dirs / 18 494 files / 54d1ab0f... :
+%     aep-raw-archive-ext/{ARCHIVE-METADATA.json,MANIFEST.sha256},
+%     docs/29 0b, ARTIFACT.md 5,
+%     reports/phase-report-35-archive-extend-2026-09-15.md
+%   848 MB = 492 905 568 + 355 492 262 payload bytes; 42 MB = 24 257 505 +
+%     17 563 367 compressed. 2 790 = 1 458 + 1 332; 44 794 = 26 300 + 18 494.
+%   A run directory is one holding a single run's artifacts. The extension's
+%     ARCHIVE-METADATA.json reports 992, not 1 332, because its counter
+%     counts run-config.json files and 340 directories in four roots -- the
+%     three B5/Temporal session attempts and one voided write-loss arm --
+%     carry run artifacts without one, B5 running through session.py rather
+%     than run_matrix. docs/29 3 discloses this to a reader who opens the
+%     metadata. Counted by scripts/verify_published_archive.py.
+%   114 / 8 / 0: scripts/verify_raw_archive.py over the 2026-09-03 archive
+%     only, most recently in the phase-39 clean clone. The extension has no
+%     equivalent run, which is why the sentence says so.
+
+\paragraph{What is pinned} The Python environment is locked
+by a resolved dependency lockfile; the Redis image is pinned by digest in the
+compose file;
+the matrix records a seed per run and emits its full plan, cost estimate and
+platform fingerprint \emph{before} launching. Continuous integration
+provisions Redis from the same compose file the experiments use, runs the full
+suite, the \texttt{WAITAOF} durability suite, a citation-range check over
+the formal model and the numbers gate described below, and fails if any test is
+skipped.
+
+\paragraph{What can be reproduced, and at what cost} The matrix is resumable
+and its cells are independent. The full plan is \MatrixPlanRuns{} runs at an estimated
+\MatrixPlanWallHours{}\,h of wall time on one machine; the cells behind the results in
+\cref{sec:evaluation} are a subset keyed in the tracked per-cell manifest. The raw archive carries the complete per-cell and
+per-run manifest alongside the runs, so a reader can see what was collected
+without inferring it from the tables.
+
+\paragraph{Regenerating the paper's numbers} The tables and every headline
+scalar in \cref{sec:evaluation} are generated by
+the artifact's table generator from the tracked inputs its documentation
+enumerates: per-cell and per-execution metrics, latency under both
+fsync policies, the regime-labeled comparisons, the Redis-kill ablation,
+coverage, and the write-loss probes. Each emitted value carries a comment
+naming the filter and arithmetic behind it.
+The artifact's build script builds the manuscript and runs that
+check; it treats an undefined reference and a BibTeX parse error as build
+failures rather than warnings, because both have produced a clean-looking
+build of this paper once each.
+An independent number check re-derives the tables and fails if
+the manuscript has drifted from the results. It also fails if a generated
+number is defined and never used, which is the drift a framing revision
+produces.
+LaTeX catches a macro used without a definition; it is silent about a claim
+whose evidence was orphaned when the claim moved. The pooled summary table
+produced by the analysis tool is by design \emph{not} a source for any
+number here. All comparisons used by the paper are filtered to an explicit
+regime; the headline and B3 comparisons use only the crashed regime.
+
+\paragraph{The host-level write-loss probe} \Cref{sec:eval-durability} needs a
+block device that stops accepting writes, which needs root, a loop device and
+a \texttt{dm-flakey} target, so the write-loss probe is
+not part of the test suite. A test that skips wherever those are
+unavailable is the failure mode this project's CI gate exists to prevent. What
+\emph{is} in the suite is everything about the probe that can be checked
+without a kernel: that its ``drop'' table really carries \texttt{drop\_writes},
+that its pass-through table carries no feature at all, and that a trial whose
+acknowledged write vanished is voided rather than counted. The probe itself
+refuses to report any Redis trial until a self-test has shown, on the bare
+device, that a file \texttt{fsync}-ed before the switch survives and one
+\texttt{fsync}-ed after it does not.
+
+\paragraph{The state-machine figure} \Cref{fig:statemachine} is generated by a script
+that imports the transition set from the implementation. An edge added to or removed from the protocol changes the
+figure or fails the check; it cannot disagree with the code unnoticed.
+
+\paragraph{Citations} Every bibliography entry was verified to exist before it
+was written: matched against DBLP's search API, or resolved through
+\texttt{doi.org}, or (for vendor documentation) fetched and read on a
+recorded date. The verification script and bibliography metadata are tracked.
+The raw lookup transcript is not present in the Git repository and is not in
+the raw-evidence archive either, which carries run data only; it is the one
+item named in this section for which no external copy yet exists.
+
+
+\section{Threats to validity, in full}
+\label{app:threats}
+\subsection{Construct validity}
+
+\paragraph{The barrier's durability benefit is measured on an emulated fault,
+not a real power cut} \Cref{sec:eval-durability} injects the fault class
+\texttt{WAITAOF} defends against, loss of the page cache, with a
+\texttt{dm-flakey} target in \texttt{drop\_writes} mode, and the result is
+unambiguous ($\FlakeyAckSurvived{}$ acknowledged records survive,
+$\FlakeyUnackLost{}$ unacknowledged ones do not). What remains is that
+\texttt{drop\_writes} is an \emph{emulation}: faithful where it matters
+(writes after a chosen instant never reach the platter, everything
+\texttt{fsync}-ed before it does) and unfaithful in that real power loss can
+tear a sector, can lose writes a device claimed to have committed to its own
+cache, and does not stop at a chosen boundary. Those differences make real
+hardware worse, so the direction holds and the precision does not: on a device
+with a lying write cache \texttt{fsync} does not mean what the barrier assumes,
+a property AEP inherits from every system that trusts it. The probe also
+phase-aligns to a just-completed fsync, so $\FlakeyUnackLost{}$ is the rate for
+a worst-placed cut rather than a uniform one.
+
+\paragraph{The write-loss result is a refutation, and it is reported as one}
+\Cref{sec:eval-writeloss-cell} runs both arms under the write-loss fault and
+refutes what we registered: neither arm withheld, because \texttt{WAITAOF}
+returned success after the device had stopped accepting writes. The threat that
+remains here is the one that result creates rather than settles: the
+durability guarantee is bounded to storage that reports its own failures, and
+this paper contains no evidence about storage that does not. The finding, its
+counts and its bounds are in \cref{sec:eval-writeloss-cell} and are not repeated
+here.
+
+\paragraph{The write-loss probe runs several layers above hardware, and does not
+need to be closer} The \texttt{dm-flakey} target sits on a loop device backed by
+a file on the WSL2 root filesystem, itself a virtual disk on the host. The
+layering is irrelevant to the claim, because \texttt{dm-flakey} \emph{is} the
+boundary under test: the experiment asks whether a \texttt{WAITAOF}
+acknowledgment corresponds to bytes that have crossed a chosen point in the
+storage path before that point stops accepting writes, and everything below the
+target is on the far side of it in both arms equally. What the layering
+\emph{would} threaten is a claim about absolute fsync latency on real hardware,
+which we do not make from this probe, since the barrier's cost comes from
+the deployment table in the supplementary material; or a claim that a
+real power cut cannot do worse,
+which we explicitly do not make above.
+
+\paragraph{No process-level fault can exercise the barrier's durability at all}
+Stated separately because a reader is most likely to have assumed the other way.
+\texttt{appendfsync everysec} defers the \texttt{fsync(2)} and not the
+\texttt{write(2)}, so a \texttt{SIGKILL} of Redis loses nothing that
+\texttt{appendonly yes} was not already keeping ($\ProcessKillUnackLost{}$, and
+$n{=}\KillCanaryN{}$ canaries in the ablation cells). \textbf{Under a process
+fault the barrier's contribution is prevention (\cref{sec:eval-prevention},
+$p=\UnwantedP{}$, replicated at
+[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] effects prevented)
+and not durability}, and any reading of the barrier as protecting the record
+from a crashed Redis process is wrong.
+
+\paragraph{The barrier is evaluated under crash faults only} Every prevention
+measurement here delivers an F3 crash-stop of the state store, a class in which
+the arms are separated by a \emph{timing} difference and nothing else: AEP-full
+has one extra Redis-dependent step, and the fault must land in a window B3 has
+already left. That window can be narrowed and measured
+(\cref{sec:eval-prevention}) but not closed: a fault that guarantees
+\texttt{WAITAOF} cannot return also blocks the two Redis calls B3 makes after
+the same checkpoint. The arm that would separate them by construction,
+disabling the fsync at the checkpoint alone, was designed and not run: it is
+a configuration change rather than a fault, it instantiates a failure class the
+model does not contain, and the controlled fault had already reduced the
+between-session spread to \ArmASpreadMax{} count per class. So the prevention
+guarantee is evaluated where durability is \emph{raced for} and lost, not where
+it is \emph{unavailable}; the latter is untested.
+
+% Continues the paragraph "The negative-only class was measured on a mock
+% aggregate", whose first sentences stay in Section 9 of the main text.
+Three properties of the harness bound what the results say. The
+stale-read knob applies to every aggregate read, $a_0$ included, which the
+design document did not intend; this was declared before collection. A stale
+$a_0$ is the safe direction, since a lower baseline can only turn a refutation
+into retained ambiguity, and at $\rho=0$ it is inert: before an execution's own
+$a_0$ read its target has received no increment, so the stale and the fresh
+value coincide. H3 is evaluated at $\rho=0$ for that reason. Second, the runs
+with a foreign writer in which no foreign increment was delivered all lie at
+\path{before_intent_write}, the pre-registered exception: the worker dies
+before any intent exists, the run is short, and there is nothing to recover.
+Third, the foreign writer is a Poisson process at one rate on a per-resource
+aggregate; it reduces the benefit (\cref{sec:eval-n1}), and bursty or
+adversarial writers, other rates, and endpoint-wide aggregates are not in the
+design, so the size of that reduction is specific to this configuration.
+
+\paragraph{The dispatch guard assumes trusted same-process code} The guard
+prevents accidental or ordinary control-flow bypass through the supported
+dispatch API, and its registry detects copying, reuse and scope mismatch. It is
+not a cryptographic capability: Python's underscore naming,
+object-construction checks and closure placement are not security boundaries,
+and code running in the same interpreter can reach module internals or bypass
+the API altogether. The implementation therefore enforces a protocol invariant
+only under a trusted-code assumption; a hostile-extension threat model would
+require a separately enforced process or service boundary.
+
+\paragraph{B4 is not Temporal} B4 shares exactly one mechanism with a production
+durable-execution engine: durable history, replay, and at-least-once activity
+re-execution. It does not model heartbeating, backoff timing, task queues,
+versioning, or determinism checking. Its re-execution policy is the vendor's
+documented default and is quoted as such~\cite{temporal-retry}, but the decision
+is our code. No claim about Temporal's throughput, latency, maturity or
+correctness as a product is made or supported anywhere in this paper. B4 and B4b
+\emph{bracket} the configuration space rather than survey it: a deployment could
+set Maximum Attempts to 3, add a heartbeat, or make the activity idempotent.
+The first two land between our two points on the same duplicate/loss trade, and
+the third leaves the problem this paper is about.
+
+\paragraph{B4 is our model of a durable-execution engine, and no rate here is
+the engine's} \Cref{sec:eval-rq1} reports the production engine run against the
+same endpoint in both configurations B4 and B4b instantiate, together with the
+four things that bound it. The threat this leaves is narrow: every B4 and B4b
+rate in this paper is our implementation's, and no rate here should be read as
+any engine's. We registered that obligation before collecting the engine data
+rather than after seeing it. We do not compare the engine's rates against B4's,
+for the reason \cref{sec:eval-rq1} gives.
+
+\paragraph{Test counts are not protocol assurance} The suite's size is evidence
+about the artifact's hygiene, not about the protocol's behavior under faults.
+The evidence for the latter is the fault-injection matrix.
+
+\subsection{Internal validity}
+
+\paragraph{The decomposition narrows our own novelty claim}
+\Cref{sec:eval-detection} attributes the detection guarantee to the pre-dispatch
+record and the transition table's missing re-entry edge, not to the barrier
+machinery of contribution C2. The two claims therefore rest on different
+evidence. Detection rests on write-ahead logging plus a state-machine property
+that is a few lines of Lua, measured across the whole matrix. Prevention rests
+on the barrier, and is evaluated at one crash point on one host, a narrower
+scope. Within it the effect replicated across \ReplicationSessions{}
+further sessions at
+[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] effects prevented,
+the only session-clustered interval in this paper that excludes zero. The
+composition being novel was never the argument (\cref{sec:related}); what is new
+is the semantics, and the ablation says which half delivers which under the
+faults it covers.
+
+The cell is no longer one collection under one injector.
+\Cref{sec:eval-prevention} leads with a \emph{controlled} fault (the
+container frozen before it is killed, landing in \ControlledLanding{}\,ms
+against \UncontrolledLanding{}\,ms) over \ArmASessions{} sessions and the
+\ArmAClasses{} capability classes the matrix exercises. AEP-full's unwanted-applied rate is
+\ArmAAepRate{} against B3's \ArmABthreeRate{}, with a between-session spread of
+\ArmASpreadMax{} count per class: a measured quantity with a stated spread
+rather than one draw from a distribution we could only name. \textbf{It is
+bounded by measurement rather than by prediction, and that cost us a
+pre-registration.} We registered [\ArmABoundLow{},\,\ArmABoundHigh{}] before
+collecting, derived from the injector's landing latency as a fraction of the
+\texttt{WAITAOF} window, and the observed \ArmAAepRate{} fell \emph{below} it.
+Both of the model's premises fail on measurement: \ModelAcksPastLanding{} of
+\ModelAckN{} uncontrolled runs acknowledged after that landing had supposedly
+passed and the same injector call runs \ModelInSituRatio{}$\times$ the bench
+figure in situ, and the wait is not uniform: \ModelEmpiricalWindow{} of waits
+fall under \ControlledLanding{}\,ms where uniformity assigns
+\ModelUniformWindow{}. Take the measured rate and its spread, not the bound.
+
+\textbf{The residual is real and irreducible under this fault class.} AEP-full
+still applied \ArmAAepApplied{} effects in \ArmAAepN{} executions, and no
+crash-class fault can drive that to zero, for the reason given under construct
+validity. The uncontrolled cell agrees in direction and its magnitude still
+moves: \ReplicationSessions{} collections ranged
+\ReplicationAepMin{}--\ReplicationAepMax{} applied effects out of
+\AepKillRuns{}. Attributing that movement to kill latency did not succeed at
+this design's precision: \KillLatencyPerSession{}\,ms per session, mean
+\KillLatencyMean{}\,ms, 95\% interval
+[\KillLatencyLow{},\,\KillLatencyHigh{}], a half-width
+\KillLatencyPrecisionRatio{} times that mean, containing zero because the
+sessions disagree. \UnwantedPrevented{} is one draw from that distribution;
+\ArmAAepRate{} is not.
+
+\paragraph{The detection finding has no referent outside this artifact} The
+decomposition above is established by an ablation, AEP-full against itself
+with the barrier removed, and an ablation is internal by construction. That
+is the right instrument for \emph{attributing} an effect to a mechanism, but it
+cannot corroborate the resulting claim from outside. Nothing external to this
+artifact establishes that a pre-dispatch record without an fsync barrier
+suffices for detection: the proposition is supported by two systems we wrote,
+measured by a harness we wrote, against a provider we wrote. The oracle's
+independence (below) addresses whether we counted correctly, not whether the
+finding generalizes beyond our implementation of the pattern. That is the
+structural cost of the instrument, and it applies to the claim this paper
+most depends on.
+
+\paragraph{The matrix found defects in our own measurement, including one that
+would have inflated counts} Three are on the record: a resume defect that
+merged stale event shards into a re-attempted run's log, double-counting
+executions; a supervisor that abandoned its lease instead of waiting, alongside
+non-idempotent execution-state seeding, both flattering a \emph{baseline} and
+so biasing against our own hypothesis; and a destructive integration suite run
+beside a live collection, which replaced the matrix's Redis underneath it. All
+three are fixed and the affected runs re-collected; none of the discarded runs
+contributes a number here. The runner now refuses to start beside a host-level
+fault injector and records the server's \texttt{run\_id} with every run, and
+the supplementary material gives each incident in full. A fault-injection
+harness is a stronger verification tool than a unit suite, which cuts both
+ways: there may be defects it has not found.
+
+\paragraph{Ambiguity is counted from the oracle, not from self-report} A system
+that declared ambiguity liberally could otherwise score well by saying ``I do
+not know'' about everything. Duplicates and lost effects are counted by
+comparing the provider's independently written ledger against the system's
+records; the analysis is prevented by a parsed source gate from reading live
+protocol state.
+
+\paragraph{The oracle is independent, not infallible} The provider ledger is
+written outside the systems under test, and every completed run is reconciled
+against it, but the provider and ledger share one implementation and one host.
+One voided run demonstrates that this oracle can fail: its event log and ledger
+disagreed while sibling and repeated runs agreed. The repository retains the
+aggregate record of that exclusion, and the voided run's raw directory (its
+event log, its ledger and a \texttt{README} giving the reason) is in the
+published archive under \texttt{voided/}, so the disagreement can be read
+rather than taken on trust. A second provider
+% The run is archive root 'voided' of the 2026-09-03 archive (manifest
+% 87fa2d53...): 1 run directory, 24 files, at
+% voided/b4b_durable_workflow_at_most_once-before_intent_write-
+% notifications-6451e4c7-r1.attempt-1/ alongside voided/README.md.
+% Verified 2026-09-16 against ARCHIVE-METADATA.json and MANIFEST.sha256;
+% docs/29 3 lists it in the record's description. The previous wording
+% -- 'must be included in the external archive before submission' -- was a
+% note to the authors that had been true when written and was published.
+implementation or an external observer would reduce this common-mode doubt;
+neither is present.
+
+\paragraph{One author implemented every system under comparison} B0--B2 are
+small enough to inspect, each carries a machine-readable descriptor that tests
+check against its implementation, and B4's re-execution policy is defended
+against the vendor's own documentation in the artifact. That is mitigation, not
+elimination: a baseline written by the people proposing the alternative is a
+structural conflict, and the artifact is released partly so the baselines can be
+re-implemented by someone else.
+
+\subsection{External validity}
+
+\paragraph{Single node, single trust domain} One Redis instance, no replica, no
+consensus. \Cref{tab:nonclaims} lists what this forecloses. One residual
+interacts with the results: an AOF rewind can un-fence a lease, since lock keys
+are by design not barriered, and the fix is HA rather than anything local.
+
+\paragraph{Concurrency coverage is narrow} The harness exercises crash and
+takeover with two workers, so stale-owner and successor paths are covered, but
+it does not sustain live contention among many workers for the same execution or
+endpoint resource. The evaluation therefore supports fencing and recovery under
+the measured takeover schedule, not a scalability or fairness claim for
+high-contention deployments. Concurrent-claim rejection is exercised by the test
+suite; the fault-injection matrix supplies no contention-regime evidence for P1.
+
+% Continues "Platform, and a development/measurement split", whose first
+% paragraph stays in Section 9 of the main text; the paragraphs after it
+% close the External validity subsection.
+We treat this as a limitation rather than a defect to be fixed before
+publication, and the specific thing it costs is worth naming. Every absolute
+median here carries an unmeasured platform term, and the way to measure it is
+not to re-collect the evaluation on bare metal but to re-collect \emph{one frozen
+cell} there and compare: the crash-free \texttt{everysec} cell of AEP-full and
+B3 is thirty runs and about an hour, it is the cell both barrier figures come
+from, and its archive manifest makes the comparison exact rather than
+approximate. Until that exists, a reader should treat the increments as this
+platform's and the ordering as the claim.
+
+\paragraph{The motivating traces come from our own harness} \Cref{sec:motivating}
+reproduces failures in baselines we implemented, not in deployed systems. It
+establishes that the failure modes are reachable under the stated fault model;
+it is not evidence about their frequency in production deployments, and we have
+none. A field study of how often such systems meet non-idempotent endpoints
+without idempotency keys would strengthen the motivation considerably.
+
+\paragraph{Coverage of the matrix is partial, and the gaps are named} The full
+plan is \MatrixPlanRuns{} runs; we collected \RunsCollected{}, comprising
+\ExecutionsCollected{} executions over \CellsCollected{} cells, chosen to answer
+the research questions rather than to fill the grid.
+% source: experiments/results/matrix/MANIFEST.md, which lists the run count
+% for every cell, and analysis/coverage.json.
+The supplementary material enumerates six named gaps: five since closed and
+recorded there with what closing them changed, and one still open, a run that
+did not complete.
+% closures verified 2026-09-16 against the tracked collections:
+% experiments/results/ws5-2026-09-10/t2-p30/analysis/coverage.json (regime p30)
+% and .../t2-keying/analysis/coverage.json (readback_keyings
+% [ORACLE_FINGERPRINT]). The one still open is the interrupted directory
+% counted in experiments/results/matrix/MANIFEST.md.
+Two qualifications from that enumeration bear on the main results
+and are stated here rather than only there: every collection in this paper comes
+from \emph{one host}, so the prevention effect's dependence on host timing is
+measured \emph{on} that host rather than established \emph{across} hosts; and
+completing a previously partial cell changed its value materially, so a partial
+cell should be read as unrepresentative rather than merely imprecise. A rate we
+did not measure is absent from the tables rather than interpolated, and the
+manifest shipped with the results states the run count for every cell.
+
+\paragraph{One endpoint for the cost measurement} RQ3's cells were collected
+against a single endpoint. Overhead should not depend on an endpoint's
+reconciliation capability in a crash-free run, since no read-back occurs, but
+that is an argument and not a measurement.
+
+\subsection{Conclusion validity}
+
+\paragraph{What fifteen runs per arm settled, and what they did not} The
+timing cells were re-collected at fifteen crash-free runs per arm under both
+fsync policies, and the two questions they were meant to separate came apart.
+The barrier's cost under \texttt{everysec} is now pinned:
+\BarrierCostFifteen{}\,ms,
+[\BarrierCostFifteenLow{}, \BarrierCostFifteenHigh{}]. The protocol's cost
+apart from the barrier is not, under either pre-registered reading of B3's
+bimodal arm, and both intervals contain zero (\cref{sec:eval-rq3}). That is a
+statement about resolution and not about the effect: a residual of a few tens of
+milliseconds on a two-second call is below what fifteen runs of this workload
+can separate from nothing, and more runs would narrow it rather than move it. A
+deployment that needs a latency budget should measure its own. The four medians
+in the supplementary's deployment table are the earlier three-run cells and
+are shown as the
+deployment points they were collected to compare, not as the source of the
+costs quoted above.
+
+\paragraph{A failure to reject is not a null result here, and under the sign
+test that is a theorem} Two comparisons in this paper fail to exclude zero for
+reasons of precision rather than of effect: the kill-latency attribution above,
+whose half-width is wider than the mean it brackets, and the capability-class
+sweep reported in the supplementary material, where the applied-effect column
+moved, contradicting our own registered prediction, while the
+session-clustered interval still contains zero because the sessions disagree
+with one another.
+
+For both, the weaker reading is not available. Each rests on four paired
+sessions, and with $n$ paired sessions the smallest attainable two-sided
+sign-test $p$-value is $2/2^{n}$, which at $n=4$ is
+$\SignFloorFour{}$. \textbf{Under the sign test, no effect size however large
+could have produced a rejection at $\alpha=0.05$ from these designs.} Six
+sessions is the smallest at which that test becomes capable of rejecting at all
+($2/2^{6} = \SignFloorSix{}$).
+
+\textbf{That is a statement about the sign test and not about four-session
+designs.} The same design rejects under the $t$-analysis we report elsewhere:
+the prevention replication is four paired sessions and its interval excludes
+zero (\cref{sec:eval-prevention}). So the asymmetry a reader may notice is
+real, and the reason is the quantity rather than the arithmetic. We use the
+$t$-interval wherever the session differences are the measurement, which is all
+three of these comparisons, and we quote the sign-test floor only to say what a
+rank test could have detected at this $n$. Read that way, all three are
+reported on one standard: an interval, and its width beside its mean. Neither
+of the two should be read as evidence that the effect is absent, and neither is
+offered as one.
+
+We stopped at four sessions by choice rather than for want of machine
+time, and the class sweep is reported as a bound rather than as a test.
+A further session was collected far enough to establish that it could
+not be pooled with the first four: the original sessions run one arm to
+completion and then the other, while the harness now alternates the arms
+run by run, a change made because the block order makes arm and drift
+collinear and therefore not separable by any number of sessions. Adding
+interleaved sessions to blocked ones would put two designs inside one
+paired test. Each session directory carries a note recording its order and
+what that confounds.
+
+\paragraph{One results directory was destroyed during tooling work and
+recovered from the archive} The raw runs behind the \texttt{appendfsync
+always} cell were deleted from a working checkout by a collection script
+whose clean path defaulted to on, and were restored from the verified
+evidence archive, whose manifest covers them by name and digest; the
+derived results are unchanged and remain recomputable from raw.
+% The archive's MANIFEST.sha256 digest is recorded in ARTIFACT.md 5; the
+% recovery verified 112 of 112 files against it with zero mismatches.
+
+\paragraph{Timing hygiene, and what it cost us} The host's modern-standby
+setting suspended it mid-run during earlier collection, silently inflating
+wall-clock durations. We now require both a pre-run declaration that the host
+cannot suspend and a per-run wall-versus-monotonic check. The gate is strict
+enough that \emph{no} run collected before it existed contributes a timing
+number, and it costs us coverage: recovery-latency distributions are not
+reported (the supplementary material, \emph{RQ4: recovery}) because the
+gated crashed runs are too few, and
+we prefer the gap to ungated numbers.
+
+\subsection{The development/measurement split}
+\label{app:threats-devsplit}
+% Moved from "Platform, and a development/measurement split" (Section 9).
+Development and part of the test suite run on the Windows host; \emph{every}
+number in \cref{sec:evaluation} comes from the Linux tree against real Redis.
+The locally runnable Windows suite and the artifact's Linux suite are checked
+separately, while the Linux evidence is the one the measurements rest on.
+
+\subsection{No escalation mechanism}
+\label{app:threats-escalation}
+% Moved from "Declared ambiguity is not evaluated as an operational outcome"
+% (Section 9).
+Relatedly, the
+artifact has no escalation \emph{mechanism} (\cref{tab:nonclaims}): reaching the
+terminal state pauses the execution and alerts nobody.
+

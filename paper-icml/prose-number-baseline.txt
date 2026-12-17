@@ -5,12 +5,12 @@
 # the gate (STALE), so this file can only shrink. Do not add lines by
 # hand: a new hand-typed number must fail.
 # Format: <file> | <literal> | <stripped line>  (one line per hit)
-paper-icml/sections/09-artifact.tex | 11 | files) and a 2026-09-15 extension covering the trees it did not reach (11
-paper-icml/sections/09-artifact.tex | 1\,332 | roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
-paper-icml/sections/09-artifact.tex | 18\,494 | roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
-paper-icml/sections/09-artifact.tex | 2\,790 | roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
-paper-icml/sections/09-artifact.tex | 44\,794 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
-paper-icml/sections/09-artifact.tex | 848 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
-paper-icml/sections/09-artifact.tex | 42 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
-paper-icml/sections/09-artifact.tex | 26\,300 | extracted and checked file-by-file before deposit, 26\,300 and 18\,494
-paper-icml/sections/09-artifact.tex | 18\,494 | extracted and checked file-by-file before deposit, 26\,300 and 18\,494
+paper-icml/appendix.tex | 11 | files) and a 2026-09-15 extension covering the trees it did not reach (11
+paper-icml/appendix.tex | 1\,332 | roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
+paper-icml/appendix.tex | 18\,494 | roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
+paper-icml/appendix.tex | 2\,790 | roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
+paper-icml/appendix.tex | 44\,794 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
+paper-icml/appendix.tex | 848 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
+paper-icml/appendix.tex | 42 | and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
+paper-icml/appendix.tex | 26\,300 | extracted and checked file-by-file before deposit, 26\,300 and 18\,494
+paper-icml/appendix.tex | 18\,494 | extracted and checked file-by-file before deposit, 26\,300 and 18\,494

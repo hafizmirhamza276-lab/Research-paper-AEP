@@ -17,39 +17,36 @@
 paper-icml/sections/03-model.tex | Redis~7.2 | software version (Redis 7.2.5, the pinned image)
 paper-icml/sections/05-implementation.tex | Python~3.13 | software version
 paper-icml/sections/05-implementation.tex | Redis~7.2.5 | software version (the pinned image)
-paper-icml/sections/06-evaluation.tex | Redis 7.2.5 | software version
-paper-icml/sections/06-evaluation.tex | (7.2.5, | software version
+paper-icml/appendix.tex | Redis 7.2.5 | software version
+paper-icml/appendix.tex | (7.2.5, | software version
 paper-icml/sections/08-threats.tex | Windows~11 | software version (host operating system)
 
 # --- statistical conventions --------------------------------------------
-paper-icml/sections/06-evaluation.tex | 95\% Wilson | confidence level, a chosen convention
-paper-icml/sections/06-evaluation.tex | 97.5th quantile | the normal quantile a two-sided 95% interval uses; a mathematical constant
-paper-icml/sections/06-evaluation.tex | not 95\% | confidence level, a chosen convention
-paper-icml/sections/06-evaluation.tex | 95\% interval | confidence level, a chosen convention
-paper-icml/sections/08-threats.tex | 95\% interval | confidence level, a chosen convention
+paper-icml/appendix.tex | 95\% Wilson | confidence level, a chosen convention
+paper-icml/appendix.tex | 97.5th quantile | the normal quantile a two-sided 95% interval uses; a mathematical constant
+paper-icml/appendix.tex | not 95\% | confidence level, a chosen convention
 paper-icml/appendix.tex | 95\% interval | confidence level, a chosen convention
-paper-icml/sections/06-evaluation.tex | at least 80\% | Bonferroni joint coverage implied by the stated 95% intervals; derived from the design, not measured
-paper-icml/sections/07-related.tex | at least 80\% | Bonferroni joint coverage implied by the stated 95% intervals; derived from the design, not measured
+paper-icml/sections/06-evaluation.tex | 95\% interval | confidence level, a chosen convention
 paper-icml/appendix.tex | at least 80\% | Bonferroni joint coverage implied by the stated 95% intervals; derived from the design, not measured
-paper-icml/sections/08-threats.tex | =0.05$ | significance level, a chosen convention
-paper-icml/sections/06-evaluation.tex | can reach is $0.1$ | the smallest two-sided exact p for three against three; a property of the design, not of the data
+paper-icml/appendix.tex | =0.05$ | significance level, a chosen convention
+paper-icml/appendix.tex | can reach is $0.1$ | the smallest two-sided exact p for three against three; a property of the design, not of the data
 
 # --- protocol and configuration constants -------------------------------
-paper-icml/sections/03-model.tex | B 15$\,s | protocol constant: the lease buffer B (aep_core configuration)
-paper-icml/sections/04-protocol.tex | 24 hours | protocol constant: default escalation time budget
-paper-icml/sections/04-protocol.tex | retention floor of 31 | protocol constant: retention floor in days
-paper-icml/sections/06-evaluation.tex | a $1\,000$\,ms | configuration constant: the 1 s appendfsync everysec period / WAITAOF window (three lines: WAITAOF window, kill window, fsync period)
-paper-icml/sections/06-evaluation.tex | U(0, 1\,000) | configuration constant: the 1 s WAITAOF window the model assumes
-paper-icml/sections/06-evaluation.tex | $200$\,ms later | harness setting: the fault injector's delivery delay
-paper-icml/sections/06-evaluation.tex | constant $2\,000$\,ms delay | harness setting: the mock provider's configured delay
-paper-icml/sections/07-related.tex | {500}s | HTTP status code, not a number
-paper-icml/sections/07-related.tex | at least 24 hours | constant of the cited specification (Idempotency-Key draft)
+paper-icml/appendix.tex | B 15$\,s | protocol constant: the lease buffer B (aep_core configuration)
+paper-icml/appendix.tex | 24 hours | protocol constant: default escalation time budget
+paper-icml/appendix.tex | retention floor of 31 | protocol constant: retention floor in days
+paper-icml/appendix.tex | a $1\,000$\,ms | configuration constant: the 1 s appendfsync everysec period / WAITAOF window (three lines: WAITAOF window, kill window, fsync period)
+paper-icml/appendix.tex | U(0, 1\,000) | configuration constant: the 1 s WAITAOF window the model assumes
+paper-icml/appendix.tex | $200$\,ms later | harness setting: the fault injector's delivery delay
+paper-icml/appendix.tex | constant $2\,000$\,ms delay | harness setting: the mock provider's configured delay
+paper-icml/appendix.tex | {500}s | HTTP status code, not a number
+paper-icml/appendix.tex | at least 24 hours | constant of the cited specification (Idempotency-Key draft)
 
 # --- design parameters (settings of the experiment, not outcomes) -------
-paper-icml/sections/06-evaluation.tex | a $30\%$ crash probability | design parameter: the crash-probability regime's name
+paper-icml/appendix.tex | a $30\%$ crash probability | design parameter: the crash-probability regime's name
 paper-icml/appendix.tex | The $30\%$ crash-probability | design parameter: the crash-probability regime's name
 paper-icml/appendix.tex | at $30\%$ and | design parameter: the crash-probability regime's name
 
 # --- dates ----------------------------------------------------------------
-paper-icml/sections/09-artifact.tex | 2026-09-03 | archive build date, an identifier
-paper-icml/sections/09-artifact.tex | 2026-09-15 | archive build date, an identifier
+paper-icml/appendix.tex | 2026-09-03 | archive build date, an identifier
+paper-icml/appendix.tex | 2026-09-15 | archive build date, an identifier

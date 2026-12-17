@@ -33,6 +33,10 @@
 # PATH GATE and AI-LANGUAGE GATE run on EVERY build (both normal and
 # anonymous), same as scripts/build_paper.sh, because a repository path or
 # an AI-tool word is wrong in every variant.
+#
+# PAGE GATE (phase 72) runs on every build too: scripts/check_icml_pages.py
+# measures the main text (everything before the References heading) in the
+# staged PDF and fails above the ICML 8-page limit (docs/42 section 13).
 set -euo pipefail
 
 ANON=0
@@ -310,6 +314,18 @@ echo
 echo "=== hand-typed numbers in the prose ==="
 if ! "${RUNNER[@]}" scripts/check_prose_numbers.py \
   --paper "$PAPER_ICML" --root "$(dirname "$PAPER_ICML")"; then
+  failures=$((failures + 1))
+fi
+
+# Phase 72 (ICML-6). The ICML page limit: at most 8 pages of main text, that
+# is, of everything typeset before the References heading (docs/41 S1 row F1;
+# references and appendix are uncounted). Measured from the staged PDF by the
+# position of the References heading, column-aware; fails closed when the
+# heading cannot be found. Runs on both builds: the limit applies to both.
+echo
+echo "=== ICML page limit (main text before the references) ==="
+if ! "${RUNNER[@]}" scripts/check_icml_pages.py --sections \
+  "$BUILD_DIR/${JOB}.pdf"; then
   failures=$((failures + 1))
 fi
 
