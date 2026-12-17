@@ -3971,6 +3971,62 @@ def n1_macros(
                 "parsed not imported",
                 "docs/41 sec. 3.1 row '4 capability classes'"))
 
+    # --- design levels (phase 71) -----------------------------------------
+    # The settings of the experiment, read from where the analysis and the
+    # collector recorded them. Each is read from per_cell and cross-checked
+    # against the run-level file, so a cell that ran at a different level
+    # than the analysis says stops the generator.
+    p71 = "phase-70 report 'Macros requested' (phase 71)"
+    q_levels = sorted({float(c["q"]) for c in cells})
+    need(q_levels == sorted({float(r["stale_read_probability"])
+                             for r in progress}),
+         "per_cell q levels != matrix-progress stale_read_probability levels")
+    q_pos = [q for q in q_levels if q > 0]
+    need(len(q_pos) == 2, f"want exactly two positive q levels, got {q_pos}")
+    for name, q in (("NegOnlyStaleLow", q_pos[0]), ("NegOnlyStaleHigh", q_pos[1])):
+        out.append((name, f"{q:g}",
+                    f"{src} | {'smallest' if q == q_pos[0] else 'largest'} "
+                    "positive distinct per_cell.q; equals "
+                    f"{prog}.stale_read_probability levels", p71))
+    rho_levels = sorted({float(c["rho"]) for c in cells})
+    need(rho_levels == sorted({float(r["foreign_writer_rate"])
+                               for r in progress}),
+         "per_cell rho levels != matrix-progress foreign_writer_rate levels")
+    rho_pos = [r for r in rho_levels if r > 0]
+    need(len(rho_pos) == 1, f"want exactly one positive rho level, got {rho_pos}")
+    h2p_rho = float(analysis["h2_prime"]["per_rho"][0]["rho"])
+    need(abs(h2p_rho - rho_pos[0]) < 1e-6,
+         "h2_prime.per_rho[0].rho != the positive per_cell rho")
+    period = 1.0 / rho_pos[0]
+    need(abs(period - round(period)) < 1e-6 * period,
+         f"1/rho = {period!r} is not a whole number of seconds; "
+         "the 1/n rendering would round")
+    out.append(("NegOnlyForeignRate", f"1/{round(period)}",
+                f"{src} | the positive distinct per_cell.rho "
+                f"({rho_pos[0]!r}/s), rendered 1/n with n = 1/rho; equals "
+                f"{prog}.foreign_writer_rate and h2_prime.per_rho[0].rho "
+                f"({h2p_rho}) to 1e-6", p71))
+    per_cell_runs = {int(c["runs"]) for c in cells}
+    need(len(per_cell_runs) == 1, f"per_cell.runs is not constant: {per_cell_runs}")
+    per_key = {}
+    for r in progress:
+        per_key[r["cell_key"]] = per_key.get(r["cell_key"], 0) + 1
+    need(set(per_key.values()) == per_cell_runs and len(per_key) == len(cells),
+         "runs per cell_key in matrix-progress != per_cell.runs")
+    out.append(("NegOnlyRunsPerCell", tex_int(per_cell_runs.pop()),
+                f"{src} | per_cell.runs (constant over all {len(cells)} "
+                f"cells); equals the runs per cell_key in {prog}", p71))
+    per_run = {int(r["executions_per_run"]) for r in progress}
+    need(len(per_run) == 1, f"executions_per_run is not constant: {per_run}")
+    execs_per_run = per_run.pop()
+    need(all(int(c["executions"]) == int(c["runs"]) * execs_per_run
+             for c in cells),
+         "per_cell.executions != per_cell.runs * executions_per_run")
+    out.append(("NegOnlyExecsPerRun", tex_int(execs_per_run),
+                f"{prog} | executions_per_run (constant over all runs); "
+                "per_cell.executions = per_cell.runs times it in every cell",
+                p71))
+
     # --- H1 -------------------------------------------------------------
     h1 = analysis["h1"]
     q0 = [c for c in cells if c["arm"] == N1_ARM_N and float(c["q"]) == 0.0]
@@ -4039,6 +4095,32 @@ def n1_macros(
                 f"{src} | h2_prime.per_rho[0].bound, three decimals; the "
                 "pre-registered clause-(a) bound",
                 "phase-69 prompt, H2' (not in docs/41)"))
+    # The rho difference (phase 71). The POINT is computed here from the two
+    # shares the file stores, and must agree with the stored difference; the
+    # interval is the analysis's run-clustered bootstrap of the difference,
+    # which cannot be rebuilt from the two marginal intervals, so it is read.
+    delta = float(prime["point"]) - float(rho["removed_share_0"])
+    stored = rho["diff_rho_minus_0"]
+    need(abs(delta - float(stored["point"])) < 1e-9,
+         "removed_share_rho.point - removed_share_0 != diff_rho_minus_0.point")
+    need(float(stored["ci_low"]) <= delta <= float(stored["ci_high"]),
+         "diff_rho_minus_0 interval does not contain the point")
+    for suffix, value, how in (
+        ("", delta, "h2_prime.per_rho[0].removed_share_rho.point minus "
+         "h2_prime.per_rho[0].removed_share_0, computed here; equals the "
+         "stored diff_rho_minus_0.point"),
+        ("Low", float(stored["ci_low"]),
+         "h2_prime.per_rho[0].diff_rho_minus_0.ci_low (run-clustered interval "
+         "of the difference; read, not recomputable from the marginals)"),
+        ("High", float(stored["ci_high"]),
+         "h2_prime.per_rho[0].diff_rho_minus_0.ci_high (as Low)"),
+    ):
+        text = tex_fixed(value, 3)
+        if text.startswith("-"):
+            text = "\\ensuremath{-}" + text[1:]
+        out.append((f"NegOnlyHTwoPrimeDelta{suffix}", text,
+                    f"{src} | {how}; three decimals, signed (rho minus 0)",
+                    "phase-70 report 'Macros requested' (phase 71)"))
     out.append(("NegOnlyHTwoPrimeVerdict", str(h2p["verdict"]),
                 f"{src} | h2_prime.verdict", "phase-69 prompt, verdicts"))
 
@@ -4138,6 +4220,218 @@ def n1_macros(
     out.append(("TlcNegOnlyDepth", tex_int(int(new_class[0]["depth"])),
                 f"{rep} | the same row, DEPTH",
                 "phase-69 prompt, TLA+ (not in docs/41)"))
+
+    # --- counterexample lengths (phase 71) ------------------------------
+    # Table 'modelchecking' prints COUNTEREXAMPLE LENGTHS (states in the
+    # trace), not the DEPTH column above. Phase 57 stores each must-fail
+    # trace as its action sequence, 'Init -> A -> ... ' (single worker,
+    # final model); the length is the number of states in that sequence.
+    traces = tlc_counterexample_lengths(tla_report, TLA_TRACE_HEADING)
+    for name, config in TLC_STEP_MACROS:
+        need(config in traces, f"no stored counterexample for {config}")
+        prop, length = traces[config]
+        need(expect.get(config) == f"fail {prop}",
+             f"{config}: stored trace violates {prop} but its EXPECT header "
+             f"says {expect.get(config)!r}")
+        out.append((name, tex_int(length),
+                    f"{rep} | '{TLA_TRACE_HEADING}' line {config}: states in "
+                    f"the stored trace (violates {prop}); a length, not the "
+                    "DEPTH column",
+                    "phase-70 report 'Macros requested' (phase 71)"))
+    return out
+
+
+#: Phase 71. The block of stored counterexample traces in TLA_REPORT: a line
+#: that STARTS with this text, followed by a fenced block of
+#: ``<config> (<kind> <Property>): Init → A → ...``. A pointer, not a value.
+TLA_TRACE_HEADING = "The nine existing counterexamples, as action sequences"
+#: (macro, config) for the three rows of the model-checking table whose
+#: lengths the scanner flagged (phase 70, baseline rows 1--3).
+TLC_STEP_MACROS = (
+    ("TlcStepsUntruthfulDup", "untruthful-endpoint-duplicate"),
+    ("TlcStepsNoReconcileDelay", "no-reconcile-delay"),
+    ("TlcStepsOperator", "operator"),
+)
+_TLC_TRACE = re.compile(
+    r"^(?P<name>[A-Za-z0-9-]+) \((?:Invariant|Action property) "
+    r"(?P<prop>[A-Za-z0-9_]+)\): (?P<trace>Init( → [A-Za-z]+)*)\s*$"
+)
+
+
+def tlc_counterexample_lengths(report: Path,
+                               heading: str) -> dict[str, tuple[str, int]]:
+    """``config -> (violated property, states in the trace)``.
+
+    Refuses on a missing or duplicated heading, a missing block, a line that
+    does not parse, or a config listed twice.
+    """
+    lines = report.read_text(encoding="utf-8").splitlines()
+    starts = [i for i, line in enumerate(lines) if line.startswith(heading)]
+    if len(starts) != 1:
+        raise SystemExit(
+            f"paper_tables.py: {report.name} has {len(starts)} lines "
+            f"starting {heading!r}; want exactly 1"
+        )
+    i = starts[0] + 1
+    while i < len(lines) and not lines[i].startswith("```"):
+        i += 1
+    if i == len(lines):
+        raise SystemExit(f"paper_tables.py: no fenced block after {heading!r}")
+    found: dict[str, tuple[str, int]] = {}
+    for line in lines[i + 1:]:
+        if line.startswith("```"):
+            break
+        if not line.strip():
+            continue
+        match = _TLC_TRACE.match(line)
+        if not match:
+            raise SystemExit(f"paper_tables.py: unparsed trace line {line!r}")
+        if match["name"] in found:
+            raise SystemExit(f"paper_tables.py: trace {match['name']} twice")
+        found[match["name"]] = (match["prop"],
+                                len(match["trace"].split(" → ")))
+    if not found:
+        raise SystemExit(f"paper_tables.py: empty trace block after {heading!r}")
+    return found
+
+
+# --- Phase 71 (ICML-5c): the remaining ICML prose numbers ---------------------
+#
+# Three committed sources, each a raw machine output, never a prose table:
+#
+# * MATRIX_PLAN_DUMP -- the planner's own print-out of the FULL RQ1 matrix
+#   plan (``aep.matrix/1``), committed with the initial tree. The collected
+#   432 runs are a subset of it.
+# * ARCHIVE_BUILD / ARCHIVE_VERIFY -- scripts/build_raw_archive.py's and
+#   scripts/verify_raw_archive.py's JSON for the 2026-09-03 raw archive
+#   (manifest digest 87fa2d53...). The 2026-09-15 EXTENSION has no committed
+#   equivalent: its ARCHIVE-METADATA.json and build output live in
+#   /root/aep-raw-archive-ext, outside the repository, and phase 35 records its
+#   counts only in a hand-formatted report table. Its figures, and every total
+#   that includes it, are therefore NOT generated (phase 71 report, BLOCKED).
+# * The matrix's per-execution.csv (the ``--analysis`` directory numbers.tex
+#   reads), for B4b's deferred cell.
+MATRIX_PLAN_DUMP = ROOT / "reports" / "raw" / "e6-matrix-plan-full.txt"
+ARCHIVE_BUILD = ROOT / "reports" / "raw" / "phase11-archive-build.json"
+ARCHIVE_VERIFY = ROOT / "reports" / "raw" / "phase11-archive-verify.json"
+MATRIX_EXECUTIONS = (ROOT / "experiments" / "results" / "matrix" / "analysis"
+                     / "per-execution.csv")
+#: B4b's system name in the matrix.
+BFOURB_SYSTEM = "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE"
+
+_PLAN_RUNS = re.compile(r"^\s+runs planned\s+(?P<runs>\d+)\s*$")
+_PLAN_WALL = re.compile(
+    r"^\s+estimated wall time\s+(?P<hours>\d+\.\d+) h \((?P<seconds>\d+\.\d+) s\)\s*$"
+)
+_PLAN_TIER = re.compile(r"^\s+tier \d+:\s+(?P<runs>\d+) runs,")
+_PLAN_REGIME = re.compile(r"^\s+\S+\s+p\(crash\)=\S+\s+runs=(?P<runs>\d+)\s")
+
+
+def _rel(path: Path) -> str:
+    """The path relative to the repository when inside it, else as given."""
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def icml_macros(
+    plan_dump: Path,
+    archive_build: Path,
+    archive_verify: Path,
+    matrix_executions: Path,
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the phase-71 non-N1 macros."""
+    out: list[tuple[str, ...]] = []
+    tag = "phase-70 report 'Macros requested' (phase 71)"
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(f"paper_tables.py: phase-71 cross-check failed: {why}")
+
+    # --- the full matrix plan -------------------------------------------
+    lines = plan_dump.read_text(encoding="utf-8").splitlines()
+    need(any("matrix plan (aep.matrix/1)" in line for line in lines[:3]),
+         f"{plan_dump.name} is not an aep.matrix/1 plan print-out")
+    runs = [int(m["runs"]) for m in map(_PLAN_RUNS.match, lines) if m]
+    walls = [m for m in map(_PLAN_WALL.match, lines) if m]
+    need(len(runs) == 1, f"{plan_dump.name}: {len(runs)} 'runs planned' lines")
+    need(len(walls) == 1, f"{plan_dump.name}: {len(walls)} wall-time lines")
+    tiers = [int(m["runs"]) for m in map(_PLAN_TIER.match, lines) if m]
+    regimes = [int(m["runs"]) for m in map(_PLAN_REGIME.match, lines) if m]
+    need(bool(tiers) and sum(tiers) == runs[0],
+         "sum of the per-tier runs != runs planned")
+    need(bool(regimes) and sum(regimes) == runs[0],
+         "sum of the per-regime runs != runs planned")
+    seconds = float(walls[0]["seconds"])
+    need(f"{seconds / 3600:.2f}" == walls[0]["hours"],
+         "the plan's hours and seconds disagree")
+    pname = _rel(plan_dump)
+    out.append(("MatrixPlanRuns", tex_int(runs[0]),
+                f"{pname} | 'runs planned'; equals the sum of the per-tier and "
+                "of the per-regime run counts", tag))
+    out.append(("MatrixPlanWallHours", str(round(seconds / 3600)),
+                f"{pname} | 'estimated wall time' seconds / 3600, rounded to "
+                f"whole hours ({walls[0]['hours']} h printed); an estimate, "
+                "not a measurement", tag))
+
+    # --- B4b's deferred cell --------------------------------------------
+    rows = read_rows(matrix_executions)
+    cell = [r for r in rows if r["system"] == BFOURB_SYSTEM
+            and r["crash_point"] == MIS_MAPPED_CRASH_POINT]
+    need(bool(cell), f"no {BFOURB_SYSTEM} rows at {MIS_MAPPED_CRASH_POINT}")
+    need(BFOURB_SYSTEM in DEFERRED_BASELINE_SYSTEMS,
+         f"{BFOURB_SYSTEM} is no longer a deferred-watchdog baseline")
+    stranded = [r for r in cell if r["dispatch_attempts"] == "0"
+                and int(r["applied_effects"]) > 0]
+    regimes_seen = sorted({r["regime"] for r in cell})
+    ename = _rel(matrix_executions)
+    where = (f"system={BFOURB_SYSTEM}, crash_point={MIS_MAPPED_CRASH_POINT} "
+             f"(the deferred cell; regimes {regimes_seen})")
+    out.append(("BfourbDeferredNoDispatchApplied", tex_int(len(stranded)),
+                f"{ename} | {where} | dispatch_attempts=0 AND applied_effects>0",
+                "the same filter \\AbdZeroDispatchApplied applies to the "
+                "phase-53 session", tag))
+    out.append(("BfourbDeferredExecutions", tex_int(len(cell)),
+                f"{ename} | {where} | row count", tag))
+
+    # --- the 2026-09-03 raw archive -------------------------------------
+    build = json.loads(archive_build.read_text(encoding="utf-8"))
+    verify = json.loads(archive_verify.read_text(encoding="utf-8"))
+    roots = build["roots"]
+    entries = int(build["manifest_entries"])
+    checked = verify["steps"]["manifest"]
+    need(int(checked["checked"]) == entries and not checked["problems"],
+         "verify.steps.manifest.checked != build.manifest_entries, or problems")
+    need(sum(int(r["files"]) for r in roots) <= entries,
+         "the roots hold more files than the manifest lists")
+    verdicts = [v for root in verify["comparison"].values()
+                for v in root["files"].values()]
+    plain = sum(1 for v in verdicts
+                if v == "IDENTICAL" or v.startswith("IDENTICAL (producer:"))
+    normalised = sum(1 for v in verdicts if v.startswith("IDENTICAL (normalised"))
+    totals = verify["totals"]
+    need(plain == int(totals["identical"]),
+         "per-file IDENTICAL verdicts != totals.identical")
+    need(normalised == int(totals["identical_normalised"]),
+         "per-file normalised verdicts != totals.identical_normalised")
+    bname = _rel(archive_build)
+    vname = _rel(archive_verify)
+    out.append(("ArchiveOneRoots", tex_int(len(roots)),
+                f"{bname} | len(roots)", tag))
+    out.append(("ArchiveOneRunDirs", tex_int(sum(int(r["runs"]) for r in roots)),
+                f"{bname} | sum(roots.runs)", tag))
+    out.append(("ArchiveOneFiles", tex_int(entries),
+                f"{bname} | manifest_entries; equals {vname} "
+                "steps.manifest.checked, with no problems", tag))
+    out.append(("ArchiveReanalysisIdentical", tex_int(int(totals["identical"])),
+                f"{vname} | totals.identical; equals the per-file IDENTICAL "
+                "verdicts (incl. one 'producer:' note)", tag))
+    out.append(("ArchiveReanalysisNormalised",
+                tex_int(int(totals["identical_normalised"])),
+                f"{vname} | totals.identical_normalised; equals the per-file "
+                f"'IDENTICAL (normalised...' verdicts; differs = "
+                f"{int(totals['differs'])}", tag))
     return out
 
 
@@ -4148,8 +4442,14 @@ def emit_n1_numbers(
     configs: Path = TLA_CONFIGS,
     tla_report: Path = TLA_REPORT,
     capability_source: Path = CAPABILITY_SOURCE,
+    plan_dump: Path = MATRIX_PLAN_DUMP,
+    archive_build: Path = ARCHIVE_BUILD,
+    archive_verify: Path = ARCHIVE_VERIFY,
+    matrix_executions: Path = MATRIX_EXECUTIONS,
 ) -> None:
-    """Write ``numbers-n1.tex``. See the block comment above ``N1_ROOT``."""
+    """Write ``numbers-n1.tex``. See the block comments above ``N1_ROOT``
+    and above ``MATRIX_PLAN_DUMP`` (phase 71, which appends to this file
+    because ``paper-icml/main.tex`` already inputs it)."""
     lines = [
         "% GENERATED by scripts/paper_tables.py -- do not edit.",
         "% Sources: experiments/results/n1-negative-only-2026-12-15/analysis/"
@@ -4158,14 +4458,19 @@ def emit_n1_numbers(
         "matrix-progress.jsonl,",
         "%          formal/configs/*.cfg, "
         "reports/phase-report-57-n1-tla-2026-12-14.md,",
-        "%          aep_core/core/connector_contract.py",
+        "%          aep_core/core/connector_contract.py,",
+        "%          reports/raw/e6-matrix-plan-full.txt,",
+        "%          reports/raw/phase11-archive-build.json,",
+        "%          reports/raw/phase11-archive-verify.json,",
+        "%          experiments/results/matrix/analysis/per-execution.csv",
         "% Each macro carries the file, filter and arithmetic behind it, and the",
-        "% docs/41 item (or phase-69 prompt bullet) it answers.",
+        "% docs/41 item (or phase-69/phase-70 bullet) it answers.",
         "",
     ]
     for name, value, *provenance in n1_macros(
         analysis_path, progress_path, configs, tla_report, capability_source
-    ):
+    ) + icml_macros(plan_dump, archive_build, archive_verify,
+                    matrix_executions):
         lines.extend(f"% {line}" for line in provenance)
         lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
         lines.append("")
@@ -4265,6 +4570,14 @@ def main() -> int:
                         help="directory of TLC *.cfg files with EXPECT headers")
     parser.add_argument("--tla-report", type=Path, default=TLA_REPORT,
                         help="report storing raw run_tlc.sh output")
+    # Phase 71: same policy (committed, read-only, defaulted).
+    parser.add_argument("--matrix-plan-dump", type=Path,
+                        default=MATRIX_PLAN_DUMP,
+                        help="the planner's print-out of the full RQ1 plan")
+    parser.add_argument("--archive-build", type=Path, default=ARCHIVE_BUILD,
+                        help="build_raw_archive.py JSON, 2026-09-03 archive")
+    parser.add_argument("--archive-verify", type=Path, default=ARCHIVE_VERIFY,
+                        help="verify_raw_archive.py JSON, 2026-09-03 archive")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -4354,6 +4667,11 @@ def main() -> int:
         progress_path=arguments.n1_progress,
         configs=arguments.tla_configs,
         tla_report=arguments.tla_report,
+        plan_dump=arguments.matrix_plan_dump,
+        archive_build=arguments.archive_build,
+        archive_verify=arguments.archive_verify,
+        # B4b's deferred cell comes from the SAME matrix numbers.tex reads.
+        matrix_executions=arguments.analysis / "per-execution.csv",
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")

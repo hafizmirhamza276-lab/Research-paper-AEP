@@ -2,9 +2,13 @@
 % Sources: experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json,
 %          experiments/results/n1-negative-only-2026-12-15/matrix-progress.jsonl,
 %          formal/configs/*.cfg, reports/phase-report-57-n1-tla-2026-12-14.md,
-%          aep_core/core/connector_contract.py
+%          aep_core/core/connector_contract.py,
+%          reports/raw/e6-matrix-plan-full.txt,
+%          reports/raw/phase11-archive-build.json,
+%          reports/raw/phase11-archive-verify.json,
+%          experiments/results/matrix/analysis/per-execution.csv
 % Each macro carries the file, filter and arithmetic behind it, and the
-% docs/41 item (or phase-69 prompt bullet) it answers.
+% docs/41 item (or phase-69/phase-70 bullet) it answers.
 
 % n1-analysis.json | len(per_cell)
 % docs/41 sec. 3.1 row '72 N1 cells'
@@ -29,6 +33,26 @@
 % connector_contract.py | members of ReconciliationCapability, parsed not imported
 % docs/41 sec. 3.1 row '4 capability classes'
 \newcommand{\NumCapabilityClasses}{4}
+
+% n1-analysis.json | smallest positive distinct per_cell.q; equals matrix-progress.jsonl.stale_read_probability levels
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyStaleLow}{0.1}
+
+% n1-analysis.json | largest positive distinct per_cell.q; equals matrix-progress.jsonl.stale_read_probability levels
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyStaleHigh}{0.5}
+
+% n1-analysis.json | the positive distinct per_cell.rho (0.03333333333333333/s), rendered 1/n with n = 1/rho; equals matrix-progress.jsonl.foreign_writer_rate and h2_prime.per_rho[0].rho (0.033333) to 1e-6
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyForeignRate}{1/30}
+
+% n1-analysis.json | per_cell.runs (constant over all 72 cells); equals the runs per cell_key in matrix-progress.jsonl
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyRunsPerCell}{15}
+
+% matrix-progress.jsonl | executions_per_run (constant over all runs); per_cell.executions = per_cell.runs times it in every cell
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyExecsPerRun}{10}
 
 % n1-analysis.json | h1.unsound_refutations; equals the sum over arm NEGATIVE_ONLY_READBACK, q=0, both rho (12 cells)
 % docs/41 sec. 3.1 row '0 unsound refutations at q=0 (over 1800 executions)'
@@ -95,6 +119,18 @@
 % phase-69 prompt, H2' (not in docs/41)
 \newcommand{\NegOnlyHTwoPrimeBound}{0.200}
 
+% n1-analysis.json | h2_prime.per_rho[0].removed_share_rho.point minus h2_prime.per_rho[0].removed_share_0, computed here; equals the stored diff_rho_minus_0.point; three decimals, signed (rho minus 0)
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyHTwoPrimeDelta}{\ensuremath{-}0.216}
+
+% n1-analysis.json | h2_prime.per_rho[0].diff_rho_minus_0.ci_low (run-clustered interval of the difference; read, not recomputable from the marginals); three decimals, signed (rho minus 0)
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyHTwoPrimeDeltaLow}{\ensuremath{-}0.242}
+
+% n1-analysis.json | h2_prime.per_rho[0].diff_rho_minus_0.ci_high (as Low); three decimals, signed (rho minus 0)
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\NegOnlyHTwoPrimeDeltaHigh}{\ensuremath{-}0.189}
+
 % n1-analysis.json | h2_prime.verdict
 % phase-69 prompt, verdicts
 \newcommand{\NegOnlyHTwoPrimeVerdict}{NOT REFUTED}
@@ -155,3 +191,52 @@
 % phase-report-57-n1-tla-2026-12-14.md | the same row, DEPTH
 % phase-69 prompt, TLA+ (not in docs/41)
 \newcommand{\TlcNegOnlyDepth}{29}
+
+% phase-report-57-n1-tla-2026-12-14.md | 'The nine existing counterexamples, as action sequences' line untruthful-endpoint-duplicate: states in the stored trace (violates NoUndetectedDuplicate); a length, not the DEPTH column
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\TlcStepsUntruthfulDup}{16}
+
+% phase-report-57-n1-tla-2026-12-14.md | 'The nine existing counterexamples, as action sequences' line no-reconcile-delay: states in the stored trace (violates NoLostEffect); a length, not the DEPTH column
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\TlcStepsNoReconcileDelay}{10}
+
+% phase-report-57-n1-tla-2026-12-14.md | 'The nine existing counterexamples, as action sequences' line operator: states in the stored trace (violates NoLostEffect); a length, not the DEPTH column
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\TlcStepsOperator}{12}
+
+% reports/raw/e6-matrix-plan-full.txt | 'runs planned'; equals the sum of the per-tier and of the per-regime run counts
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\MatrixPlanRuns}{1\,068}
+
+% reports/raw/e6-matrix-plan-full.txt | 'estimated wall time' seconds / 3600, rounded to whole hours (25.39 h printed); an estimate, not a measurement
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\MatrixPlanWallHours}{25}
+
+% experiments/results/matrix/analysis/per-execution.csv | system=B4B_DURABLE_WORKFLOW_AT_MOST_ONCE, crash_point=after_barrier_before_dispatch (the deferred cell; regimes ['crashed']) | dispatch_attempts=0 AND applied_effects>0
+% the same filter \AbdZeroDispatchApplied applies to the phase-53 session
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\BfourbDeferredNoDispatchApplied}{82}
+
+% experiments/results/matrix/analysis/per-execution.csv | system=B4B_DURABLE_WORKFLOW_AT_MOST_ONCE, crash_point=after_barrier_before_dispatch (the deferred cell; regimes ['crashed']) | row count
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\BfourbDeferredExecutions}{90}
+
+% reports/raw/phase11-archive-build.json | len(roots)
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\ArchiveOneRoots}{20}
+
+% reports/raw/phase11-archive-build.json | sum(roots.runs)
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\ArchiveOneRunDirs}{1\,458}
+
+% reports/raw/phase11-archive-build.json | manifest_entries; equals reports/raw/phase11-archive-verify.json steps.manifest.checked, with no problems
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\ArchiveOneFiles}{26\,300}
+
+% reports/raw/phase11-archive-verify.json | totals.identical; equals the per-file IDENTICAL verdicts (incl. one 'producer:' note)
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\ArchiveReanalysisIdentical}{114}
+
+% reports/raw/phase11-archive-verify.json | totals.identical_normalised; equals the per-file 'IDENTICAL (normalised...' verdicts; differs = 0
+% phase-70 report 'Macros requested' (phase 71)
+\newcommand{\ArchiveReanalysisNormalised}{8}

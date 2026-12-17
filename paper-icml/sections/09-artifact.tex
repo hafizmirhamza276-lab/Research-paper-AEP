@@ -8,7 +8,7 @@ and the tracked derived analysis products used by the number generator. It does
 carried by a separate archive, \archiveavail{}.
 
 \paragraph{The raw evidence archive} Two archives under one DOI: the
-2026-09-03 build (20 collection roots, 1\,458 run directories, 26\,300
+2026-09-03 build (\ArchiveOneRoots{} collection roots, \ArchiveOneRunDirs{} run directories, \ArchiveOneFiles{}
 files) and a 2026-09-15 extension covering the trees it did not reach (11
 roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
 and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
@@ -22,7 +22,7 @@ checksum manifest, and that manifest's own digest
 the two share no path and each is verified only against its own. Both were
 extracted and checked file-by-file before deposit, 26\,300 and 18\,494
 entries, none failing or missing. The 2026-09-03 archive was additionally
-re-analyzed (114 tracked analysis products byte-identical, 8 identical
+re-analyzed (\ArchiveReanalysisIdentical{} tracked analysis products byte-identical, \ArchiveReanalysisNormalised{} identical
 after two declared normalizations recorded with the deposit, none differing),
 and \emph{that re-analysis has not been repeated for the extension}.
 % Numbers discipline (main.tex header). These are properties of the deposit,
@@ -61,8 +61,8 @@ the formal model and the numbers gate described below, and fails if any test is
 skipped.
 
 \paragraph{What can be reproduced, and at what cost} The matrix is resumable
-and its cells are independent. The full plan is 1\,068 runs at an estimated
-25\,h of wall time on one machine; the cells behind the results in
+and its cells are independent. The full plan is \MatrixPlanRuns{} runs at an estimated
+\MatrixPlanWallHours{}\,h of wall time on one machine; the cells behind the results in
 \cref{sec:evaluation} are a subset keyed in the tracked per-cell manifest. The raw archive carries the complete per-cell and
 per-run manifest alongside the runs, so a reader can see what was collected
 without inferring it from the tables.

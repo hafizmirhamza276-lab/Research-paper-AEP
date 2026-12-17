@@ -315,9 +315,9 @@ A single Redis timeline   & P1 monotonicity      & 4 \\  % aof-rewind.cfg
 A truthful \texttt{fsync} & no lost effect       & 8 \\  % write-loss.cfg
 The barrier, plus a restart & no lost effect     & 8 \\  % b3-no-barrier-restart.cfg
 A truthful endpoint       & no lost effect       & 9 \\  % untruthful-endpoint.cfg
-\quad\emph{same, duplicate horn} & no undetected duplicate & 16 \\ % untruthful-endpoint-duplicate.cfg
-The reconciliation delay  & no lost effect       & 10 \\ % no-reconcile-delay.cfg
-Operator authentication   & no lost effect       & 12 \\ % operator.cfg
+\quad\emph{same, duplicate horn} & no undetected duplicate & \TlcStepsUntruthfulDup{} \\ % untruthful-endpoint-duplicate.cfg
+The reconciliation delay  & no lost effect       & \TlcStepsNoReconcileDelay{} \\ % no-reconcile-delay.cfg
+Operator authentication   & no lost effect       & \TlcStepsOperator{} \\ % operator.cfg
 \bottomrule
 \end{tabular}
 \end{table}

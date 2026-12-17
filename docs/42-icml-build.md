@@ -485,3 +485,49 @@ Two layout facts for the compression phase:
 * The prose-number baseline went from 25 to 22 entries
   (`--write-baseline`, which only drops). The phase 70 report lists the
   remaining 22 and the macro each would need.
+
+## 12. Phase 71 (ICML-5c): the requested macros, baseline 22 → 9
+
+`scripts/paper_tables.py` appends 20 macros to
+`paper/generated/numbers-n1.tex` (the file `paper-icml/main.tex` already
+inputs; `numbers.tex` was not touched, because the IEEE orphan check fails
+unused macros there). Each carries its source, filter and arithmetic in a
+comment, and the generator refuses to write if a cross-check disagrees.
+
+* **N1 design** (`n1-analysis.json`, cross-checked against
+  `matrix-progress.jsonl`): `\NegOnlyStaleLow`/`High`,
+  `\NegOnlyForeignRate` (rendered `1/n`, refused if 1/ρ is not whole),
+  `\NegOnlyRunsPerCell`, `\NegOnlyExecsPerRun`, and the ρ difference
+  `\NegOnlyHTwoPrimeDelta` (point COMPUTED from the two shares and checked
+  against the stored difference; `Low`/`High` read, because a clustered
+  bootstrap interval cannot be rebuilt from the marginals).
+* **TLC counterexample lengths** `\TlcStepsUntruthfulDup`,
+  `\TlcStepsNoReconcileDelay`, `\TlcStepsOperator`: the number of states in
+  the action sequences phase 57 stored ("The nine existing
+  counterexamples…"), with the violated property checked against the
+  config's `EXPECT` header. Lengths, not the DEPTH column.
+* **Full RQ1 plan** `\MatrixPlanRuns`, `\MatrixPlanWallHours`: the planner's
+  print-out `reports/raw/e6-matrix-plan-full.txt` (runs must equal the
+  per-tier and per-regime sums; hours are seconds/3600 rounded to whole
+  hours — an estimate).
+* **B4b's deferred cell** `\BfourbDeferredNoDispatchApplied`,
+  `\BfourbDeferredExecutions`: the matrix `per-execution.csv` that
+  `--analysis` already names, with the filter `\AbdZeroDispatchApplied` uses.
+* **The 2026-09-03 archive** `\ArchiveOneRoots`, `\ArchiveOneRunDirs`,
+  `\ArchiveOneFiles`, `\ArchiveReanalysisIdentical`,
+  `\ArchiveReanalysisNormalised`: `reports/raw/phase11-archive-build.json`
+  and `…-verify.json` (per-file verdicts recounted against the totals).
+
+New CLI flags `--matrix-plan-dump`, `--archive-build`, `--archive-verify`
+default to the committed files, like phase 69's, so `check_paper_numbers.py`
+and the Makefile reach them without being edited.
+
+**BLOCKED: the 2026-09-15 extension.** Its `ARCHIVE-METADATA.json` and
+build output live in `/root/aep-raw-archive-ext`, outside the repository;
+phase 35 records its counts only in a hand-formatted table, and the
+metadata's own run count (992) differs from the 1 332 the text states. So
+11, 1 332, 18 494 (twice), 2 790, 44 794, 848 and 42 stay typed, and so
+does 26 300 on the "extracted and checked" line: the baseline keys an
+entry on its whole stripped line, so making 26 300 a macro there would
+re-key the 18 494 entry beside it, which the "only shrinks" rule does not
+allow. Nine baseline entries remain; strict mode stays off until they go.
