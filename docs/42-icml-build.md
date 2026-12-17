@@ -973,3 +973,49 @@ inside the 0.5-page budget in `docs/41` §3.1. No body block was moved
 to the appendix: the compression was absorbed by tightening the
 opening paragraph and dropping the explicit three-question list from
 the body (the list is now only in \cref{app:related}).
+
+## 18 Phase 80 (ICML-13): reviewer-visible polish
+
+Report: `reports/phase-report-80-icml-polish-2026-12-17.md`.
+
+### 18.1 The generated outcomes caption is read with `\'` neutralised
+
+`scripts/paper_tables.py` writes `artifact\'s` into the caption of
+`paper/generated/table-outcomes.tex`; in LaTeX `\'s` is an acute on `s`,
+so the PDF showed `artifactś`. The generator and its output are shared
+with the IEEE tree and were out of scope, so
+`paper-icml/sections/06-evaluation.tex` reads that one file inside
+
+    {\def\'{'}\expandafter\def\csname @acci\endcsname{'}%
+    \input{generated/table-outcomes}}
+
+Both definitions are needed: every float and parbox resets `\'` to
+`\@acci` on entry (`\@arrayparboxrestore`), so `\def\'` alone never
+reaches a caption. The group keeps the change local; an accent later in
+the document is unaffected. `tests/test_icml_no_stray_accent.py` checks
+the sources (CI-safe; no untracked PDF is read) and carries the
+text-level detector, runnable on a built PDF:
+`uv run --frozen python tests/test_icml_no_stray_accent.py paper-icml/main-anon.pdf`.
+Remove the wrapper once the generator writes `artifact's`.
+
+### 18.2 Section 8 differs between the builds
+
+`paper-icml/sections/09-artifact.tex` has an `\ifanonymous` branch. The
+anonymous build describes the review supplement as it is built by
+`scripts/build_anonymous_supplement.py` (code, harness, mock provider,
+baselines, analysis pipeline, formal model, frozen analysis products,
+`paper/generated/`; no raw run directories, no LaTeX source). The normal
+build keeps the public-repository sentence. Appendix Q adds one
+anonymous-only sentence saying neither raw archive is in the supplement.
+
+### 18.3 Known fragility: the bbl-identity grep and log wrapping
+
+`scripts/build_icml_paper.sh` finds `(./<job>.bbl` in the pdflatex log
+with one grep. pdflatex wraps log lines at 79 characters
+(`max_print_line`), so an unrelated text change can split the token
+across two lines; the grep then finds nothing and `set -e` exits 1 with
+no message. It happened during phase 80 and went away as the text
+settled. Workaround without editing the script:
+`max_print_line=10000 bash scripts/build_icml_paper.sh`. Proposed fix
+(not applied; out of phase-80 scope): `export max_print_line=10000`
+next to the `TEXINPUTS` export.

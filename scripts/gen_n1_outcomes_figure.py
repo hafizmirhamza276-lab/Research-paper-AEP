@@ -321,7 +321,10 @@ def _render_pdf(values: dict[str, Any], path: Path) -> None:
 
     ax_a.set_xticks(x)
     ax_a.set_xticklabels(labels_a)
-    ax_a.set_ylabel("share of arm C ambiguity removed")
+    # Two lines, same words: at 8 pt the one-line label is taller than the
+    # 1.55 in panel, so constrained_layout could not fit it and both ends
+    # were clipped (phase 80).
+    ax_a.set_ylabel("share of arm C\nambiguity removed")
     ax_a.set_ylim(0.0, 0.5)
     ax_a.set_yticks([0.0, 0.1, 0.2, 0.3, 0.4, 0.5])
     ax_a.grid(axis="y", linestyle=":", linewidth=0.5, alpha=0.6, zorder=0)

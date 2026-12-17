@@ -69,8 +69,7 @@ a refutation. Otherwise the intent is \textsc{refuted}
 (\textsc{failed-confirmed}) if and only if $a_1 - a_0 < d$, and
 \textsc{permanently-ambiguous} at once if not, because monotonicity makes an
 advance permanent and re-reading cannot help. An aggregate never yields
-\emph{applied}: a rise cannot be told apart from a foreign write
-(see also \cref{app:protocol-unusable}).
+\emph{applied}: a rise cannot be told apart from a foreign write.
 
 \textbf{Proposition 1 (soundness).} Under S0--S5, if recovery observes
 $a_1 - a_0 < d$, the call has not been applied and will not be applied later.
@@ -110,7 +109,7 @@ is transcribed from and which properties are checked are in
 \NumTlcTotal{} configurations, \NumTlcPassing{} check that the properties hold.
 The other \NumTlcMustFail{} must fail: each either removes one stated
 assumption and must produce the declared counterexample, or is a non-vacuity
-witness (see also \cref{app:protocol-mc-red}).
+witness.
 How the endpoint is modeled, what is not checked, the counterexample each
 removed assumption produces (\cref{tab:modelchecking}), the negative-only
 class's boundary configurations (\cref{tab:negonly-boundary}), and what model

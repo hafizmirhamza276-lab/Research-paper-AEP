@@ -13,7 +13,7 @@ capability classes: \textsc{authoritative}, \textsc{positive-only} and
 
 \paragraph{Systems} The seven of \cref{tab:trilemma}, implemented as thin
 variants over one connector, one workload driver and one oracle, so that only
-the differences differ (see also \cref{app:eval-systems}).
+the differences differ.
 
 \paragraph{Faults} Two fault sources run in every cell, and the first is not a
 regime. The provider times out on \ProviderTimeoutPct{}\% of requests and
@@ -37,7 +37,12 @@ bootstrap intervals, and Fisher's exact tests are reported descriptively
 \Cref{tab:outcomes} is the anchor result; \cref{supp:fig:trade} shows the
 same executions pooled to one bar pair per system.
 
-\input{generated/table-outcomes}
+% The generated caption spells the possessive as \' (an acute accent on the
+% next letter, typeset as a stray accent); the generator lives outside this
+% tree, so the ICML build reads it with \' locally meaning an apostrophe.
+% \@acci too: every float and parbox resets \' to \@acci on entry.
+{\def\'{'}\expandafter\def\csname @acci\endcsname{'}%
+\input{generated/table-outcomes}}
 
 Three readings, in the order they matter.
 
@@ -117,7 +122,7 @@ For ambiguity, B3 minus AEP-full is \BthreeVsAepAmbDiffPP{} percentage points.
 The stratified run-cluster \BthreeVsAepAmbDiffConfidence{}\% interval is
 [\BthreeVsAepAmbDiffLow{},\,\BthreeVsAepAmbDiffHigh{}] percentage points,
 which lies within a $\pm\BthreeVsAepAmbMargin{}$ percentage-point margin. We
-introduce that margin in this revision; it was not preregistered, and we state
+introduce that margin here; it was not preregistered, and we state
 it as a stipulation rather than derive it.
 The result supports equivalence under that stated, post hoc margin, but only
 for this fixed design; the rest, and what the two zero counts support, are in
