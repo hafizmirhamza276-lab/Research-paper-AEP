@@ -292,6 +292,43 @@ react to the typed ambiguity.
 \input{sections/09-artifact}
 \input{sections/08-threats}
 
+% =====================================================================
+% IMPACT STATEMENT (ICML-8 / phase 75).
+%
+% Required by the ICML 2027 Call for Papers (docs/41-icml-2027-paper-plan.md
+% section 1, row ET, source: CFP, read 2026-12-16): "Impact statement is
+% required; separate section at end, uncounted toward the 8 pages." Row F1
+% of the same table reinforces that references, appendix, impact statement
+% and AI disclosure are unlimited and uncounted. icml2027.sty has no
+% dedicated \impactstatement macro; the heading is written as an unnumbered
+% \section* here, which is what the ICML example_paper.tex also does.
+%
+% The page gate (scripts/check_icml_pages.py) treats the "Impact Statement"
+% heading as the end of the counted main body, which keeps this block out
+% of the 8-page count without moving the References heading (which would
+% desynchronise the IEEE build if that gate were ever reused). The gate
+% still fails closed when body text runs past 8 pages; the phase-75 report
+% demonstrates that on a broken input.
+% =====================================================================
+\section*{Impact Statement}
+\label{sec:impact}
+
+The protocol in this paper targets two silent failure modes that arise
+when automated callers drive enterprise APIs that were not designed to
+be called twice: an unobserved second effect, and a real effect that no
+record accounts for. Making the ambiguity between those two outcomes
+explicit, durable and bounded gives an operator something to resolve,
+instead of a silent artifact to discover later.
+
+The same mechanism can cause harm. Fail-closed declaration can delay or
+block legitimate operations an operator must then resolve by hand. A
+refutation issued under a stale read, or against an endpoint that
+violates the stated assumptions~(S0--S5), would authorise a duplicate
+on a retrying caller; for payment, settlement or messaging APIs that
+duplicate is real financial or communication harm if the protocol is
+deployed carelessly. The evaluation uses only mock endpoints; no
+production deployment is claimed.
+
 \bibliographystyle{icml2027}
 \bibliography{refs}
 

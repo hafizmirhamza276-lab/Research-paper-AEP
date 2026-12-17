@@ -180,3 +180,86 @@ def test_one_line_above_the_heading_on_page_nine_still_fails() -> None:
                        9, fill=False))
     xml = "<doc>" + "".join(pages) + "</doc>"
     assert _measure(xml) > 8.0
+
+
+# Phase 75 (ICML-8): the Impact Statement is an additional recognised main-body
+# end heading, uncounted by ICML rule F1 (and specifically by row ET in
+# docs/41). The gate must count up to whichever end-heading comes FIRST in
+# reading order.
+
+
+def test_impact_statement_at_top_of_page_nine_is_exactly_eight_pages() -> None:
+    xml = _doc(12, refs_page=11, extra=[(9, LEFT, TOP, "Impact Statement")])
+    # The References heading is still present (page 11) but the Impact
+    # Statement comes first in reading order and is the boundary.
+    assert _measure(xml) == pytest.approx(8.0)
+
+
+def test_impact_statement_takes_precedence_over_a_later_references() -> None:
+    xml = _doc(12, refs_page=10, refs_x=LEFT, refs_y=300,
+               extra=[(9, LEFT, TOP, "Impact Statement")])
+    # Even though References exists later, the measurement ends at the
+    # Impact Statement (page 9, top), which gives exactly 8.0.
+    result = gate.measure(gate.parse_bbox(xml))
+    assert result.heading_text == "Impact Statement"
+    assert result.main_pages == pytest.approx(8.0)
+
+
+def test_body_overflow_with_impact_statement_still_fails() -> None:
+    # Broken input: enough body material was left before the Impact
+    # Statement to push the boundary past 8 pages. The phase-75 report
+    # calls on this branch to prove the rule-13 "gate must fail on a
+    # broken input" standing requirement after the heading change.
+    pages = [_page([(LEFT, 300, "body text line")], n) for n in range(1, 10)]
+    pages.append(_page([(LEFT, TOP, "last body line"),
+                        (LEFT, TOP + 14, "Impact Statement")],
+                       10, fill=False))
+    xml = "<doc>" + "".join(pages) + "</doc>"
+    assert _measure(xml) > 8.0
+
+
+def test_body_overflow_with_impact_statement_fails_through_main(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = [_page([(LEFT, 300, "body text line")], n) for n in range(1, 10)]
+    pages.append(_page([(LEFT, TOP, "last body line"),
+                        (LEFT, TOP + 14, "Impact Statement")],
+                       10, fill=False))
+    xml = "<doc>" + "".join(pages) + "</doc>"
+    pdf = tmp_path / "overflow.pdf"
+    pdf.write_bytes(b"%PDF-1.5\n")
+    monkeypatch.setattr(gate, "run_pdftotext", lambda _p: xml)
+    assert gate.main([str(pdf)]) == 1
+
+
+def test_missing_both_end_headings_fails_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # No Impact Statement AND no References in the PDF: the gate refuses to
+    # guess the main body's length.
+    xml = _doc(10, refs_page=None)
+    pdf = tmp_path / "noend.pdf"
+    pdf.write_bytes(b"%PDF-1.5\n")
+    monkeypatch.setattr(gate, "run_pdftotext", lambda _p: xml)
+    assert gate.main([str(pdf)]) == 1
+
+
+def test_references_only_still_works_for_older_pdfs() -> None:
+    # Backward compatibility: a PDF with no Impact Statement and a
+    # References heading still measures correctly.
+    xml = _doc(12, refs_page=9)
+    result = gate.measure(gate.parse_bbox(xml))
+    assert result.heading_text == "References"
+    assert result.main_pages == pytest.approx(8.0)
+
+
+def test_section_starts_lists_impact_statement_before_references() -> None:
+    xml = _doc(12, refs_page=10, extra=[
+        (1, LEFT, 100, "1. Introduction"),
+        (3, RIGHT, 100, "2. Model"),
+        (9, LEFT, TOP, "Impact Statement"),
+        (11, LEFT, 100, "A. Proofs"),
+    ])
+    names = [name for name, _ in gate.section_starts(gate.parse_bbox(xml))]
+    assert names == ["1. Introduction", "2. Model", "Impact Statement",
+                     "References", "A. Proofs"]

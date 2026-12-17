@@ -1,21 +1,27 @@
-r"""Page-count gate for the ICML manuscript (phase 72, ICML-6).
+r"""Page-count gate for the ICML manuscript (phase 72, ICML-6; phase 75, ICML-8).
 
 What counts toward the limit
     ICML 2027 (docs/41 section 1, row F1; source: the Call for Papers and the
     Author Instructions, read 2026-12-16) limits the MAIN BODY to 8 pages.
     References, the appendix, the impact statement and the AI disclosure are
-    unlimited and do not count. In paper-icml/main.tex the bibliography is
+    unlimited and do not count (row F1; row ET says the same for the impact
+    statement in particular). In paper-icml/main.tex the bibliography is
     typeset immediately before the ``% ICML-APPENDIX-STARTS-HERE`` marker and
-    the appendix after it, so "main body" is exactly: everything typeset before
-    the ``References`` heading.
+    the appendix after it. Phase 75 (ICML-8) inserts the ``Impact Statement``
+    heading between the last body section and the bibliography, so the first
+    uncounted heading the reader sees is now ``Impact Statement`` in the ICML
+    tree. The gate therefore ends the counted main body at whichever of
+    ``Impact Statement`` or ``References`` appears FIRST in reading order;
+    both are uncounted by rule F1/ET.
 
 How it is measured (from the built PDF, not from the sources)
     ``pdftotext -bbox-layout`` gives every text line and word with its bounding
     box.
-    The References heading is the first text line (margin line numbers
-    removed) that reads exactly ``References`` and starts at a column's left
-    edge. Its position is turned
-    into a page count, column-aware (the ICML layout has two columns):
+    The main-body end heading is the first text line (margin line numbers
+    removed) that reads exactly one of the recognised headings
+    (``Impact Statement`` or ``References``) and starts at a column's left
+    edge. Its position is turned into a page count, column-aware (the ICML
+    layout has two columns):
 
         main_pages = (page - 1) + column * 0.5 + 0.5 * f
 
@@ -31,12 +37,16 @@ How it is measured (from the built PDF, not from the sources)
 
 Fail-closed
     The gate FAILS (exit 1) when the main body exceeds the limit, when no
-    References heading can be found, or when pdftotext is missing or fails.
-    It never assumes a length it could not measure.
+    recognised main-body end heading can be found, or when pdftotext is
+    missing or fails. It never assumes a length it could not measure. The
+    phase-75 report demonstrates the gate firing on a broken input where
+    enough body material has been pulled ahead of the Impact Statement to
+    push it past 8 pages.
 
 ``--sections`` also prints where every top-level numbered section heading
-(``1. Introduction``) and appendix heading (``A. ...``) starts, and the length
-of each, so a report can quote per-section lengths from the same measurement.
+(``1. Introduction``), the ``Impact Statement`` and ``References`` headings,
+and each appendix heading (``A. ...``) start, and the length of each, so a
+report can quote per-section lengths from the same measurement.
 """
 
 from __future__ import annotations
@@ -51,6 +61,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DEFAULT_MAX_PAGES = 8.0
+#: Headings that end the counted main body. Both are uncounted by ICML rule
+#: F1 (and the Impact Statement by row ET as well). The gate uses whichever
+#: appears FIRST in reading order; in the ICML tree since phase 75 that is
+#: the Impact Statement, which precedes References. Kept as a tuple so the
+#: order inside the document (not the order in this tuple) decides.
+BODY_END_HEADINGS: tuple[str, ...] = ("Impact Statement", "References")
+#: Preserved alias for callers that pre-date phase 75. ``References`` is the
+#: pre-phase-75 boundary and still a valid boundary, so the gate still
+#: defaults to accepting it.
 HEADING = "References"
 
 _LINE = re.compile(r"<line [^>]*>(.*?)</line>", re.S)
@@ -175,11 +194,25 @@ def _reading_order(page: Page) -> list[Line]:
                   key=lambda ln: (ln.x0 >= page.width / 2, ln.y0))
 
 
-def find_heading(pages: list[Page], heading: str = HEADING) -> tuple[Line, Page] | None:
+def find_heading(
+    pages: list[Page],
+    heading: str | tuple[str, ...] = BODY_END_HEADINGS,
+) -> tuple[Line, Page] | None:
+    """Return the first body-end heading in reading order.
+
+    ``heading`` may be a single string (the pre-phase-75 behaviour) or a
+    tuple of recognised headings. In the latter case the gate takes the
+    one that appears FIRST in the document, regardless of the tuple's
+    order, because both are uncounted and the first one in the document
+    is the one that ends the counted body.
+    """
+    headings: tuple[str, ...] = (
+        (heading,) if isinstance(heading, str) else tuple(heading)
+    )
     edges = _column_left_edges(pages)
     for page in pages:
         for line in _reading_order(page):
-            if line.text.strip() == heading and _at_column_edge(line, page, edges):
+            if line.text.strip() in headings and _at_column_edge(line, page, edges):
                 return line, page
     return None
 
@@ -190,12 +223,24 @@ class Measurement:
     heading_page: int
     heading_column: str
     main_pages: float
+    #: Which heading ended the counted main body. ``"Impact Statement"`` in
+    #: the ICML tree since phase 75; ``"References"`` in any older PDF that
+    #: has no Impact Statement.
+    heading_text: str = HEADING
 
 
-def measure(pages: list[Page], heading: str = HEADING) -> Measurement:
-    found = find_heading(pages, heading)
+def measure(
+    pages: list[Page],
+    heading: str | tuple[str, ...] = BODY_END_HEADINGS,
+) -> Measurement:
+    headings: tuple[str, ...] = (
+        (heading,) if isinstance(heading, str) else tuple(heading)
+    )
+    found = find_heading(pages, headings)
     if found is None:
-        raise ValueError(f"no '{heading}' heading found in the PDF")
+        quoted = " or ".join(f"'{h}'" for h in headings)
+        raise ValueError(f"no main-body end heading found in the PDF "
+                         f"(looking for {quoted})")
     line, page = found
     top, bottom = text_area(pages)
     return Measurement(
@@ -203,17 +248,27 @@ def measure(pages: list[Page], heading: str = HEADING) -> Measurement:
         heading_page=page.number,
         heading_column="right" if line.x0 >= page.width / 2 else "left",
         main_pages=position(line, page, top, bottom),
+        heading_text=line.text.strip(),
     )
 
 
 def section_starts(pages: list[Page]) -> list[tuple[str, float]]:
-    """(heading text, position) for every top-level section, the References
-    heading and every appendix section, in document order. A heading is a
-    line at a column's left edge that matches ``1. Title`` / ``A. Title``."""
+    """(heading text, position) for every top-level section, the
+    ``Impact Statement`` and ``References`` headings and every appendix
+    section, in document order. A section heading is a line at a column's
+    left edge that matches ``1. Title`` / ``A. Title``; the Impact Statement
+    and References headings are the exact strings.
+
+    ``References`` (not Impact Statement) still toggles appendix-heading
+    recognition: the appendix sits after the bibliography, so
+    ``\\appendix`` section letters start being rendered after the
+    References heading, not after an earlier Impact Statement.
+    """
     edges = _column_left_edges(pages)
     top, bottom = text_area(pages)
     found: list[tuple[str, float]] = []
     seen_refs = False
+    seen_impact = False
     for page in pages:
         for line in _reading_order(page):
             if not _at_column_edge(line, page, edges):
@@ -221,6 +276,9 @@ def section_starts(pages: list[Page]) -> list[tuple[str, float]]:
             text = line.text.strip()
             if text == HEADING and not seen_refs:
                 seen_refs = True
+                found.append((text, position(line, page, top, bottom)))
+            elif text == "Impact Statement" and not seen_impact and not seen_refs:
+                seen_impact = True
                 found.append((text, position(line, page, top, bottom)))
             elif (_SECTION.match(text) and not seen_refs) or (
                     _APPENDIX.match(text) and seen_refs):
@@ -264,10 +322,10 @@ def main(argv: list[str] | None = None) -> int:
             nxt = starts[i + 1][1] if i + 1 < len(starts) else float(len(pages))
             print(f"  {pos:6.2f}  {nxt - pos:5.2f}  {name}")
 
-    print(f"total pages: {result.total_pages}; References heading on page "
-          f"{result.heading_page} ({result.heading_column} column); main text "
-          f"before the references: {result.main_pages:.2f} pages "
-          f"(limit {args.max_pages:g})")
+    print(f"total pages: {result.total_pages}; '{result.heading_text}' heading "
+          f"on page {result.heading_page} ({result.heading_column} column); "
+          f"main text before the '{result.heading_text}' heading: "
+          f"{result.main_pages:.2f} pages (limit {args.max_pages:g})")
     if result.main_pages > args.max_pages + 1e-9:
         print(f"  FAIL  main text is {result.main_pages:.2f} pages, over the "
               f"{args.max_pages:g}-page limit")

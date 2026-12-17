@@ -775,3 +775,128 @@ data files.
 Matplotlib itself is not required for the tests: the pure-Python side
 (macro parsing, data-JSON parsing, agreement gate) is exercised, and
 the PDF regeneration is exercised by the build.
+
+## 16 Phase 75 (ICML-8): the impact statement
+
+Prompt: `prompts/phase-75-icml-impact-2026-12-16.md`. Report:
+`reports/phase-report-75-icml-impact-2026-12-16.md`.
+
+### 16.1 The rule and its source
+
+`docs/41-icml-2027-paper-plan.md` §1 row **ET** (source: ICML 2027 Call
+for Papers, read 2026-12-16):
+
+> Impact statement is required; separate section at end, uncounted
+> toward the 8 pages.
+
+Row **F1** of the same table (source: CFP and Author Instructions, read
+2026-12-16) states the same more broadly: *"References, appendix, impact
+statement and AI disclosure are unlimited and uncounted."* `icml2027.sty`
+carries no `\impactstatement` macro (`grep -ni impact` returns nothing),
+so the heading is written in the author's source as
+`\section*{Impact Statement}` — same shape the stock `example_paper.tex`
+in the `icml2027.zip` archive uses for "Acknowledgements" (unnumbered,
+label-safe, counted by the class the same way).
+
+### 16.2 Where the statement sits in `paper-icml/main.tex`
+
+Immediately after `\input{sections/08-threats}` (the paper's last
+numbered body section) and before `\bibliographystyle{icml2027}`:
+
+```latex
+\input{sections/09-artifact}
+\input{sections/08-threats}
+
+\section*{Impact Statement}
+\label{sec:impact}
+<two paragraphs, ~142 words>
+
+\bibliographystyle{icml2027}
+\bibliography{refs}
+```
+
+The block is kept in `main.tex` rather than in a new `sections/10-impact.tex`
+on purpose: it is a one-time, short, paper-specific piece of prose, not a
+section file every paper variant would re-use. Keeping it next to the
+`\bibliography` call puts it at the structural point the rule names ("at
+end", between the last numbered section and the bibliography).
+
+### 16.3 The page gate reflects the rule
+
+`scripts/check_icml_pages.py` previously ended the counted main body at
+the `References` heading (`HEADING = "References"`). Since phase 75 it
+ends at the FIRST of two recognised main-body-end headings:
+
+```python
+BODY_END_HEADINGS: tuple[str, ...] = ("Impact Statement", "References")
+```
+
+Order inside the document, not the tuple, decides. The ICML tree now
+measures to the `Impact Statement` heading and its 0.18 pages of prose
+sit in the uncounted region alongside References and the appendix. A PDF
+that has no Impact Statement (e.g. an older build or the IEEE tree if it
+ever reused this gate) still measures to the `References` heading, so the
+change is backward-compatible.
+
+The `--sections` listing prints the Impact Statement heading in document
+order; `References` still toggles appendix-letter recognition
+(appendix `A` starts after References, never after an earlier Impact
+Statement).
+
+### 16.4 Still fails closed on a broken input
+
+The standing rule says a gate that cannot fail is decoration. Two
+proofs of the rule-13 pairing are retained:
+
+1. **CLI, real PDF:** running the gate with a tightened limit prints
+   `main text is 7.97 pages, over the 7-page limit` and exits 1 (raw at
+   `<scratch>/raw/page-gate-broken-tighter-limit.txt`).
+2. **Synthetic PDF with Impact Statement, overflowing body:**
+   `tests/test_check_icml_pages.py::test_body_overflow_with_impact_statement_still_fails`
+   and its CLI sibling `…_fails_through_main` drive a synthetic
+   `pdftotext -bbox-layout` XML with body material on page 10 above the
+   Impact Statement heading; the gate measures > 8 pages and exits 1.
+3. **No main-body-end heading at all:**
+   `…::test_missing_both_end_headings_fails_closed` drives a PDF that
+   has neither Impact Statement nor References; the gate refuses to
+   guess and exits 1.
+
+### 16.5 The statement's content (what it does and does not claim)
+
+The paragraph is written to the paper, not the template boilerplate.
+It names the intended benefit (fewer undetected duplicates and fewer
+lost effects when automated callers drive non-idempotent legacy APIs),
+names the harm pathway (fail-closed declaration can delay or block a
+legitimate operation; a refutation made under a stale read or against
+an endpoint that violates the stated assumptions `S0`–`S5` would
+authorise a duplicate on a retrying caller, which for payment,
+settlement or messaging APIs is real harm), and states the scope limit
+(mock endpoints only, no production deployment is claimed). It carries
+no numbers — the only digits in it are the `0` and `5` of the `S0–S5`
+label — so the prose-number gate's "single digits are not hits" rule
+leaves it alone. It avoids every AI-language-gate pattern (`LLM`,
+`large language model`, `AI`, vendor names, `coding agent`, etc.); the
+word "agent" on its own is explicitly legitimate in this manuscript
+and does not appear in the statement anyway.
+
+### 16.6 Tests, builds and what moved
+
+**Tests (new, `tests/test_check_icml_pages.py`, +7 cases, 21 → 28 total;
+all 21 pre-existing cases pass unchanged):**
+
+* `test_impact_statement_at_top_of_page_nine_is_exactly_eight_pages`
+* `test_impact_statement_takes_precedence_over_a_later_references`
+* `test_body_overflow_with_impact_statement_still_fails`
+* `test_body_overflow_with_impact_statement_fails_through_main`
+* `test_missing_both_end_headings_fails_closed`
+* `test_references_only_still_works_for_older_pdfs`
+* `test_section_starts_lists_impact_statement_before_references`
+
+**Builds.** `bash scripts/build_icml_paper.sh` and
+`bash scripts/build_icml_paper.sh --anonymous` both exit 0 with every
+gate PASSing. Normal build: 45 pages total, main text 7.97 pages (limit
+8), Impact Statement heading on page 8 right column, References heading
+on page 9. Anonymous build: 45 pages total, main text 7.93 pages,
+anonymity gate "names nobody". No content moved to the appendix (the
+rule excludes the statement from the count, so no room needed to be
+made); nothing was deleted.
