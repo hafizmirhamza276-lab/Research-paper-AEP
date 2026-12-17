@@ -293,8 +293,16 @@ fi
 echo
 echo "=== repository paths in the rendered text ==="
 cd "$ROOT"
+# Phase 73. The anonymous build ALSO fails on this project's repo slug and
+# GitHub organisation anywhere in the PDF, including inside a URL. The normal
+# build's author block intentionally carries the URL, so it is only enforced
+# on the --anonymous side.
+REPO_PATHS_FLAGS=()
+if [ "$ANON" -eq 1 ]; then
+  REPO_PATHS_FLAGS+=(--anonymous)
+fi
 if ! "${RUNNER[@]}" scripts/check_no_repo_paths.py \
-  "$BUILD_DIR/${JOB}.pdf"; then
+  "${REPO_PATHS_FLAGS[@]}" "$BUILD_DIR/${JOB}.pdf"; then
   failures=$((failures + 1))
 fi
 

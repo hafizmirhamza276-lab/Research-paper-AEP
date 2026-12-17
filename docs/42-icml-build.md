@@ -601,3 +601,56 @@ unchanged into eight new appendix sections at the end of
 `paper-icml/appendix.tex` (K–R: traces, model, protocol, implementation,
 evaluation, related work, artifact, threats), each with a label
 (`app:…`) that the main text points to.
+
+## 14. Phase 73 (ICML-6b): the repository-path gate across wrapped URLs
+
+### 14.1 What phase 72 left blocked
+
+After phase 72 moved material into the appendix and both builds settled at
+7.85–7.89 main-text pages, `bash scripts/build_icml_paper.sh --anonymous`
+still exited 1 and `paper-icml/main-anon.pdf` was the pre-compression PDF.
+The sole failing gate was `scripts/check_no_repo_paths.py`, flagging
+`docs/latest/operate/oss_and_stack/` as a repository path. That string is
+the second half of the Redis-persistence citation URL,
+`https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/`.
+In the compressed two-column layout pdftotext interleaved a line from the
+other column (the Kung/Robinson VLDB citation) between the URL's two
+halves, and the pre-phase-73 gate only consulted the single physically
+preceding line, so it saw no URL context and the continuation looked bare.
+
+### 14.2 The fix
+
+`scripts/check_no_repo_paths.py` now computes URL spans with a line-order
+state machine (`_compute_wrapped_url_spans`). A line containing
+`https?://` or `doi.org/` opens a URL; the URL stays open across
+subsequent lines until it is either terminated or
+`_URL_CONTINUATION_MAX_SLACK` (4) non-continuation lines go by. A
+"continuation" line is one whose stripped body is entirely URL-path
+characters (no whitespace), which keeps a real repository path in prose
+(always carrying spaces) OUT of the exemption even when it sits near a
+cited URL. This replaces the pre-phase-73 one-line context lookback.
+
+### 14.3 The anonymous-mode identifier check
+
+Phase 73 also adds a `--anonymous` flag to the same gate. When set, the
+script derives the repository slug and the GitHub organisation from the
+`\artifacturl` macro in `paper-icml/main.tex` (same source the anonymity
+gate reads) and fails on any occurrence of those tokens anywhere in the
+PDF, including inside a URL whose host is `github.com`. The normal build
+does NOT pass `--anonymous`: its author block intentionally carries the
+repository URL. `scripts/build_icml_paper.sh` passes `--anonymous` on the
+`--anonymous` side only, so the normal build is unchanged.
+
+### 14.4 Tests, broken input and real PDF
+
+`tests/test_no_repo_paths.py` adds 17 cases (37 → 54 total): the wrapped
+Redis URL with and without multiple foreign lines in between; a path that
+appears many lines after a URL (bounded slack, so it still fails); each
+real-path example named in the phase-73 prompt
+(`docs/41-icml-2027-paper-plan.md`, `experiments/results/matrix/`,
+`scripts/build_paper.sh`, `reports/phase-report-73-icml-anon-fix-2026-12-16.md`);
+a github.com URL naming a synthetic org/slug fires in `--anonymous` mode;
+a github.com URL naming a different org still passes; the derivation
+helper refuses to pass when the macro carries an anonymous placeholder; a
+subprocess test runs the full CLI against a scratch text file containing
+a repository path and asserts exit 1.

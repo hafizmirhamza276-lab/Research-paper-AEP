@@ -143,3 +143,199 @@ def test_a_wrapped_vendor_url_does_not_fire_on_its_continuation():
         "oss_and_stack/management/persistence/, 2026, accessed 2026-08-07."
     )
     assert findings(wrapped) == [], findings(wrapped)
+
+
+# -- phase 73: compressed two-column layouts interleave a foreign column --
+# line between a URL's two halves. The pre-phase-73 gate only looked back one
+# physical line and so flagged the continuation as a repository path. The
+# regression is measured against the Redis persistence URL that broke the
+# anonymous build in phase 72.
+
+def test_a_wrapped_vendor_url_survives_a_foreign_line_between_its_halves():
+    """Phase 73. Reproduces the pdftotext output from the compressed ICML
+    layout: the URL opens on one line, a column from the other column prints
+    next (the Kung/Robinson VLDB citation), the URL's continuation follows."""
+    wrapped = "\n".join([
+        "Redis.",
+        "Redis persistence.",
+        "https://redis.io/",
+        "Kung, H. T. and Robinson, J. T. On optimistic methods for",
+        "docs/latest/operate/oss_and_stack/",
+        ("concurrency control. ACM Transactions on Database Sys"
+         "management/persistence/, 2026b. Accessed"),
+        "tems, 6(2):213-226, 1981. doi: 10.1145/319566.319567.",
+        "2026-08-07.",
+    ])
+    assert findings(wrapped) == [], findings(wrapped)
+
+
+def test_a_wrapped_url_continuation_is_tolerated_with_several_foreign_lines():
+    """Up to four interleaved column lines are tolerated; past that, the URL
+    state is dropped so a repository path appearing far later still fires."""
+    # Four foreign lines: continuation still exempt.
+    wrapped = "\n".join([
+        "https://redis.io/",
+        "Foreign column line one, prose with spaces and a comma.",
+        "Foreign column line two.",
+        "Foreign column line three.",
+        "Foreign column line four.",
+        "docs/latest/operate/oss_and_stack/",
+    ])
+    assert findings(wrapped) == [], findings(wrapped)
+
+
+def test_a_bare_path_far_after_a_url_is_still_a_repository_path():
+    """The URL-wrap exemption has a bounded slack. A URL-looking line that
+    appears many physical lines after a cited URL is not treated as a
+    continuation, so a real path cannot sneak through by sitting near a URL."""
+    separated = "\n".join([
+        "https://redis.io/",
+        "Line one of unrelated prose.",
+        "Line two of unrelated prose.",
+        "Line three of unrelated prose.",
+        "Line four of unrelated prose.",
+        "Line five of unrelated prose.",
+        "Line six of unrelated prose.",
+        "docs/41-icml-2027-paper-plan.md",
+    ])
+    hits = findings(separated)
+    assert any(h[1] == "repository path"
+               and h[2] == "docs/41-icml-2027-paper-plan.md"
+               for h in hits), hits
+
+
+@pytest.mark.parametrize("line,expected", [
+    ("The plan lives in docs/41-icml-2027-paper-plan.md.",
+     "docs/41-icml-2027-paper-plan.md"),
+    ("See experiments/results/matrix/ for the raw per-cell CSVs.",
+     "experiments/results/matrix/"),
+    ("The helper scripts/build_paper.sh runs the four passes.",
+     "scripts/build_paper.sh"),
+    ("Written up in reports/phase-report-73-icml-anon-fix-2026-12-16.md.",
+     "reports/phase-report-73-icml-anon-fix-2026-12-16.md"),
+])
+def test_a_real_repository_path_in_prose_still_fails(line, expected):
+    """Phase 73 hardening check: every example the phase prompt names
+    (docs/41-..., experiments/results/, scripts/, reports/phase-report-...)
+    must still be caught in ordinary prose."""
+    hits = findings(line)
+    assert hits, f"{line!r} slipped through the gate"
+    assert any(h[1] == "repository path" and h[2] == expected
+               for h in hits), hits
+
+
+# -- phase 73: --anonymous derives identifiers (repo slug + GitHub org)
+# from paper-icml/main.tex and flags them anywhere -- including inside a
+# github.com URL, which the generic URL exemption would otherwise pass. The
+# test uses a synthetic identifier set so it does not depend on whatever
+# the repository happens to be called today.
+
+@pytest.mark.parametrize("line,expected_token", [
+    ("available at https://github.com/example-org-7/example-slug-7",
+     "example-org-7"),
+    ("The GitHub organisation example-org-7 holds our repository.",
+     "example-org-7"),
+    ("The repository slug example-slug-7 is the one we deposited.",
+     "example-slug-7"),
+    ("See https://github.com/example-org-7/example-slug-7/blob/main/x",
+     "example-slug-7"),
+])
+def test_an_identifying_github_url_or_prose_token_fires_in_anonymous_mode(
+    line, expected_token,
+):
+    """Phase 73. With identifiers supplied (as --anonymous does), the gate
+    must fail on the GitHub organisation and the repository slug in prose
+    AND inside a github.com URL that names them."""
+    idents = ("example-org-7", "example-slug-7")
+    hits = findings(line, identifiers=idents)
+    assert hits, f"{line!r} slipped through --anonymous mode"
+    assert any(h[1] == "identifying token" and h[2] == expected_token
+               for h in hits), hits
+
+
+def test_a_benign_github_url_still_passes_in_anonymous_mode():
+    """A github.com URL that does not name THIS project's org or slug is
+    still a legitimate citation, and must not trip --anonymous."""
+    idents = ("example-org-7", "example-slug-7")
+    line = "see https://github.com/some-other-org/some-other-repo/tree/main"
+    assert findings(line, identifiers=idents) == [], (
+        findings(line, identifiers=idents))
+
+
+def test_the_normal_mode_does_not_flag_identifiers_by_default():
+    """When identifiers=() (the default, used by the non-anonymous build),
+    the gate must not fail on the author's own github URL; that URL is in
+    the normal build's author block on purpose."""
+    line = "available at https://github.com/example-org-7/example-slug-7"
+    assert findings(line) == [], findings(line)
+
+
+def test_the_derive_identifiers_helper_reads_the_artifacturl_macro(tmp_path):
+    """Phase 73. ``--anonymous`` derives the forbidden identifiers from the
+    ``\\artifacturl`` macro in paper-icml/main.tex (same source the anonymity
+    gate uses). This exercises the derivation against a synthetic main.tex."""
+    from scripts.check_no_repo_paths import _derive_identifiers
+
+    src = tmp_path / "main.tex"
+    src.write_text(
+        "\\newcommand{\\authorname}{Synthetic Author}\n"
+        "\\newcommand{\\authoraffiliation}{Nowhere U.}\n"
+        "\\newcommand{\\authoremail}{nobody@example.com}\n"
+        "\\newcommand{\\artifacturl}{\\url{https://github.com/syn-org-9/syn-slug-9}}\n",
+        encoding="utf-8",
+    )
+    tokens = _derive_identifiers(src)
+    assert "syn-org-9" in tokens and "syn-slug-9" in tokens, tokens
+
+
+def test_derive_identifiers_refuses_when_the_macro_is_absent(tmp_path):
+    """A gate that found nothing to look for must not pass."""
+    from scripts.check_no_repo_paths import _derive_identifiers
+
+    src = tmp_path / "main.tex"
+    src.write_text(
+        "\\newcommand{\\authorname}{Anonymous Author}\n"
+        "\\newcommand{\\artifacturl}{available via the submission system}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="repo slug or GitHub organisation"):
+        _derive_identifiers(src)
+
+
+def test_the_gate_fails_on_a_scratch_text_file_carrying_a_real_path(tmp_path):
+    """Phase 73 end-to-end: wire check_no_repo_paths.py --text at a scratch
+    input that carries a repository path, and assert it exits non-zero."""
+    import subprocess
+    import sys as _sys
+
+    bad = tmp_path / "bad.txt"
+    bad.write_text("This condenses docs/22-formal-model.md in the artifact.\n",
+                   encoding="utf-8")
+    result = subprocess.run(
+        [_sys.executable, "scripts/check_no_repo_paths.py",
+         "--text", str(bad)],
+        capture_output=True, text=True,
+        cwd=str(PAPER.parent),
+    )
+    assert result.returncode == 1, (result.stdout, result.stderr)
+    assert "docs/22-formal-model.md" in result.stdout, result.stdout
+
+
+def test_the_gate_passes_on_the_built_anonymous_pdf_if_one_exists():
+    """Phase 73 end-to-end: the committed anonymous PDF, if present, must be
+    clean under both normal and --anonymous mode. Skip (do not pass) if the
+    PDF has not been built; the build gate is the first defender."""
+    pdf = PAPER.parent / "paper-icml" / "main-anon.pdf"
+    if not pdf.is_file():
+        pytest.skip("main-anon.pdf has not been built")
+    # Normal mode.
+    assert check(pdf) == []
+    # --anonymous mode uses the real derivation; if the author block has
+    # been anonymised at source, this still has identifiers to look for.
+    from scripts.check_no_repo_paths import _derive_identifiers
+    source = PAPER.parent / "paper-icml" / "main.tex"
+    try:
+        idents = _derive_identifiers(source)
+    except RuntimeError:
+        pytest.skip("no identifiers derivable from main.tex")
+    assert check(pdf, identifiers=idents) == []
