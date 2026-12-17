@@ -136,6 +136,15 @@ export BIBINPUTS=".:${PAPER_ICML}:${PAPER_IEEE}:${BIBINPUTS:-}"
 # sits at the top of paper-icml/.
 export BSTINPUTS=".:${PAPER_ICML}:${BSTINPUTS:-}"
 
+# Phase 81. pdflatex wraps log lines at 79 columns (`max_print_line`
+# default), which can split the `(./${JOB}.bbl` token that the bbl-identity
+# grep below searches for on a single line. A wrap happened mid-phase-80:
+# the grep returned nothing and `set -e` exited with no visible cause.
+# Setting `max_print_line` to 10000 keeps every log line intact so the
+# bbl-identity check stays honest. See docs/42 section 18.3 and
+# reports/phase-report-80-icml-polish-2026-12-17.md.
+export max_print_line=10000
+
 # Loud failure. Every pdflatex/bibtex pass runs through run_tex. On a non-zero
 # exit it copies the log out of the scratch directory (which the EXIT trap
 # deletes) to a retained location, prints the first error lines and that
