@@ -130,6 +130,10 @@ the rule-13 pairing covered by
 | `scripts/check_icml_anonymity.py` | Scan a built ICML PDF for the author name, affiliation, repository owner, DocInfo leaks, `/PTEX.FileName` leaks, and `CreationDate/ModDate` leaks. Identifiers are DERIVED (from the public PDF's byline, from the repo root basename, from `--identity` flags) and never hard-coded in this file. |
 | `tests/test_icml_anonymity.py` | Rule-13 evidence (synthetic bytes, synthetic text) that the anonymity gate FIRES on bad input; plus real-build regression tests that skip when pdflatex is absent. |
 | `tests/test_check_paper_numbers_icml.py` | Rule-13 pairing for the numbers gate: a scratch copy of `generated/` with a drifted value is passed to `check_paper_numbers.py --paper paper-icml --generated <scratch>`, and the script must FAIL on it. |
+| `scripts/check_prose_numbers.py` | Phase 69. Scan the ICML abstract, `sections/*.tex` and `appendix.tex` for hand-typed measured values; run by `build_icml_paper.sh` on both builds (section 10). |
+| `paper-icml/prose-number-allowlist.txt` | Literals that are not measured values, each with a file, a context and a reason (section 10). |
+| `paper-icml/prose-number-baseline.txt` | GENERATED. The measured literals that existed when the scanner was introduced; reported, not failed, and shrink-only (section 10). |
+| `tests/test_check_prose_numbers.py`, `tests/test_paper_tables_n1.py` | Rule-13 evidence for the scanner and for the N1/TLA+ macros. |
 
 The anonymity gate's threat model (what gets checked) is:
 
@@ -360,3 +364,104 @@ To rehearse Version B builds, invoke the gate with
 the switch, build without `check_no_ai_language.py` (by running
 `pdflatex` directly rather than `build_icml_paper.sh`), and read the resulting
 PDF by hand. Phase 68's report records the exact gate output.
+
+## 10. Phase 69 (ICML-5a): N1 and TLA+ macros, and the prose-number gate
+
+### 10.1 `paper/generated/numbers-n1.tex`
+
+`scripts/paper_tables.py` now also writes `numbers-n1.tex`: the N1
+experiment's design counts, the H1/H2/H2'/H3 values and verdicts, and
+the TLA+ configuration counts. Every value is read from a committed
+file:
+
+* `experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json`
+  (frozen analysis) and `matrix-progress.jsonl` (one line per run);
+* `formal/configs/*.cfg` (the `\* EXPECT:` header on line 1);
+* the raw `scripts/run_tlc.sh` output stored in
+  `reports/phase-report-57-n1-tla-2026-12-14.md`;
+* `aep_core/core/connector_contract.py` (the capability enum, parsed).
+
+Where a value can be computed two ways, the generator computes both and
+refuses to write anything if they disagree.
+
+The file is **separate from `numbers.tex` on purpose**.
+`check_paper_numbers.py` fails every `numbers.tex` macro the manuscript
+does not use. These macros land one phase before the prose that uses
+them, so they would all read as orphans. The drift check already
+regenerates and byte-compares every `*.tex` the generator writes, so
+`numbers-n1.tex` is under it.
+
+**Not yet wired:** neither paper tree `\input`s the file. ICML-5b adds
+`\input{generated/numbers-n1}` next to `\input{generated/numbers}`
+in `paper-icml/main.tex`. The orphan check also does not read
+`numbers-n1.tex`, so an unused N1 macro is not reported yet.
+
+The new generator inputs (`--n1-analysis`, `--n1-progress`,
+`--tla-configs`, `--tla-report`) **have defaults**, unlike WS-5's. They
+are read-only committed files, and defaults mean the generator's other
+callers (`check_paper_numbers.py`, `make reproduce-figures`) produce
+`numbers-n1.tex` without being edited. The Makefile records two
+incidents where a new flag reached one caller and not the others.
+
+### 10.2 The prose-number gate
+
+```
+uv run --frozen python scripts/check_prose_numbers.py            # the gate
+uv run --frozen python scripts/check_prose_numbers.py --summary  # + hits per file
+uv run --frozen python scripts/check_prose_numbers.py --no-baseline  # every unlisted hit fails
+```
+
+**What it scans.** The `abstract` environment of `paper-icml/main.tex`,
+`paper-icml/sections/*.tex` and `paper-icml/appendix.tex`.
+
+**What it removes first.** Comments; the arguments of `\cite*`,
+`\ref`, `\cref`, `\label`, `\url`, `\input`, `\includegraphics`,
+`\begin`/`\end` and similar; macro names; TeX dimensions; and
+`\renewcommand{\arraystretch}{..}`. Only `\arraystretch` is removed
+from `\renewcommand`, so a value hand-typed into a `\newcommand` in a
+section is still caught.
+
+**What counts as a hit:**
+
+* decimals;
+* percentages;
+* numbers with thousands separators (`,`, `\,`, `{,}`, `~`);
+* integers of two or more digits.
+
+Single digits are not hits. That is a known blind spot; see the
+phase 69 report.
+
+**Allowlist** (`paper-icml/prose-number-allowlist.txt`). One entry per
+line, in the form `<file> | <context> | <reason>`.
+
+* An entry covers a hit only if the literal lies inside the context on
+  the stripped line, so it cannot excuse a different number on the same
+  line.
+* A missing reason is a parse error.
+* An entry that covers nothing fails as `STALE`.
+* Only literals that are not measured values belong here: versions,
+  confidence and significance levels, protocol and configuration
+  constants, design parameters, dates.
+
+**Baseline** (`paper-icml/prose-number-baseline.txt`, generated). In
+phase 69 the scan found 68 hits: 43 are allowlisted and 25 are measured
+values typed by hand. The 25 are left for ICML-5b to convert to macros,
+and the build must still pass meanwhile. So they are recorded in the
+baseline, which works like this:
+
+* **Baselined hits are reported, not failed.** Every other hit fails.
+  The baseline is keyed on file, literal and stripped line, so a hit
+  that moves elsewhere in a file is still recognised.
+* **It is shrink-only.** A baseline line that no longer matches a hit
+  fails as `STALE`, so converting a number to a macro forces its line
+  out.
+* **It cannot quietly grow.** `--write-baseline` only drops entries:
+  any new hit is `REFUSED` and the command exits 1. Recording everything
+  takes `--write-baseline --bootstrap`, which was used once, in phase 69,
+  and any later use shows in the file's diff.
+
+**Build wiring.** `scripts/build_icml_paper.sh` runs the scanner as the
+`=== hand-typed numbers in the prose ===` gate on the normal and the
+anonymous build, after the AI-language gate. A failure counts towards
+`DO NOT SUBMIT`, exactly as the other gates do. Shown failing on a
+scratch tree with `AEP_PAPER_ICML_DIR`.

@@ -301,6 +301,18 @@ if ! "${RUNNER[@]}" scripts/check_no_ai_language.py \
   failures=$((failures + 1))
 fi
 
+# Phase 69. Hand-typed measured values in the ICML prose. Reads the sources
+# (abstract, sections, appendix), not the PDF, so it runs on both builds.
+# Allowlisted literals (paper-icml/prose-number-allowlist.txt) pass;
+# the phase-69 baseline (paper-icml/prose-number-baseline.txt) is reported,
+# not failed, until ICML-5b converts it; every other literal fails.
+echo
+echo "=== hand-typed numbers in the prose ==="
+if ! "${RUNNER[@]}" scripts/check_prose_numbers.py \
+  --paper "$PAPER_ICML" --root "$(dirname "$PAPER_ICML")"; then
+  failures=$((failures + 1))
+fi
+
 # Anonymity gate runs only on the anonymous build. On the normal build the
 # author's name is expected to appear in metadata; failing there would
 # make the normal build non-useful and would not catch a real leak anyway.

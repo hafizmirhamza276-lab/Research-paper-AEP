@@ -3770,6 +3770,409 @@ def emit_numbers(
     (out / "numbers.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+# --- Phase 69 (ICML-5a): the N1 and TLA+ macros ------------------------------
+#
+# Written to their OWN file, ``numbers-n1.tex``, and not appended to
+# ``numbers.tex``. ``check_paper_numbers.check_macros_are_used`` fails every
+# macro in ``numbers.tex`` that the manuscript does not quote, and these are
+# emitted one phase before the prose that quotes them (ICML-5b). Staging them in
+# ``numbers.tex`` would need ``PENDING_MACROS`` entries in the gate, which is
+# outside this phase. The drift check (``check_generated_tables``) already
+# regenerates and byte-compares every ``*.tex`` the generator writes, so the new
+# file is under the same drift gate as the old one from the moment it exists.
+#
+# Every value is READ from a committed file. Nothing below is a typed number:
+# where a value could be computed two ways, both are computed and the
+# generator refuses to write anything if they disagree.
+
+#: The frozen N1 analysis (phase 61). Read-only.
+N1_ROOT = ROOT / "experiments" / "results" / "n1-negative-only-2026-12-15"
+N1_ANALYSIS = N1_ROOT / "analysis" / "n1-analysis.json"
+#: One line per collected run: ``agrees``, ``settled``, ``wall_seconds``.
+N1_PROGRESS = N1_ROOT / "matrix-progress.jsonl"
+#: The TLC configurations; each declares ``\* EXPECT: pass|fail ...`` on line 1.
+TLA_CONFIGS = ROOT / "formal" / "configs"
+#: Phase 57's report, which stores the raw ``scripts/run_tlc.sh`` output of the
+#: final 26-configuration suite and of HEAD's suite before the N1 work.
+TLA_REPORT = ROOT / "reports" / "phase-report-57-n1-tla-2026-12-14.md"
+#: The enum whose members are the capability classes.
+CAPABILITY_SOURCE = ROOT / "aep_core" / "core" / "connector_contract.py"
+CAPABILITY_ENUM = "ReconciliationCapability"
+
+#: Section headings in TLA_REPORT whose first fenced block is raw run_tlc.sh
+#: output. Pointers to the evidence, not values.
+TLA_FINAL_SUITE_HEADING = "### Full suite, final tree"
+TLA_PRE_N1_HEADING = "### HEAD's sixteen"
+
+N1_ARM_N = "NEGATIVE_ONLY_READBACK"
+N1_ARM_C = "NO_READBACK"
+#: The configuration that checks H1 over the whole model (formal/README §4).
+TLA_NEW_CLASS_CONFIG = "negative-only"
+
+_TLC_ROW = re.compile(
+    r"^(?P<name>[A-Za-z0-9-]+)\s+"
+    r"(?P<expected>pass|fail [A-Za-z0-9_]+)\s+"
+    r"(?P<actual>pass|fail [A-Za-z0-9_]+)\s+"
+    r"(?P<states>\d+)\s+(?P<depth>\d+)\s+(?P<verdict>\S+)\s*$"
+)
+_TLC_SUMMARY = re.compile(
+    r"^all (?P<count>\d+) configuration\(s\) matched their declared expectation$"
+)
+
+
+def tex_int(value: int) -> str:
+    r"""An integer with ``\,`` thousands separators, as ``\PthirtyRuns`` is."""
+    return f"{int(value):,}".replace(",", r"\,")
+
+
+def tex_fixed(value: float, decimals: int) -> str:
+    """A fixed number of decimals. Phase 61 reports shares to three."""
+    return f"{value:.{decimals}f}"
+
+
+def tlc_suite_rows(report: Path, heading: str) -> list[dict[str, str]]:
+    """Rows of the first fenced block after ``heading`` in a stored report.
+
+    Refuses rather than guesses: a missing heading, a missing block, a row
+    that does not parse, a non-OK verdict, or a summary line whose count
+    disagrees with the rows all stop the generator.
+    """
+    lines = report.read_text(encoding="utf-8").splitlines()
+    starts = [i for i, line in enumerate(lines) if line.startswith(heading)]
+    if len(starts) != 1:
+        raise SystemExit(
+            f"paper_tables.py: {report.name} has {len(starts)} headings "
+            f"starting {heading!r}; want exactly 1"
+        )
+    i = starts[0] + 1
+    while i < len(lines) and not lines[i].startswith("```"):
+        i += 1
+    if i == len(lines):
+        raise SystemExit(f"paper_tables.py: no fenced block after {heading!r}")
+    rows: list[dict[str, str]] = []
+    summary: int | None = None
+    for line in lines[i + 1:]:
+        if line.startswith("```"):
+            break
+        if line.startswith("all "):
+            found = _TLC_SUMMARY.match(line)
+            if not found:
+                raise SystemExit(f"paper_tables.py: unparsed summary {line!r}")
+            summary = int(found["count"])
+            continue
+        if not line.strip() or line.startswith(("TLC ", "logs:", "CONFIG ",
+                                                 "exit=")):
+            continue
+        found = _TLC_ROW.match(line)
+        if not found:
+            if summary is not None:
+                # Timing lines follow the summary inside the same block.
+                continue
+            raise SystemExit(f"paper_tables.py: unparsed TLC row {line!r}")
+        if found["verdict"] != "OK":
+            raise SystemExit(f"paper_tables.py: TLC row not OK: {line!r}")
+        rows.append(found.groupdict())
+    if summary is None or summary != len(rows):
+        raise SystemExit(
+            f"paper_tables.py: {heading!r} lists {len(rows)} rows but its "
+            f"summary line says {summary}"
+        )
+    return rows
+
+
+def tlc_expectations(configs: Path) -> dict[str, str]:
+    r"""``name -> "pass" | "fail <Property>"`` from each config's first line."""
+    expectations: dict[str, str] = {}
+    for path in sorted(configs.glob("*.cfg")):
+        first = path.read_text(encoding="utf-8").splitlines()[0]
+        found = re.match(r"^\\\* EXPECT: (pass|fail [A-Za-z0-9_]+)\s*$", first)
+        if not found:
+            raise SystemExit(
+                f"paper_tables.py: {path.name} line 1 is not an EXPECT header"
+            )
+        expectations[path.stem] = found[1]
+    if not expectations:
+        raise SystemExit(f"paper_tables.py: no *.cfg under {configs}")
+    return expectations
+
+
+def enum_member_count(source: Path, enum: str) -> int:
+    """Members of a ``class <enum>(..., Enum)``, parsed, never imported."""
+    for node in ast.parse(source.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.ClassDef) and node.name == enum:
+            return sum(
+                1 for item in node.body
+                if isinstance(item, ast.Assign)
+                and all(isinstance(t, ast.Name) for t in item.targets)
+            )
+    raise SystemExit(f"paper_tables.py: {source.name} defines no {enum}")
+
+
+def n1_macros(
+    analysis_path: Path,
+    progress_path: Path,
+    configs: Path,
+    tla_report: Path,
+    capability_source: Path,
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for every N1 and TLA+ macro.
+
+    Each comment names the docs/41 item (section 3.1 table, or CC3) the macro
+    answers, or the phase-69 prompt bullet when docs/41 did not list it.
+    """
+    analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+    progress = [
+        json.loads(line)
+        for line in progress_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    cells = analysis["per_cell"]
+    out: list[tuple[str, ...]] = []
+    src = "n1-analysis.json"
+    prog = "matrix-progress.jsonl"
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(f"paper_tables.py: N1 cross-check failed: {why}")
+
+    # --- design ---------------------------------------------------------
+    runs = int(analysis["total_runs"])
+    need(runs == sum(int(c["runs"]) for c in cells),
+         "total_runs != sum(per_cell.runs)")
+    need(runs == len(progress), "total_runs != lines of matrix-progress.jsonl")
+    need(len({r["run_id"] for r in progress}) == len(progress),
+         "duplicate run_id in matrix-progress.jsonl")
+    executions = sum(int(c["executions"]) for c in cells)
+    need(executions == sum(int(r["executions_per_run"]) for r in progress),
+         "per_cell executions != progress executions_per_run")
+    out.append(("NegOnlyCells", tex_int(len(cells)),
+                f"{src} | len(per_cell)",
+                "docs/41 sec. 3.1 row '72 N1 cells'"))
+    out.append(("NegOnlyRuns", tex_int(runs),
+                f"{src} | total_runs; equals sum(per_cell.runs) and the line "
+                f"count of {prog}",
+                "docs/41 sec. 3.1 row '1 080 N1 runs, 10 800 executions'"))
+    out.append(("NegOnlyExecutions", tex_int(executions),
+                f"{src} | sum(per_cell.executions); equals "
+                f"sum({prog}.executions_per_run)",
+                "docs/41 sec. 3.1 row '1 080 N1 runs, 10 800 executions'"))
+    wall = sum(float(r["wall_seconds"]) for r in progress) / 3600.0
+    out.append(("NegOnlyWallHours", tex_fixed(wall, 2),
+                f"{prog} | sum(wall_seconds) / 3600, all runs",
+                "phase-69 prompt, N1 design (not in docs/41)"))
+    crash_points = {c["crash_point"] for c in cells}
+    out.append(("NegOnlyCrashPoints", str(len(crash_points)),
+                f"{src} | distinct per_cell.crash_point",
+                "docs/41 sec. 3.1 row '6 crash points' (needs verification): "
+                "no total-crash-point macro existed; this is N1's"))
+    out.append(("NumCapabilityClasses",
+                str(enum_member_count(capability_source, CAPABILITY_ENUM)),
+                f"{capability_source.name} | members of {CAPABILITY_ENUM}, "
+                "parsed not imported",
+                "docs/41 sec. 3.1 row '4 capability classes'"))
+
+    # --- H1 -------------------------------------------------------------
+    h1 = analysis["h1"]
+    q0 = [c for c in cells if c["arm"] == N1_ARM_N and float(c["q"]) == 0.0]
+    need(sum(int(c["UNSOUND_refuted"]) for c in q0)
+         == int(h1["unsound_refutations"]),
+         "h1.unsound_refutations != sum over arm N, q=0 cells")
+    need(sum(int(c["undetected_duplicates"]) for c in q0)
+         == int(h1["undetected_duplicates"]),
+         "h1.undetected_duplicates != sum over arm N, q=0 cells")
+    need(sum(int(c["lost_effects"]) for c in q0) == int(h1["lost_effects"]),
+         "h1.lost_effects != sum over arm N, q=0 cells")
+    q0_runs = sum(int(c["runs"]) for c in q0)
+    q0_execs = sum(int(c["executions"]) for c in q0)
+    h1_tag = "docs/41 sec. 3.1 row '0 unsound refutations at q=0 (over 1800 executions)'"
+    for name, value, key in (
+        ("NegOnlyHOneUnsound", h1["unsound_refutations"], "unsound_refutations"),
+        ("NegOnlyHOneDup", h1["undetected_duplicates"], "undetected_duplicates"),
+        ("NegOnlyHOneLost", h1["lost_effects"], "lost_effects"),
+    ):
+        out.append((name, tex_int(value),
+                    f"{src} | h1.{key}; equals the sum over arm {N1_ARM_N}, "
+                    f"q=0, both rho ({len(q0)} cells)", h1_tag))
+    out.append(("NegOnlyHOneRuns", tex_int(q0_runs),
+                f"{src} | sum(per_cell.runs) over arm {N1_ARM_N}, q=0, both rho",
+                h1_tag))
+    out.append(("NegOnlyHOneExecutions", tex_int(q0_execs),
+                f"{src} | sum(per_cell.executions) over the same cells", h1_tag))
+    need(int(h1["unsound_refutations"]) == 0,
+         "the rule-of-three bound applies only to zero observed events")
+    out.append(("NegOnlyHOneRuleOfThree", tex_sigfigs(3 / q0_execs, 2),
+                f"rule of three: 3 / \\NegOnlyHOneExecutions = 3/{q0_execs}, "
+                "two significant figures",
+                "one-sided 95% upper bound per EXECUTION; executions are not "
+                "the unit (phase 61, H1)",
+                "phase-69 prompt, H1 (not in docs/41)"))
+    out.append(("NegOnlyHOneVerdict", str(h1["verdict"]),
+                f"{src} | h1.verdict", "phase-69 prompt, verdicts"))
+
+    # --- H2 -------------------------------------------------------------
+    h2 = analysis["h2"]
+    share = h2["removed_share"]
+    h2_tag = "docs/41 sec. 3.1 row '0.351 [0.338, 0.364] removed-share'"
+    for suffix, key in (("", "point"), ("Low", "ci_low"), ("High", "ci_high")):
+        out.append((f"NegOnlyHTwoShare{suffix}", tex_fixed(float(share[key]), 3),
+                    f"{src} | h2.removed_share.{key} (rho=0, q=0), three "
+                    "decimals; 95% run-clustered interval", h2_tag))
+    out.append(("NegOnlyHTwoOracle",
+                tex_fixed(float(h2["oracle_removable_fraction"]["point"]), 3),
+                f"{src} | h2.oracle_removable_fraction.point, three decimals",
+                "phase-69 prompt, H2 (not in docs/41)"))
+    out.append(("NegOnlyHTwoVerdict", str(h2["verdict"]),
+                f"{src} | h2.verdict", "phase-69 prompt, verdicts"))
+
+    # --- H2' ------------------------------------------------------------
+    h2p = analysis["h2_prime"]
+    need(len(h2p["per_rho"]) == 1, "h2_prime.per_rho is not exactly one level")
+    rho = h2p["per_rho"][0]
+    prime = rho["removed_share_rho"]
+    for suffix, key in (("", "point"), ("Low", "ci_low"), ("High", "ci_high")):
+        out.append((f"NegOnlyHTwoPrimeShare{suffix}",
+                    tex_fixed(float(prime[key]), 3),
+                    f"{src} | h2_prime.per_rho[0].removed_share_rho.{key} "
+                    f"(rho={rho['rho']}/s, q=0), three decimals",
+                    "phase-69 prompt, H2' (not in docs/41)"))
+    out.append(("NegOnlyHTwoPrimeBound", tex_fixed(float(rho["bound"]), 3),
+                f"{src} | h2_prime.per_rho[0].bound, three decimals; the "
+                "pre-registered clause-(a) bound",
+                "phase-69 prompt, H2' (not in docs/41)"))
+    out.append(("NegOnlyHTwoPrimeVerdict", str(h2p["verdict"]),
+                f"{src} | h2_prime.verdict", "phase-69 prompt, verdicts"))
+
+    # --- H3 -------------------------------------------------------------
+    h3 = analysis["h3"]
+    for name, key, q in (("NegOnlyHThreeUnsoundLow", "count_q_0_1", 0.1),
+                         ("NegOnlyHThreeUnsoundHigh", "count_q_0_5", 0.5)):
+        cross = sum(int(c["UNSOUND_refuted"]) for c in cells
+                    if c["arm"] == N1_ARM_N and float(c["q"]) == q
+                    and float(c["rho"]) == 0.0)
+        need(cross == int(h3[key]), f"h3.{key} != per_cell sum at q={q}, rho=0")
+        out.append((name, tex_int(h3[key]),
+                    f"{src} | h3.{key}: UNSOUND refutations, arm {N1_ARM_N}, "
+                    f"q={q}, rho=0",
+                    "phase-69 prompt, H3 (not in docs/41)"))
+    disagree = [r for r in progress if r["agrees"] is False]
+    unsound_all = sum(int(c["UNSOUND_refuted"]) for c in cells)
+    # Phase 61 step 5: in each disagreeing run, disagreements = UNSOUND =
+    # lost effects. The run-level file carries lost effects, so the UNSOUND
+    # total is checked against it from both sides.
+    need(sum(int(r["lost_effect_executions"]) for r in disagree) == unsound_all,
+         "sum(lost_effect_executions | agrees=False) != total UNSOUND")
+    need(sum(int(r["lost_effect_executions"]) for r in progress
+             if r["agrees"] is not False) == 0,
+         "a run with agrees!=False has a lost effect")
+    out.append(("NegOnlyDisagreeRuns", tex_int(len(disagree)),
+                f"{prog} | count(agrees == false)",
+                "phase-69 prompt, H3 (not in docs/41)"))
+    out.append(("NegOnlyDisagreeUnsound", tex_int(unsound_all),
+                f"{src} | sum(per_cell.UNSOUND_refuted), all cells; equals "
+                f"sum({prog}.lost_effect_executions | agrees == false) and "
+                "runs with agrees != false carry none",
+                "phase-69 prompt, H3 (not in docs/41)"))
+    out.append(("NegOnlyHThreeVerdict", str(h3["verdict"]),
+                f"{src} | h3.verdict", "phase-69 prompt, verdicts"))
+
+    # --- arm C, settlement ----------------------------------------------
+    arm_c = [c for c in cells if c["arm"] == N1_ARM_C]
+    settle_tag = ("docs/41 sec. 3.1 row '1 080 runs settled; 0 undetected "
+                  "duplicates in arm C (all 36 cells)'")
+    out.append(("NegOnlyRunsSettled",
+                tex_int(sum(1 for r in progress if r["settled"] is True)),
+                f"{prog} | count(settled == true)", settle_tag))
+    out.append(("NegOnlyArmCCells", tex_int(len(arm_c)),
+                f"{src} | per_cell with arm={N1_ARM_C}", settle_tag))
+    out.append(("NegOnlyArmCDup",
+                tex_int(sum(int(c["undetected_duplicates"]) for c in arm_c)),
+                f"{src} | sum(per_cell.undetected_duplicates) over arm "
+                f"{N1_ARM_C}", settle_tag))
+
+    # --- TLA+ -----------------------------------------------------------
+    expect = tlc_expectations(configs)
+    final = tlc_suite_rows(tla_report, TLA_FINAL_SUITE_HEADING)
+    before = tlc_suite_rows(tla_report, TLA_PRE_N1_HEADING)
+    final_names = {r["name"] for r in final}
+    if final_names != set(expect):
+        raise SystemExit(
+            "paper_tables.py: the stored final TLC suite and formal/configs "
+            f"name different configurations: {sorted(final_names ^ set(expect))}"
+        )
+    for row in final:
+        if row["expected"] != expect[row["name"]]:
+            raise SystemExit(
+                f"paper_tables.py: {row['name']} EXPECT header says "
+                f"{expect[row['name']]!r}, stored run says {row['expected']!r}"
+            )
+    missing = sorted({r["name"] for r in before} - set(expect))
+    if missing:
+        raise SystemExit(
+            f"paper_tables.py: pre-N1 configurations no longer exist: {missing}"
+        )
+    cfg = "formal/configs/*.cfg"
+    rep = tla_report.name
+    cc3 = "docs/41 CC3"
+    passing = sum(1 for v in expect.values() if v == "pass")
+    out.append(("NumTlcTotal", tex_int(len(expect)),
+                f"{cfg} | file count; equals the rows of {rep} "
+                f"'{TLA_FINAL_SUITE_HEADING}'", cc3))
+    out.append(("NumTlcPassing", tex_int(passing),
+                f"{cfg} | line 1 is '\\* EXPECT: pass'", cc3))
+    out.append(("NumTlcMustFail", tex_int(len(expect) - passing),
+                f"{cfg} | line 1 is '\\* EXPECT: fail <property>'", cc3))
+    out.append(("NumTlcPreNegOnly", tex_int(len(before)),
+                f"{rep} | rows of '{TLA_PRE_N1_HEADING}' (run_tlc.sh on HEAD "
+                "before the N1 model change); phase 57 states these files "
+                "are byte-identical to HEAD",
+                "NOT the same set as \\NumTlcMustFail, though both are 16 today",
+                "phase-69 prompt, TLA+ (not in docs/41)"))
+    new_class = [r for r in final if r["name"] == TLA_NEW_CLASS_CONFIG]
+    need(len(new_class) == 1, f"no {TLA_NEW_CLASS_CONFIG} row in the final suite")
+    need(new_class[0]["expected"] == "pass",
+         f"{TLA_NEW_CLASS_CONFIG} is not a passing configuration")
+    out.append(("TlcNegOnlyStates", tex_int(int(new_class[0]["states"])),
+                f"{rep} | '{TLA_FINAL_SUITE_HEADING}' row "
+                f"{TLA_NEW_CLASS_CONFIG}, STATES (distinct; a passing config, "
+                "so deterministic)", "phase-69 prompt, TLA+ (not in docs/41)"))
+    out.append(("TlcNegOnlyDepth", tex_int(int(new_class[0]["depth"])),
+                f"{rep} | the same row, DEPTH",
+                "phase-69 prompt, TLA+ (not in docs/41)"))
+    return out
+
+
+def emit_n1_numbers(
+    out: Path,
+    analysis_path: Path = N1_ANALYSIS,
+    progress_path: Path = N1_PROGRESS,
+    configs: Path = TLA_CONFIGS,
+    tla_report: Path = TLA_REPORT,
+    capability_source: Path = CAPABILITY_SOURCE,
+) -> None:
+    """Write ``numbers-n1.tex``. See the block comment above ``N1_ROOT``."""
+    lines = [
+        "% GENERATED by scripts/paper_tables.py -- do not edit.",
+        "% Sources: experiments/results/n1-negative-only-2026-12-15/analysis/"
+        "n1-analysis.json,",
+        "%          experiments/results/n1-negative-only-2026-12-15/"
+        "matrix-progress.jsonl,",
+        "%          formal/configs/*.cfg, "
+        "reports/phase-report-57-n1-tla-2026-12-14.md,",
+        "%          aep_core/core/connector_contract.py",
+        "% Each macro carries the file, filter and arithmetic behind it, and the",
+        "% docs/41 item (or phase-69 prompt bullet) it answers.",
+        "",
+    ]
+    for name, value, *provenance in n1_macros(
+        analysis_path, progress_path, configs, tla_report, capability_source
+    ):
+        lines.extend(f"% {line}" for line in provenance)
+        lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
+        lines.append("")
+    (out / "numbers-n1.tex").write_text("\n".join(lines), encoding="utf-8")
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--analysis", type=Path, required=True)
@@ -3847,6 +4250,21 @@ def main() -> int:
         "SESSION from the matrix and never pooled with it -- it feeds only "
         "the \Abd* macros, which no pooled rate reads.",
     )
+    # --- Phase 69 (ICML-5a) ---------------------------------------------
+    #
+    # These DO default, unlike WS-5's, and on purpose: they are read-only
+    # committed files, and every caller (check_paper_numbers.py, the Makefile's
+    # reproduce-figures target) must reach numbers-n1.tex without being edited.
+    # The Makefile records two incidents where a new flag reached this script
+    # and not its other callers. The overrides exist for scratch-copy tests.
+    parser.add_argument("--n1-analysis", type=Path, default=N1_ANALYSIS,
+                        help="N1's frozen n1-analysis.json")
+    parser.add_argument("--n1-progress", type=Path, default=N1_PROGRESS,
+                        help="N1's matrix-progress.jsonl")
+    parser.add_argument("--tla-configs", type=Path, default=TLA_CONFIGS,
+                        help="directory of TLC *.cfg files with EXPECT headers")
+    parser.add_argument("--tla-report", type=Path, default=TLA_REPORT,
+                        help="report storing raw run_tlc.sh output")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -3929,6 +4347,13 @@ def main() -> int:
             if arguments.writeloss_cell and arguments.writeloss_cell.is_dir()
             else None
         ),
+    )
+    emit_n1_numbers(
+        arguments.out,
+        analysis_path=arguments.n1_analysis,
+        progress_path=arguments.n1_progress,
+        configs=arguments.tla_configs,
+        tla_report=arguments.tla_report,
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")
