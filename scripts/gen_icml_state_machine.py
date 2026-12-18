@@ -162,25 +162,31 @@ EDGES: dict[tuple[str, str], tuple[str, str, str, bool, str | None]] = {
         "midway,below=1.5pt,fill=white,inner sep=1.5pt", False,
         "south west",
     ),
-    # FU self-loop. Phase 81 put this on the LEFT side with label
-    # placed LEFT of the loop; its label collided with "read-back
-    # applied" (the FU -> FC edge label, also on the left). Phase 83
-    # keeps the loop on the LEFT (the only side with vertical room
-    # between FU -> FC and FU -> PA) and positions the ONE-line label
-    # explicitly with xshift/yshift from the midway anchor so it sits
-    # DIAGONALLY below-and-left of the loop midpoint, clear in x of
-    # both the FIRED-UNCONFIRMED node text (right edge ~0.9 cm from
-    # the node centre) AND the "read-back applied" edge label above
-    # (~0.6 cm higher). xshift=-18pt/yshift=-18pt places the label
-    # centre at approximately TikZ (-2.1, -0.65), i.e. below FU and
-    # to its lower-left; neither neighbour overlaps.
+    # FU self-loop. Phase 81 put this on the LEFT side (out=200, in=160)
+    # with label placed below-and-left; its outgoing arc kissed the
+    # end of "read-back applied" (the FU -> FC edge label on the
+    # upper left), rendering as "applied~)" on the page. The phase-83
+    # white-fill trick only hid the arc INSIDE the label's own fill
+    # rectangle, but the arc still touched the fill's outer boundary
+    # on the right of "applied".
+    #
+    # Phase 84 (ICML-16) moves the loop into the LOWER-LEFT quadrant
+    # of FU (angles 225/185 instead of 200/160). The loop now hangs
+    # BELOW the horizontal mid-line through FU, so its highest point
+    # sits at FU's own y and it never reaches up into the
+    # "read-back applied" strip at y~=192 pt in the figure. The label
+    # follows the loop down (yshift=-12pt instead of -18pt, so the
+    # "unknown; budget left" caption still sits below the loop
+    # midpoint) and keeps the same horizontal offset to stay clear
+    # of both the FIRED-UNCONFIRMED node text on the right and the
+    # "budget spent" label on the vertical spine below.
     (
         IntentStatus.FIRED_UNCONFIRMED.value,
         IntentStatus.FIRED_UNCONFIRMED.value,
     ): (
-        "out=200,in=160,looseness=2.6",
+        "out=225,in=185,looseness=2.6",
         r"unknown; budget left",
-        "midway,xshift=-18pt,yshift=-18pt,"
+        "midway,xshift=-18pt,yshift=-12pt,"
         "fill=white,inner sep=1.5pt", False, None,
     ),
     # Operator-only (dashed, no label on the figure).
@@ -265,6 +271,21 @@ def render() -> str:
     )
     out.append(
         "% anchored at distinct corners so the two arrowheads do not coincide."
+    )
+    out.append(
+        "% Phase 84 (ICML-16): FU self-loop moves from the UPPER-LEFT"
+    )
+    out.append(
+        "% (out=200,in=160) to the LOWER-LEFT quadrant (out=225,in=185);"
+    )
+    out.append(
+        "% the previous arc kissed the right end of the 'read-back applied'"
+    )
+    out.append(
+        "% label, rendering as 'applied~)' on page 25. The new loop hangs"
+    )
+    out.append(
+        "% below the FU centre-line and never reaches up into that label."
     )
     out.append(r"\begin{tikzpicture}[")
     out.append(r"    every node/.style={font=\footnotesize},")

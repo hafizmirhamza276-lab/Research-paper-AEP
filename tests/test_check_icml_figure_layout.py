@@ -1,7 +1,8 @@
-"""Companion tests for ``scripts/check_icml_figure_layout.py`` (phase 83).
+"""Companion tests for ``scripts/check_icml_figure_layout.py``
+(phases 83 and 84).
 
-A gate that cannot fail is decoration (docs/26 S3). These tests prove
-that the layout gate:
+A gate that cannot fail is decoration (docs/26 S3). These tests
+prove that the layout gate:
 
 * flags two text lines that overlap vertically beyond the sub-point
   tolerance (``read-back applied`` + ``unknown; budget left`` in the
@@ -14,7 +15,16 @@ that the layout gate:
   ``READBACK``, measured at 1.15 pt in the broken snapshot),
 * ignores adjacent non-overlapping blocks when they are far enough
   apart in y,
-* passes on the current (post-phase-83) ``paper-icml/main-anon.pdf``.
+* (phase 84) flags a foreign stroke that crosses a Figure 4 edge
+  label's 1.5 pt margin ring on a strip that the label's OWN edge
+  is not expected to enter -- using a synthetic grayscale raster
+  with a straight line painted across one side of a label-shaped
+  bbox (matches the FU self-loop kissing ``read-back applied`` in
+  the broken snapshot),
+* (phase 84) ignores the same stroke when it falls on the strip the
+  label's OWN edge is expected to enter (the generous budget on a
+  slanted-arrow label's one allowed side),
+* passes on the current (post-phase-84) ``paper-icml/main-anon.pdf``.
 
 The synthetic-``Line`` cases use the same ``Line`` dataclass the gate
 builds from pdftotext; the integration case runs the gate end-to-end
@@ -117,3 +127,189 @@ def test_fixed_pdf_passes_the_gate() -> None:
         f"stdout={result.stdout!r} stderr={result.stderr!r}"
     )
     assert "PASS" in result.stdout
+
+
+# -----------------------------------------------------------------------------
+# Figure 4 label-ring check (phase 84). Synthetic PIL images let the
+# per-label pixel policy be exercised without a full LaTeX rebuild.
+# -----------------------------------------------------------------------------
+pytest.importorskip("PIL")
+pytest.importorskip("numpy")
+
+
+def _make_label_canvas(stroke_side: str | None = None):
+    """Build a white 300-dpi PIL image with one label-shaped bbox at
+    a known PDF-space position and (optionally) a 2 px wide dark
+    horizontal line placed just outside / inside one side of the
+    bbox's 1.5 pt ring.
+
+    Returns (image, Line) where the Line's xMin/yMin/xMax/yMax match
+    the painted bbox. ``stroke_side`` is one of ``top``, ``bot``,
+    ``left``, ``right`` or ``None`` (no stroke).
+    """
+    from PIL import Image, ImageDraw
+
+    # PDF page = 612 x 792 pt @ 300 dpi -> 2550 x 3300 px.
+    W_PX, H_PX = 2550, 3300
+    img = Image.new("L", (W_PX, H_PX), 255)
+    d = ImageDraw.Draw(img)
+    # Label text bbox in PDF points, chosen roughly where Figure 4
+    # labels actually sit on page 25.
+    xMin, yMin, xMax, yMax = 200.0, 200.0, 280.0, 208.0
+    PPT = gate.PX_PER_PT
+    # Paint something glyph-like inside the bbox so the inner box
+    # has realistic ink; the ring check only looks OUTSIDE the inner
+    # box so these dark pixels do not confound it.
+    d.rectangle(
+        [int(xMin * PPT) + 4, int(yMin * PPT) + 4,
+         int(xMax * PPT) - 4, int(yMax * PPT) - 4],
+        fill=200,
+    )
+    if stroke_side is not None:
+        margin_px = int(round(gate.FIG4_MARGIN_PT * PPT))     # 6 at 300 dpi
+        x0 = int(round(xMin * PPT))
+        y0 = int(round(yMin * PPT))
+        x1 = int(round(xMax * PPT))
+        y1 = int(round(yMax * PPT))
+        # Place the stroke at a row/column FULLY INSIDE the margin
+        # strip (not on the inner-shrunk edge, not on the outer edge).
+        # Keep the painted stroke STRICTLY inside the ring strip it
+        # belongs to: horizontal strokes on top/bot span the label's
+        # x range only (no corner extension), and vertical strokes
+        # on left/right span the label's y range only. Otherwise a
+        # horizontal line painted across full width would leak into
+        # the left/right strips at the corners.
+        if stroke_side == "top":
+            yy = y0 - margin_px + 2
+            d.line([(x0, yy), (x1, yy)], fill=0, width=2)
+        elif stroke_side == "bot":
+            yy = y1 + 2
+            d.line([(x0, yy), (x1, yy)], fill=0, width=2)
+        elif stroke_side == "left":
+            xx = x0 - margin_px + 2
+            d.line([(xx, y0), (xx, y1)], fill=0, width=2)
+        elif stroke_side == "right":
+            xx = x1 + 2
+            d.line([(xx, y0), (xx, y1)], fill=0, width=2)
+        else:
+            raise ValueError(stroke_side)
+    label = gate.Line(
+        xMin=xMin, yMin=yMin, xMax=xMax, yMax=yMax,
+        text="probe", flow=0, block=0,
+    )
+    return img, label
+
+
+def test_fig4_ring_strips_clean_when_no_foreign_stroke() -> None:
+    """A label with only glyph ink inside its bbox and no strokes
+    anywhere near has <= STRICT_STRIP_PX dark pixels in every strip."""
+    img, label = _make_label_canvas(stroke_side=None)
+    strips = gate._measure_label_ring_strips(img, label)
+    for side, dark in strips.items():
+        assert dark <= gate.STRICT_STRIP_PX, (
+            f"clean ring {side} strip must sit under the strict "
+            f"{gate.STRICT_STRIP_PX}-px budget; got {dark}"
+        )
+
+
+@pytest.mark.parametrize("side", ["top", "bot", "left", "right"])
+def test_fig4_ring_strip_catches_stroke_on_each_side(side: str) -> None:
+    """A 2 px wide dark line painted inside the margin ring of one
+    side deposits far more than STRICT_STRIP_PX dark pixels in that
+    strip, and (near-)zero in the other three strips."""
+    img, label = _make_label_canvas(stroke_side=side)
+    strips = gate._measure_label_ring_strips(img, label)
+    assert strips[side] > gate.STRICT_STRIP_PX, (
+        f"stroke on {side} must trip the strict budget; "
+        f"strips={strips}"
+    )
+    for other in ("top", "bot", "left", "right"):
+        if other == side:
+            continue
+        assert strips[other] <= gate.STRICT_STRIP_PX, (
+            f"stroke on {side} must NOT bleed into {other}; "
+            f"strips={strips}"
+        )
+
+
+def test_fig4_policy_rejects_foreign_stroke_on_strict_side() -> None:
+    """``read-back applied`` policy makes BOT a strict strip. A
+    stroke painted into the BOT ring must be reported as a failure
+    naming that label."""
+    img, label = _make_label_canvas(stroke_side="bot")
+    # Re-anchor the label text so the check's policy lookup hits
+    # ``read-back applied``.
+    label = gate.Line(
+        xMin=label.xMin, yMin=label.yMin,
+        xMax=label.xMax, yMax=label.yMax,
+        text="read-back applied", flow=0, block=0,
+    )
+    fails = gate._check_fig4_label_rings(
+        Path("mock.pdf"), [label], img, "Figure 4 (page 25)"
+    )
+    assert fails, f"BOT stroke under a strict-BOT policy should fail: {fails}"
+    assert "read-back applied" in fails[0]
+    assert "BOT" in fails[0]
+
+
+def test_fig4_policy_allows_own_edge_on_allowed_side() -> None:
+    """``read-back applied`` policy makes TOP a relaxed strip (own
+    diagonal arrow grazes the top). A short diagonal stroke that
+    deposits fewer dark pixels than OWN_EDGE_STRIP_PX must NOT
+    trip the gate -- that is precisely how the real own edge
+    (slanted, slim where it skims the top of the fill box) looks
+    in the rebuilt PDF.
+    """
+    from PIL import Image, ImageDraw
+
+    img, label = _make_label_canvas(stroke_side=None)
+    # Paint a short near-horizontal segment into the TOP strip only,
+    # emulating the geometry of the own arrow grazing the top of the
+    # label's fill box. OWN_EDGE_STRIP_PX = 100; a 40-px segment at
+    # ~2 px thickness deposits on the order of 60-80 dark pixels --
+    # below the own-edge budget, above the strict one.
+    PPT = gate.PX_PER_PT
+    margin_px = int(round(gate.FIG4_MARGIN_PT * PPT))
+    x0 = int(round(label.xMin * PPT))
+    y0 = int(round(label.yMin * PPT))
+    yy_hi = y0 - margin_px + 2
+    yy_lo = y0 - 2
+    d = ImageDraw.Draw(img)
+    d.line([(x0 + 10, yy_lo), (x0 + 50, yy_hi)], fill=0, width=1)
+    label = gate.Line(
+        xMin=label.xMin, yMin=label.yMin,
+        xMax=label.xMax, yMax=label.yMax,
+        text="read-back applied", flow=0, block=0,
+    )
+    # First confirm this painted stroke really is inside the own-edge
+    # strip's budget: the test is only meaningful if the strip count
+    # sits between STRICT_STRIP_PX and OWN_EDGE_STRIP_PX.
+    strips = gate._measure_label_ring_strips(img, label)
+    assert gate.STRICT_STRIP_PX < strips["top"] <= gate.OWN_EDGE_STRIP_PX, (
+        f"painted TOP stroke must fall inside the own-edge strip "
+        f"budget; strips={strips}"
+    )
+    fails = gate._check_fig4_label_rings(
+        Path("mock.pdf"), [label], img, "Figure 4 (page 25)"
+    )
+    assert fails == [], (
+        f"short own-edge-sized TOP stroke under a relaxed-TOP policy "
+        f"should not fail: {fails}"
+    )
+
+
+def test_fig4_policy_rejects_foreign_stroke_on_spine_label() -> None:
+    """``CAS + barrier`` policy keeps all four strips strict. A
+    stroke on ANY side must be flagged as a foreign edge."""
+    img, label = _make_label_canvas(stroke_side="left")
+    label = gate.Line(
+        xMin=label.xMin, yMin=label.yMin,
+        xMax=label.xMax, yMax=label.yMax,
+        text="CAS + barrier", flow=0, block=0,
+    )
+    fails = gate._check_fig4_label_rings(
+        Path("mock.pdf"), [label], img, "Figure 4 (page 25)"
+    )
+    assert fails, f"foreign LEFT stroke on a spine label must fail: {fails}"
+    assert "CAS + barrier" in fails[0]
+    assert "LEFT" in fails[0]

@@ -10,6 +10,11 @@
 % moves to below=4pt (no longer meets the 'read-back applied' label
 % on FU -> FC); the two edges entering each terminal (FC, FLC) are
 % anchored at distinct corners so the two arrowheads do not coincide.
+% Phase 84 (ICML-16): FU self-loop moves from the UPPER-LEFT
+% (out=200,in=160) to the LOWER-LEFT quadrant (out=225,in=185);
+% the previous arc kissed the right end of the 'read-back applied'
+% label, rendering as 'applied~)' on page 25. The new loop hangs
+% below the FU centre-line and never reaches up into that label.
 \begin{tikzpicture}[
     every node/.style={font=\footnotesize},
     state/.style={draw,rounded corners=2pt,inner xsep=5pt,inner ysep=4pt,align=center,fill=black!3,line width=0.5pt},
@@ -31,7 +36,7 @@
   \draw[to] (atf) edge node[elabel,midway,above=1.5pt,fill=white,inner sep=1.5pt] {declared failure} (flc.north west);
   \draw[to] (fu) edge node[elabel,midway,below=1.5pt,fill=white,inner sep=1.5pt] {read-back applied} (fc.south east);
   \draw[to] (fu) edge node[elabel,midway,below=1.5pt,fill=white,inner sep=1.5pt] {authoritative absence} (flc.south west);
-  \draw[to,out=200,in=160,looseness=2.6] (fu) edge node[elabel,midway,xshift=-18pt,yshift=-18pt,fill=white,inner sep=1.5pt] {unknown; budget left} (fu);
+  \draw[to,out=225,in=185,looseness=2.6] (fu) edge node[elabel,midway,xshift=-18pt,yshift=-12pt,fill=white,inner sep=1.5pt] {unknown; budget left} (fu);
   \draw[to,dashed,out=160,in=270] (pa) edge (fc);
   \draw[to,dashed,out=20,in=270] (pa) edge (flc);
 \end{tikzpicture}

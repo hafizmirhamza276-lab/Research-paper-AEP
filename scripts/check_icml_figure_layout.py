@@ -1,24 +1,25 @@
-"""Layout gate for ICML Figure 1 and Figure 4 (phase 83, ICML-15).
+"""Layout gate for ICML Figure 1 and Figure 4 (phases 83, 84).
 
 Fails when the capability-lattice (Figure 1) or the intent state
-machine (Figure 4) has text that collides with other text or with a
-drawn border line. The earlier phase-81 gates on these two figures
-checked data agreement (lattice vs. tab:capabilities) and edge-set
-agreement (state machine vs. ``aep_core.core.intents``); neither can
-see how the figure actually renders, so clipped notes and arrows that
-run through their own labels passed unnoticed. This gate looks at the
-rendered PDF with ``pdftotext -bbox-layout`` for text-text collisions,
-and at a 300-dpi raster for border-line crossings of Figure 1's italic
-notes.
+machine (Figure 4) has text that collides with other text, with a
+drawn border line, or (Figure 4 only) with the stroke of a
+non-owning edge or self-loop. The earlier phase-81 gates on these
+two figures checked data agreement (lattice vs. tab:capabilities)
+and edge-set agreement (state machine vs. ``aep_core.core.intents``);
+neither can see how the figure actually renders, so clipped notes
+and arrows that run through their own labels passed unnoticed. This
+gate looks at the rendered PDF with ``pdftotext -bbox-layout`` for
+text-text collisions, and at a 300-dpi raster for border-line
+crossings of Figure 1's italic notes and foreign-stroke intrusions
+into the margin of Figure 4's edge labels.
 
 Why this gate exists. docs/26 S3: a gate that cannot fail is
 decoration. The companion test
 ``tests/test_check_icml_figure_layout.py`` drives this script and
-confirms it exits non-zero on the current (broken, pre-phase-83)
-``paper-icml/main-anon.pdf`` snapshot and exits zero on the rebuilt
-one; the paired script ``scripts/check_icml_figure_layout.py --demo``
-mode prints the current state so the author can eyeball a regression
-without running pytest.
+confirms it exits non-zero on the (broken, pre-phase-83) Figure 1
+snapshot and on the (broken, pre-phase-84) Figure 4 snapshot, and
+exits zero on the rebuilt PDF; the paired ``--no-pixel-check`` flag
+lets the text-text check run on its own when Pillow is unavailable.
 
 Checks (per figure):
 
@@ -47,12 +48,40 @@ Checks (per figure):
                below 0.85 at scriptsize, so this fires on a drawn
                rule crossing the note and ignores dense italic rows.
 
+    3. Foreign-stroke intrusion into Figure 4 edge labels (pixel,
+       phase 84, ICML-16). The phase-83 gate compared text with text
+       only, so a curved edge or self-loop that TOUCHES an edge
+       label's text without colliding with any OTHER text did not
+       register. That is exactly how the FU self-loop ended up with
+       its outgoing arc kissing the end of ``read-back applied`` in
+       the committed main-anon.pdf -- visible on page 25 as
+       ``applied~)``. The new check reads the tight pdftotext bbox
+       of each named edge label in Figure 4, expands it by a
+       ``FIG4_MARGIN_PT`` (= 1.5 pt) margin, and counts dark pixels
+       in each of the four thin strips of that margin ring. Each
+       label is tagged with which of the four strips (``top``,
+       ``bot``, ``left``, ``right``) its OWN edge is allowed to
+       enter (the slanted-edge labels that sit above/below a straight
+       diagonal arrow have one such strip; the vertical-spine labels
+       and the self-loop label have none). On allowed strips the
+       budget is ``OWN_EDGE_STRIP_PX`` (= 100), which comfortably
+       passes a ~0.6 pt diagonal arrow grazing the text's own
+       bounding box. On every other strip the budget is
+       ``STRICT_STRIP_PX`` (= 5), which passes glyph antialiasing
+       but refuses a foreign stroke running along the label edge.
+       The thresholds are tuned on the broken committed snapshot:
+       there the BOTTOM strip of ``read-back applied`` carries 12
+       dark pixels (the lower return of the FU self-loop), which
+       trips the 5-pixel strict budget and names the offending
+       label.
+
 Usage::
 
     python scripts/check_icml_figure_layout.py paper-icml/main-anon.pdf
 
 Exits non-zero on the first failing check; prints the failing pair of
-lines or the failing note phrase with its pixel row.
+lines, the failing note phrase with its pixel row, or the Figure 4
+label whose margin ring carries a foreign stroke.
 """
 
 from __future__ import annotations
@@ -100,6 +129,87 @@ FIG1_NOTE_PHRASES: tuple[tuple[str, ...], ...] = (
     ("rise", "proves", "nothing"),
     ("endpoint", "cannot", "be", "queried"),
 )
+
+
+# -----------------------------------------------------------------------------
+# Figure 4 label-vs-stroke policy (phase 84).
+#
+# Each key is the exact text (after pdftotext whitespace normalisation)
+# of one labelled edge in the state-machine figure. The value names the
+# four margin strips (``top``, ``bot``, ``left``, ``right``) with a
+# per-strip DARK-PIXEL BUDGET in a 1.5 pt wide ring around the tight
+# text bbox. The policy encodes where each label's OWN edge is allowed
+# to graze the ring:
+#
+#   - Spine labels (``CAS + barrier``, ``anything else``, ``budget
+#     spent``) sit 2 pt to the right of the vertical arrow; their
+#     ``fill=white, inner sep=1.5pt`` background covers the arrow on
+#     the near side, so NO strip should carry a stroke. All four
+#     strips use the strict budget.
+#
+#   - Slanted labels placed ``above`` their arrow (``declared success``
+#     and ``declared failure``) have the arrow's own stroke passing
+#     JUST below the label; it may enter the BOTTOM strip. Other
+#     strips strict.
+#
+#   - Slanted labels placed ``below`` their arrow (``read-back
+#     applied`` and ``authoritative absence``) have the arrow's own
+#     stroke passing JUST above the label; it may enter the TOP strip.
+#     Other strips strict. In the pre-phase-84 PDF the FU self-loop
+#     (NOT the owning arrow) also enters the BOTTOM strip of
+#     ``read-back applied``, which this policy flags.
+#
+#   - Self-loop label (``unknown; budget left``) is placed by explicit
+#     xshift/yshift NEAR the loop midway; the loop is a closed curve
+#     that can arc past the label on any side depending on the exact
+#     ``out``/``in`` angles. The OWN loop is allowed to touch the
+#     label on any side, so all four strips use the own-edge budget.
+#     The check still fires on a different edge (FU->FC, FU->FLC,
+#     FU->PA) sweeping across this label with > 100 dark px on any
+#     one strip, which is the only realistic foreign-stroke failure
+#     mode for this label.
+#
+# STRICT_STRIP_PX = 5 passes glyph antialiasing (<= a handful of
+# half-dark fringe pixels around descenders / ascenders) and refuses
+# a 0.6 pt pen running along any side (which lays down >= 20 dark
+# pixels per strip at 300 dpi).
+#
+# OWN_EDGE_STRIP_PX = 100 is above the empirical 57-59 dark-pixel count
+# that ``declared success`` / ``declared failure`` deposit on their
+# BOTTOM strip (the own diagonal passing through), and below the
+# amount a foreign straight stroke would deposit along a full strip
+# (~160 dark pixels across the label's full width at 300 dpi).
+STRICT_STRIP_PX: int = 5
+OWN_EDGE_STRIP_PX: int = 100
+FIG4_MARGIN_PT: float = 1.5
+
+_FIG4_STRICT: dict[str, int] = dict(
+    top=STRICT_STRIP_PX, bot=STRICT_STRIP_PX,
+    left=STRICT_STRIP_PX, right=STRICT_STRIP_PX,
+)
+
+
+def _policy_own(side: str) -> dict[str, int]:
+    """Return a policy dict with STRICT everywhere except ``side``,
+    which is relaxed to OWN_EDGE_STRIP_PX."""
+    policy = dict(_FIG4_STRICT)
+    policy[side] = OWN_EDGE_STRIP_PX
+    return policy
+
+
+FIG4_LABEL_POLICY: dict[str, dict[str, int]] = {
+    "CAS + barrier":          dict(_FIG4_STRICT),
+    "anything else":          dict(_FIG4_STRICT),
+    "budget spent":           dict(_FIG4_STRICT),
+    "declared success":       _policy_own("bot"),
+    "declared failure":       _policy_own("bot"),
+    "read-back applied":      _policy_own("top"),
+    "authoritative absence":  _policy_own("top"),
+    "unknown; budget left":   dict(
+        top=OWN_EDGE_STRIP_PX, bot=OWN_EDGE_STRIP_PX,
+        left=OWN_EDGE_STRIP_PX, right=OWN_EDGE_STRIP_PX,
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -366,6 +476,96 @@ def _has_touching_border(
     return None
 
 
+def _find_line_by_text(
+    figure_lines: list[Line], text: str
+) -> Line | None:
+    """Return the first line in the figure region whose
+    whitespace-normalised text contains the literal ``text``. Used
+    by the Figure 4 label-ring check, where each label matches a
+    single line in the figure region."""
+    target = " ".join(text.split())
+    for line in figure_lines:
+        if target in " ".join(line.text.split()):
+            return line
+    return None
+
+
+def _measure_label_ring_strips(
+    image, label: Line
+) -> dict[str, int]:
+    """Count dark pixels in each of the four 1.5 pt margin strips
+    around a label's tight pdftotext bbox.
+
+    The inner edge of each strip is shrunk 1 px to discount
+    glyph antialiasing; the outer edge is the bbox expanded by
+    ``FIG4_MARGIN_PT``. Returned keys match ``FIG4_LABEL_POLICY``
+    entries: ``top``, ``bot``, ``left``, ``right``.
+    """
+    import numpy as np
+
+    arr = np.asarray(image, dtype=np.uint8)
+    H, W = arr.shape
+    margin_px = int(round(FIG4_MARGIN_PT * PX_PER_PT))   # 6 at 300 dpi
+    shr = 1
+    x0 = int(round(label.xMin * PX_PER_PT))
+    y0 = int(round(label.yMin * PX_PER_PT))
+    x1 = int(round(label.xMax * PX_PER_PT))
+    y1 = int(round(label.yMax * PX_PER_PT))
+    ox0 = max(0, x0 - margin_px)
+    oy0 = max(0, y0 - margin_px)
+    ox1 = min(W, x1 + margin_px)
+    oy1 = min(H, y1 + margin_px)
+    top    = arr[oy0:max(oy0, y0 - shr), ox0:ox1]
+    bot    = arr[min(oy1, y1 + shr):oy1, ox0:ox1]
+    left   = arr[y0 - shr:y1 + shr, ox0:max(ox0, x0 - shr)]
+    right  = arr[y0 - shr:y1 + shr, min(ox1, x1 + shr):ox1]
+    return {
+        "top":   int((top    < DARKNESS).sum()) if top.size   else 0,
+        "bot":   int((bot    < DARKNESS).sum()) if bot.size   else 0,
+        "left":  int((left   < DARKNESS).sum()) if left.size  else 0,
+        "right": int((right  < DARKNESS).sum()) if right.size else 0,
+    }
+
+
+def _check_fig4_label_rings(
+    pdf: Path, figure_lines: list[Line], image, figure_name: str
+) -> list[str]:
+    """For each label in ``FIG4_LABEL_POLICY``, measure the margin
+    ring and return failure messages when any strip exceeds its
+    per-label budget.
+
+    A missing expected label prints an informational line to stderr
+    (the figure may have been renamed; the gate should keep running
+    rather than silently skip). An unexpected label (one not listed
+    in the policy) is ignored: this check specifically guards the
+    eight NAMED edge labels in Figure 4.
+    """
+    fails: list[str] = []
+    for text, policy in FIG4_LABEL_POLICY.items():
+        label = _find_line_by_text(figure_lines, text)
+        if label is None:
+            print(
+                f"  info: {figure_name}: label {text!r} not found in "
+                "figure region (skipped foreign-stroke check).",
+                file=sys.stderr,
+            )
+            continue
+        strips = _measure_label_ring_strips(image, label)
+        for side in ("top", "bot", "left", "right"):
+            budget = policy[side]
+            dark = strips[side]
+            if dark > budget:
+                fails.append(
+                    f"{pdf.name}: {figure_name}: foreign stroke in the "
+                    f"{side.upper()} margin of edge label {text!r}: "
+                    f"{dark} dark px > budget {budget} (text bbox + "
+                    f"{FIG4_MARGIN_PT} pt margin, DARKNESS<{DARKNESS}). "
+                    "An edge or self-loop other than the one this label "
+                    "belongs to is touching the label."
+                )
+    return fails
+
+
 def _check_figure(
     pdf: Path, pages: dict[int, list[Line]], figure_num: int, pixel_check: bool
 ) -> list[str]:
@@ -383,21 +583,27 @@ def _check_figure(
             image = _render_page(pdf, page_num)
         except Exception as exc:                            # pragma: no cover
             return fails + [f"{pdf.name}: {name}: pixel render failed: {exc}"]
-        for phrase in FIG1_NOTE_PHRASES:
-            note = _find_note_line(figure_lines, phrase)
-            if note is None:
-                # A missing expected note is informational, not a hard fail:
-                # phase 83 keeps every note, but if a later redraw renames
-                # one we want the gate to keep running. Print and move on.
-                print(
-                    f"  info: {name}: note phrase {' '.join(phrase)!r} not "
-                    "found in figure region (skipped pixel check).",
-                    file=sys.stderr,
-                )
-                continue
-            msg = _has_touching_border(image, note, name)
-            if msg is not None:
-                fails.append(f"{pdf.name}: {msg}")
+        if figure_num == 1:
+            for phrase in FIG1_NOTE_PHRASES:
+                note = _find_note_line(figure_lines, phrase)
+                if note is None:
+                    # A missing expected note is informational, not a
+                    # hard fail: phase 83 keeps every note, but if a
+                    # later redraw renames one we want the gate to keep
+                    # running. Print and move on.
+                    print(
+                        f"  info: {name}: note phrase {' '.join(phrase)!r} "
+                        "not found in figure region (skipped pixel check).",
+                        file=sys.stderr,
+                    )
+                    continue
+                msg = _has_touching_border(image, note, name)
+                if msg is not None:
+                    fails.append(f"{pdf.name}: {msg}")
+        if figure_num == 4:
+            fails.extend(
+                _check_fig4_label_rings(pdf, figure_lines, image, name)
+            )
     return fails
 
 
@@ -421,9 +627,12 @@ def main(argv: list[str] | None = None) -> int:
         pages = _parse_bbox_layout(pdf)
         # Figure 1 + Figure 4 are the two in the main text with known
         # layout risk; add more figure numbers here if further figures
-        # start carrying notes or long-edge labels.
+        # start carrying notes or long-edge labels. Phase 84 turned
+        # the pixel check on for Figure 4 too: the text-text phase-83
+        # check could not see curves, so the FU self-loop's arc
+        # kissing the end of ``read-back applied`` slipped through.
         fails_1 = _check_figure(pdf, pages, 1, not arguments.no_pixel_check)
-        fails_4 = _check_figure(pdf, pages, 4, pixel_check=False)
+        fails_4 = _check_figure(pdf, pages, 4, not arguments.no_pixel_check)
         if fails_1 or fails_4:
             any_fail = True
             print(f"FAIL  {pdf}")
