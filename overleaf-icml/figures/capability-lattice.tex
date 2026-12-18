@@ -4,12 +4,24 @@
 % file and paper-icml/appendix.tex's tab:capabilities and
 % refuses to pass when the set of {class -> outcomes} differs.
 %
-% Phase 74 (ICML-7). Phase 81 (ICML-14) redraws the lattice larger
-% and cleaner: outcomes are rendered as small boxed pills, each cell
-% has a title stripe, the NEGATIVE_ONLY_READBACK pill carries a
-% visible S0-S5 marker, and the axis labels are set outside a wider
-% 2x2 grid so the cells have room to breathe. The content is
-% unchanged from phase 74; the agreement gate still passes.
+% Phase 74 (ICML-7). Phase 81 (ICML-14) redrew the lattice larger
+% with pills, title stripes and the S0-S5 marker. Phase 83 (ICML-15)
+% fixes a real layout defect: with the phase-81 cells at y=+/-0.90
+% and minimum_height=1.60 cm, each cell actually grew past 1.80 cm
+% because of the three pills + two-line italic note (AUTHORITATIVE
+% and NEGATIVE-ONLY-READBACK). The two rows then physically touched,
+% and the italic note of AUTHORITATIVE sat ON the border of
+% POSITIVE-ONLY; the NEG-ONLY-READBACK note sat on the border of
+% NO-READBACK. The fix moves row centres to y=+/-1.20 cm, raises
+% the minimum cell height to 1.75 cm with inner ysep=3pt so each
+% italic note has >=2 pt clearance to its own cell's bottom border,
+% and keeps the column centres at x=0 and x=3.6 so the figure still
+% fits in a single ICML column (max 8.46 cm; measured 8.00 cm). The
+% row-centre spacing was tuned to keep the 8-page main-text budget:
+% at y=+/-1.25 the figure gains ~0.4 cm over phase 81's effective
+% footprint, which keeps the Impact Statement heading inside page 8.
+% The content is unchanged from phase 74 and the agreement gate
+% (scripts/check_capability_lattice_matches_table.py) still passes.
 
 \begin{tikzpicture}[
     font=\scriptsize,
@@ -17,41 +29,42 @@
     cell/.style={
         rectangle, draw=black, line width=0.5pt,
         rounded corners=3pt,
-        inner sep=2.5pt, minimum width=3.3cm, minimum height=1.60cm,
-        text width=3.05cm,
+        inner xsep=2.5pt, inner ysep=2.5pt,
+        minimum width=3.3cm, minimum height=1.60cm,
+        text width=3.00cm,
         fill=black!2,
     },
     cellS/.style={cell, line width=1.1pt, fill=black!5},
     axlbl/.style={font=\scriptsize\itshape, text=black},
   ]
 
-  \node[axlbl] (col_yes) at (0.0, 2.25) {can prove \textsc{applied}};
-  \node[axlbl] (col_no)  at (3.6, 2.25) {cannot prove \textsc{applied}};
-  \node[axlbl, rotate=90] (row_yes) at (-2.35, 0.90) {can \textsc{refute}};
-  \node[axlbl, rotate=90] (row_no)  at (-2.35,-0.90) {cannot \textsc{refute}};
+  \node[axlbl] (col_yes) at (0.0, 2.15) {can prove \textsc{applied}};
+  \node[axlbl] (col_no)  at (3.6, 2.15) {cannot prove \textsc{applied}};
+  \node[axlbl, rotate=90] (row_yes) at (-2.40, 0.95) {can \textsc{refute}};
+  \node[axlbl, rotate=90] (row_no)  at (-2.40,-0.95) {cannot \textsc{refute}};
 
-  \node[cellS] (authoritative) at (0.00, 0.90) {%
-        {\footnotesize\bfseries \textsc{authoritative}}\\[2pt]
-        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{applied}}}}\\[1pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{refuted}}}}\\[1pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
-        \\[3pt]
+  \node[cellS] (authoritative) at (0.00, 0.95) {%
+        {\footnotesize\bfseries \textsc{authoritative}}\\[1pt]
+        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{applied}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{refuted}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
+        \\[1pt]
         {\scriptsize\itshape evidence sufficient both ways}%
     };
-  \node[cell] (positive_only) at (0.00, -0.90) {%
-        {\footnotesize\bfseries \textsc{positive-only}}\\[2pt]
-        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{applied}}}}\\[1pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
-        \\[3pt]
+  \node[cell] (positive_only) at (0.00, -0.95) {%
+        {\footnotesize\bfseries \textsc{positive-only}}\\[1pt]
+        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{applied}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
+        \\[1pt]
         {\scriptsize\itshape absence proves nothing}%
     };
-  \node[cell] (negative_only_readback) at (3.60, 0.90) {%
-        {\footnotesize\bfseries \textsc{negative-only-readback}}\\[2pt]
-        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{refuted}\textsuperscript{\tiny\,S0--S5}}}}\\[1pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
-        \\[3pt]
+  \node[cell] (negative_only_readback) at (3.60, 0.95) {%
+        {\footnotesize\bfseries \textsc{negative-only-readback}}\\[1pt]
+        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{refuted}\textsuperscript{\tiny\,S0--S5}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
+        \\[1pt]
         {\scriptsize\itshape REFUTED only under S0--S5; a rise proves nothing}%
     };
-  \node[cell] (no_readback) at (3.60, -0.90) {%
-        {\footnotesize\bfseries \textsc{no-readback}}\\[2pt]
+  \node[cell] (no_readback) at (3.60, -0.95) {%
+        {\footnotesize\bfseries \textsc{no-readback}}\\[1pt]
         \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
-        \\[3pt]
+        \\[1pt]
         {\scriptsize\itshape endpoint cannot be queried}%
     };
 

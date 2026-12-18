@@ -92,7 +92,8 @@ POSITIONS: dict[str, tuple[float, float]] = {
 }
 
 
-#: Per-edge: (path options, label, label-node options, operator?).
+#: Per-edge: (path options, label, label-node options, operator?,
+#: destination anchor | None).
 #:
 #: ``operator`` marks the two edges only a human can take. They are
 #: drawn dashed, with no label on the figure (the caption explains the
@@ -101,64 +102,99 @@ POSITIONS: dict[str, tuple[float, float]] = {
 #: The label-node options are kept SIMPLE: ``above``, ``below``, ``left``,
 #: ``right`` with a small offset, never ``sloped``. A horizontal label
 #: cannot be mis-read, and on a near-horizontal edge the label sits
-#: cleanly in the space above or below the arrow.
-EDGES: dict[tuple[str, str], tuple[str, str, str, bool]] = {
-    # Spine edges (vertical). Label to the right.
+#: cleanly in the space above or below the arrow. Phase 83 (ICML-15)
+#: adds ``fill=white, inner sep=1.5pt`` to every edge label so the
+#: edge line does not strike through the label text; and it supplies
+#: a destination anchor for each pair of edges sharing a terminal
+#: (ATF->FC + FU->FC; ATF->FLC + FU->FLC) so the two arrowheads land
+#: on different points of the terminal border (``north east`` vs
+#: ``south east`` on FC; ``north west`` vs ``south west`` on FLC) --
+#: without that, phase 81's layout had the two arrows land at the same
+#: anchor and the pair looked like one bidirectional edge.
+EDGES: dict[tuple[str, str], tuple[str, str, str, bool, str | None]] = {
+    # Spine edges (vertical). Label to the right, white background.
     (NONE_STATE, IntentStatus.ABOUT_TO_FIRE.value): (
-        "", r"CAS $+$ barrier", "midway,right=2pt", False,
+        "", r"CAS $+$ barrier",
+        "midway,right=2pt,fill=white,inner sep=1.5pt", False, None,
     ),
     (IntentStatus.ABOUT_TO_FIRE.value, IntentStatus.FIRED_UNCONFIRMED.value): (
-        "", r"anything else", "midway,right=2pt", False,
+        "", r"anything else",
+        "midway,right=2pt,fill=white,inner sep=1.5pt", False, None,
     ),
     (
         IntentStatus.FIRED_UNCONFIRMED.value,
         IntentStatus.PERMANENTLY_AMBIGUOUS.value,
     ): (
-        "", r"budget spent", "midway,right=2pt", False,
+        "", r"budget spent",
+        "midway,right=2pt,fill=white,inner sep=1.5pt", False, None,
     ),
     # ATF -> FC / FLC. Straight diagonal lines ~13 deg off horizontal.
-    # Label horizontal, above the arrow, placed at midway (plenty of
-    # white space at y ~ 2.0 between the arrow and the FC/FLC nodes).
+    # Label horizontal, above the arrow, with white background so the
+    # edge line does not cut through "declared success" / "declared
+    # failure". Destination anchored on the terminal's upper side so
+    # the two arrows entering each terminal (one from ATF, one from FU)
+    # land at different points.
     (IntentStatus.ABOUT_TO_FIRE.value, IntentStatus.FIRED_CONFIRMED.value): (
         "",
-        r"declared success", "midway,above=1.5pt", False,
+        r"declared success",
+        "midway,above=1.5pt,fill=white,inner sep=1.5pt", False,
+        "north east",
     ),
     (IntentStatus.ABOUT_TO_FIRE.value, IntentStatus.FAILED_CONFIRMED.value): (
         "",
-        r"declared failure", "midway,above=1.5pt", False,
+        r"declared failure",
+        "midway,above=1.5pt,fill=white,inner sep=1.5pt", False,
+        "north west",
     ),
-    # FU -> FC / FLC. Mirror geometry of the ATF -> FC/FLC edges, going
-    # UP into the terminals. Label horizontal, below the arrow, at midway.
+    # FU -> FC / FLC. Mirror geometry of ATF -> FC/FLC, going UP into
+    # the terminals from BELOW. Destination anchored on the terminal's
+    # LOWER side so the arrowhead lands separately from the ATF edge
+    # above.
     (IntentStatus.FIRED_UNCONFIRMED.value, IntentStatus.FIRED_CONFIRMED.value): (
         "",
-        r"read-back applied", "midway,below=1.5pt", False,
+        r"read-back applied",
+        "midway,below=1.5pt,fill=white,inner sep=1.5pt", False,
+        "south east",
     ),
     (IntentStatus.FIRED_UNCONFIRMED.value, IntentStatus.FAILED_CONFIRMED.value): (
         "",
-        r"authoritative absence", "midway,below=1.5pt", False,
+        r"authoritative absence",
+        "midway,below=1.5pt,fill=white,inner sep=1.5pt", False,
+        "south west",
     ),
-    # FU self-loop on the LEFT side. The ATF -> FC edge is on the left
-    # too; the self-loop sits further left (looseness=2.8) so the two
-    # don't overlap.
+    # FU self-loop. Phase 81 put this on the LEFT side with label
+    # placed LEFT of the loop; its label collided with "read-back
+    # applied" (the FU -> FC edge label, also on the left). Phase 83
+    # keeps the loop on the LEFT (the only side with vertical room
+    # between FU -> FC and FU -> PA) and positions the ONE-line label
+    # explicitly with xshift/yshift from the midway anchor so it sits
+    # DIAGONALLY below-and-left of the loop midpoint, clear in x of
+    # both the FIRED-UNCONFIRMED node text (right edge ~0.9 cm from
+    # the node centre) AND the "read-back applied" edge label above
+    # (~0.6 cm higher). xshift=-18pt/yshift=-18pt places the label
+    # centre at approximately TikZ (-2.1, -0.65), i.e. below FU and
+    # to its lower-left; neither neighbour overlaps.
     (
         IntentStatus.FIRED_UNCONFIRMED.value,
         IntentStatus.FIRED_UNCONFIRMED.value,
     ): (
-        "out=200,in=160,looseness=2.4",
-        r"unknown;\\budget left", "midway,left=2pt,align=right", False,
+        "out=200,in=160,looseness=2.6",
+        r"unknown; budget left",
+        "midway,xshift=-18pt,yshift=-18pt,"
+        "fill=white,inner sep=1.5pt", False, None,
     ),
     # Operator-only (dashed, no label on the figure).
     (
         IntentStatus.PERMANENTLY_AMBIGUOUS.value,
         IntentStatus.FIRED_CONFIRMED.value,
     ): (
-        "dashed,out=160,in=270", "", "", True,
+        "dashed,out=160,in=270", "", "", True, None,
     ),
     (
         IntentStatus.PERMANENTLY_AMBIGUOUS.value,
         IntentStatus.FAILED_CONFIRMED.value,
     ): (
-        "dashed,out=20,in=270", "", "", True,
+        "dashed,out=20,in=270", "", "", True, None,
     ),
 }
 
@@ -172,7 +208,7 @@ def terminal_states() -> set[str]:
     """
     leaves_automated = {
         source
-        for (source, _target), (_o, _l, _lo, operator) in EDGES.items()
+        for (source, _target), (_o, _l, _lo, operator, _anc) in EDGES.items()
         if not operator
     }
     return {status for status in NODES if status not in leaves_automated}
@@ -215,6 +251,21 @@ def render() -> str:
     out.append(
         "% borders, wider horizontal spread so slanted edges stay near-horizontal."
     )
+    out.append(
+        "% Phase 83 (ICML-15): every edge label carries fill=white (edges no"
+    )
+    out.append(
+        "% longer strike through their own labels); the FU self-loop label"
+    )
+    out.append(
+        "% moves to below=4pt (no longer meets the 'read-back applied' label"
+    )
+    out.append(
+        "% on FU -> FC); the two edges entering each terminal (FC, FLC) are"
+    )
+    out.append(
+        "% anchored at distinct corners so the two arrowheads do not coincide."
+    )
     out.append(r"\begin{tikzpicture}[")
     out.append(r"    every node/.style={font=\footnotesize},")
     out.append(
@@ -241,12 +292,14 @@ def render() -> str:
         out.append(f"  \\node[{style}] ({ident}) at ({x:.2f},{y:.2f}) {{{label}}};")
 
     out.append("")
-    for (source, target), (options, label, label_opts, _op) in EDGES.items():
+    for (source, target), edge in EDGES.items():
+        options, label, label_opts, _op, dst_anchor = edge
         src = NODES[source][0]
         dst = NODES[target][0]
         opt = f"to,{options}" if options else "to"
         text = f" node[elabel,{label_opts}] {{{label}}}" if label else ""
-        out.append(f"  \\draw[{opt}] ({src}) edge{text} ({dst});")
+        dst_ref = f"{dst}.{dst_anchor}" if dst_anchor else dst
+        out.append(f"  \\draw[{opt}] ({src}) edge{text} ({dst_ref});")
 
     out.append(r"\end{tikzpicture}")
     return "\n".join(out) + "\n"

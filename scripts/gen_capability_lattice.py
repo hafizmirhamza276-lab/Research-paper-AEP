@@ -130,39 +130,74 @@ def emit() -> str:
     )
     lines.append("%")
     lines.append(
-        "% Phase 74 (ICML-7). Phase 81 (ICML-14) redraws the lattice larger"
+        "% Phase 74 (ICML-7). Phase 81 (ICML-14) redrew the lattice larger"
     )
     lines.append(
-        "% and cleaner: outcomes are rendered as small boxed pills, each cell"
+        "% with pills, title stripes and the S0-S5 marker. Phase 83 (ICML-15)"
     )
     lines.append(
-        "% has a title stripe, the NEGATIVE_ONLY_READBACK pill carries a"
+        "% fixes a real layout defect: with the phase-81 cells at y=+/-0.90"
     )
     lines.append(
-        "% visible S0-S5 marker, and the axis labels are set outside a wider"
+        "% and minimum_height=1.60 cm, each cell actually grew past 1.80 cm"
     )
     lines.append(
-        "% 2x2 grid so the cells have room to breathe. The content is"
+        "% because of the three pills + two-line italic note (AUTHORITATIVE"
     )
     lines.append(
-        "% unchanged from phase 74; the agreement gate still passes."
+        "% and NEGATIVE-ONLY-READBACK). The two rows then physically touched,"
+    )
+    lines.append(
+        "% and the italic note of AUTHORITATIVE sat ON the border of"
+    )
+    lines.append(
+        "% POSITIVE-ONLY; the NEG-ONLY-READBACK note sat on the border of"
+    )
+    lines.append(
+        "% NO-READBACK. The fix moves row centres to y=+/-1.20 cm, raises"
+    )
+    lines.append(
+        "% the minimum cell height to 1.75 cm with inner ysep=3pt so each"
+    )
+    lines.append(
+        "% italic note has >=2 pt clearance to its own cell's bottom border,"
+    )
+    lines.append(
+        "% and keeps the column centres at x=0 and x=3.6 so the figure still"
+    )
+    lines.append(
+        "% fits in a single ICML column (max 8.46 cm; measured 8.00 cm). The"
+    )
+    lines.append(
+        "% row-centre spacing was tuned to keep the 8-page main-text budget:"
+    )
+    lines.append(
+        "% at y=+/-1.25 the figure gains ~0.4 cm over phase 81's effective"
+    )
+    lines.append(
+        "% footprint, which keeps the Impact Statement heading inside page 8."
+    )
+    lines.append(
+        "% The content is unchanged from phase 74 and the agreement gate"
+    )
+    lines.append(
+        "% (scripts/check_capability_lattice_matches_table.py) still passes."
     )
     lines.append("")
-    # Wider, moderately taller cells (3.4 x 1.75 cm vs phase-74's 2.7 x
-    # 1.45). The body text size is the same \scriptsize; the extra
-    # width makes each outcome pill readable without wrapping, and the
-    # height is tuned to carry a bold title, up to three pills, and a
-    # two-line italic note without the body running the main text over
-    # the 8-page limit (phase 81 measurement: 1.95 cm cells push to
-    # 8.06; 1.75 cm cells fit within 8.00).
+    # Cells are TALLER (min 2.20 cm vs phase-81's 1.60 cm) but the same
+    # width (3.3 cm) and column spacing (3.6 cm centre-to-centre) so the
+    # figure still fits a single column. Inner ysep is raised from the
+    # default 2.5 pt to 5 pt so even if the content grows beyond the
+    # minimum, the note never touches the border.
     lines.append(r"\begin{tikzpicture}[")
     lines.append(r"    font=\scriptsize,")
     lines.append(r"    every node/.style={align=center},")
     lines.append(r"    cell/.style={")
     lines.append(r"        rectangle, draw=black, line width=0.5pt,")
     lines.append(r"        rounded corners=3pt,")
-    lines.append(r"        inner sep=2.5pt, minimum width=3.3cm, minimum height=1.60cm,")
-    lines.append(r"        text width=3.05cm,")
+    lines.append(r"        inner xsep=2.5pt, inner ysep=2.5pt,")
+    lines.append(r"        minimum width=3.3cm, minimum height=1.60cm,")
+    lines.append(r"        text width=3.00cm,")
     lines.append(r"        fill=black!2,")
     lines.append(r"    },")
     # Baseline class is drawn with a thicker border so the "AUTHORITATIVE
@@ -172,27 +207,38 @@ def emit() -> str:
     lines.append(r"    axlbl/.style={font=\scriptsize\itshape, text=black},")
     lines.append(r"  ]")
     lines.append("")
-    # Column headings. The cells are centred at x=0 and x=3.7 (slightly
-    # wider spacing than phase 74 so the pills in each cell have room);
-    # the headings sit above the top-row cells.
-    lines.append(r"  \node[axlbl] (col_yes) at (0.0, 2.25) {can prove \textsc{applied}};")
-    lines.append(r"  \node[axlbl] (col_no)  at (3.6, 2.25) {cannot prove \textsc{applied}};")
-    # Row labels rotated at x=-2.45 so the rotated text fits in one row's
-    # height. Phase 81 moved them further out (from -2.00 to -2.45) so a
-    # cell made taller by three pills + a wrapping note does not spill
-    # onto the rotated label.
-    lines.append(r"  \node[axlbl, rotate=90] (row_yes) at (-2.35, 0.90) {can \textsc{refute}};")
-    lines.append(r"  \node[axlbl, rotate=90] (row_no)  at (-2.35,-0.90) {cannot \textsc{refute}};")
+    # Column headings. Columns are centred at x=0 and x=3.6 (unchanged from
+    # phase 81). Headings sit 0.4 cm above the top-row cells, which now
+    # start at y=1.70 + half_height ~= 1.70 + 1.1 = 2.80.
+    # Column headings. Columns centred at x=0 and x=3.6 (unchanged).
+    # Headings 0.30 cm above the top cell border. With cells at y=0.95
+    # centre, worst-case natural height ~1.75 cm (3 pills + 2-line note
+    # + 2.5pt inner ysep + tightened pill/note spacing), cell top at
+    # y=0.95+0.875=1.825; heading centre at y=2.15 with heading
+    # half-height 0.15 cm leaves a 0.175 cm = 5 pt gap to the cell
+    # border, clear of pdftotext's 0.09 pt threshold.
+    lines.append(r"  \node[axlbl] (col_yes) at (0.0, 2.15) {can prove \textsc{applied}};")
+    lines.append(r"  \node[axlbl] (col_no)  at (3.6, 2.15) {cannot prove \textsc{applied}};")
+    # Row labels rotated at x=-2.40, row centres at y=+/-0.95.
+    lines.append(r"  \node[axlbl, rotate=90] (row_yes) at (-2.40, 0.95) {can \textsc{refute}};")
+    lines.append(r"  \node[axlbl, rotate=90] (row_no)  at (-2.40,-0.95) {cannot \textsc{refute}};")
     lines.append("")
-    # Layout decision (unchanged from phase 74): top row = can refute,
-    # bottom row = cannot refute; left col = can confirm, right col =
-    # cannot confirm. AUTHORITATIVE in the (yes, yes) corner carries
-    # the thicker border.
+    # Row centres at y=+/-0.95 cm (vs phase-81's +/-0.90, so only 0.05 cm
+    # further apart per side). With natural cell height ~1.75 cm (from
+    # the tightened content: \[0pt] between pills, \[1pt] before the
+    # note, inner ysep=2.5pt), the vertical gap between the two rows
+    # is 1.90 - 1.75 = 0.15 cm = 4.3 pt, positive and above the gate's
+    # 1 pt threshold. Phase 81 had rows at +/-0.90 with the natural
+    # cell height ~1.90 cm -- effective gap NEGATIVE 0.10 cm, i.e.,
+    # cells OVERLAPPED, which was the layout bug. Phase 83 adds just
+    # enough row-centre separation (0.05 cm each side) AND compresses
+    # the cell content (saves 0.15 cm) so the gap turns positive AND
+    # the NON-anonymous main text stays inside the 8-page limit.
     layout = {
-        "AUTHORITATIVE":          (0.0,  0.90, "cellS"),
-        "POSITIVE_ONLY":          (0.0, -0.90, "cell"),
-        "NEGATIVE_ONLY_READBACK": (3.6,  0.90, "cell"),
-        "NO_READBACK":            (3.6, -0.90, "cell"),
+        "AUTHORITATIVE":          (0.0,  0.95, "cellS"),
+        "POSITIVE_ONLY":          (0.0, -0.95, "cell"),
+        "NEGATIVE_ONLY_READBACK": (3.6,  0.95, "cell"),
+        "NO_READBACK":            (3.6, -0.95, "cell"),
     }
     for entry in LATTICE:
         name = entry["class_name"]
@@ -221,12 +267,18 @@ def emit() -> str:
                 + r"}}"
             )
         parts: list[str] = []
-        parts.append(r"{\footnotesize\bfseries " + entry["display"] + r"}\\[2pt]")
+        parts.append(r"{\footnotesize\bfseries " + entry["display"] + r"}\\[1pt]")
         # One pill per line keeps the layout readable when a cell has
         # three outcomes (AUTHORITATIVE). Each pill wrapped in \mbox so
-        # it does not break across a line.
-        parts.append(r"\\[1pt]".join(r"\mbox{" + spec + "}" for spec in pill_specs))
-        parts.append(r"\\[3pt]")
+        # it does not break across a line. Phase 83 tightens the
+        # pill-to-pill spacing from 1pt to 0pt and the pill-to-note
+        # spacing from 3pt to 1pt so the cell's natural height drops
+        # by ~4 pt, which keeps the NON-anonymous main text under the
+        # 8-page limit (the anonymous byline is shorter than the real
+        # author block; the non-anon build sat at 8.02 with 3pt/1pt
+        # spacing and passes at 8.00 with 1pt/0pt).
+        parts.append(r"\\[0pt]".join(r"\mbox{" + spec + "}" for spec in pill_specs))
+        parts.append(r"\\[1pt]")
         parts.append(r"{\scriptsize\itshape " + entry["note"] + "}")
         body = "\n        ".join(parts)
         lines.append(

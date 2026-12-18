@@ -385,6 +385,21 @@ if ! "${RUNNER[@]}" scripts/check_icml_pages.py --sections \
   failures=$((failures + 1))
 fi
 
+# Phase 83 (ICML-15). Layout gate for Figure 1 (capability lattice) and
+# Figure 4 (state machine). The phase-81 agreement gates on those two
+# figures (lattice vs. tab:capabilities; EDGES vs. LEGAL_INTENT_TRANSITIONS)
+# do not look at the rendered PDF, so a note that sits ON a neighbour's
+# border or an edge that strikes through its own label passed unnoticed.
+# This one reads the built PDF with pdftotext -bbox-layout and a 300 dpi
+# raster (Pillow) and refuses when two text lines collide in the figure
+# region or a border line crosses a Figure 1 italic note.
+echo
+echo "=== ICML figure layout (text-text collisions and border crossings) ==="
+if ! "${RUNNER[@]}" scripts/check_icml_figure_layout.py \
+  "$BUILD_DIR/${JOB}.pdf"; then
+  failures=$((failures + 1))
+fi
+
 # Anonymity gate runs only on the anonymous build. On the normal build the
 # author's name is expected to appear in metadata; failing there would
 # make the normal build non-useful and would not catch a real leak anyway.
