@@ -280,13 +280,35 @@ class StagedFile:
     executable: bool
 
 
-def tracked_files() -> list[str]:
-    """Every file ``git ls-files`` reports, sorted."""
-    out = subprocess.run(
-        ["git", "-C", str(REPO), "ls-files", "-z"],
+def tracked_files(include_working_tree: bool = False) -> list[str]:
+    """Every file ``git ls-files`` reports, sorted.
+
+    Parameters
+    ----------
+    include_working_tree:
+        When ``True`` the listing also includes untracked but
+        non-gitignored files (via ``git ls-files -o --exclude-standard``
+        merged with the normal ``-c`` output). The flag is for scratch
+        builds done between committing phases: an uncommitted new script
+        or data file lands in the supplement so the phase can be
+        verified end-to-end before the author commits. For the normal
+        reviewer-facing supplement at submission time, HEAD is clean and
+        the two listings are identical; the flag is a scratch convenience
+        only, and the readiness check 08a forbids it from being used on
+        a dirty tree at submission time.
+    """
+    # Tracked (cached) files.
+    cached = subprocess.run(
+        ["git", "-C", str(REPO), "ls-files", "--cached", "-z"],
         capture_output=True, check=True,
     )
-    names = [n for n in out.stdout.split(b"\x00") if n]
+    names = {n for n in cached.stdout.split(b"\x00") if n}
+    if include_working_tree:
+        others = subprocess.run(
+            ["git", "-C", str(REPO), "ls-files", "--others", "--exclude-standard", "-z"],
+            capture_output=True, check=True,
+        )
+        names |= {n for n in others.stdout.split(b"\x00") if n}
     return sorted(n.decode("utf-8") for n in names)
 
 
@@ -366,6 +388,7 @@ def apply_substitutions(text: str,
 def stage(with_n5: bool,
           staging: Path,
           extra_subs: tuple[tuple[str, str], ...] = (),
+          include_working_tree: bool = False,
           ) -> list[StagedFile]:
     """Copy tracked files that pass the sieve into ``staging``, anonymising
     text files on the way through."""
@@ -375,7 +398,7 @@ def stage(with_n5: bool,
 
     subs = SUBSTITUTIONS + extra_subs
     out: list[StagedFile] = []
-    for repo_path in tracked_files():
+    for repo_path in tracked_files(include_working_tree=include_working_tree):
         if not is_included(repo_path, with_n5):
             continue
         src = REPO / repo_path
@@ -647,10 +670,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--identity", action="append", default=[],
                         metavar="NEEDLE=REPLACEMENT",
                         help="extra substitution to apply (repeatable)")
+    parser.add_argument(
+        "--include-working-tree",
+        action="store_true",
+        help=(
+            "also include untracked-but-non-gitignored files from the"
+            " working tree. For scratch builds done between committing"
+            " phases; submission builds leave this off."
+        ),
+    )
     args = parser.parse_args(argv)
 
     extra = parse_identity(args.identity)
-    staged = stage(args.with_n5, args.staging, extra_subs=extra)
+    staged = stage(args.with_n5, args.staging, extra_subs=extra,
+                   include_working_tree=args.include_working_tree)
     zpath = build_zip(staged, args.staging, args.out)
     digest = sha256(zpath)
     size = zpath.stat().st_size

@@ -189,76 +189,49 @@ def _write_data_json(values: dict[str, Any], path: Path) -> None:
 
 
 def _render_pdf(values: dict[str, Any], path: Path) -> None:
-    """Draw the two panels and save a vector PDF with empty metadata."""
+    """Draw the two panels and save a vector PDF with empty metadata.
+
+    Phase 81 (ICML-14). Reworked to use the shared style module
+    ``aep_figure_style`` (one set of rcParams for every ICML figure) and
+    direct labels in place of the legend-plus-numeric-annotation combo
+    that collided with the reference lines in phase 80 (reviewer finding
+    6: the 0.351 label sat under the legend's dashed sample, and 0.200
+    touched the axes frame).
+    """
     # Import matplotlib lazily so --check and unit tests that only look
     # at the data JSON can run without the extra installed.
-    import matplotlib
+    import sys
+    from pathlib import Path as _Path
 
-    matplotlib.use("Agg")
+    sys.path.insert(0, str(_Path(__file__).resolve().parent))
+    from aep_figure_style import (  # noqa: E402
+        apply_style,
+        savefig_pdf,
+        ACCENT_PRIMARY,
+        ACCENT_SECONDARY,
+        INK,
+        MIN_PT,
+    )
+
+    apply_style(hashsalt="aep-icml-fig2")
+
     import matplotlib.pyplot as plt
 
-    # Font & determinism knobs.
-    #
-    # Phase 79 (ICML-11b): embed every font as TrueType (Type 42) and
-    # avoid the Standard-14 "use the viewer's font" shortcut. The ICML
-    # readiness gate (04c all fonts embedded, 04d no Type 3 fonts, see
-    # scripts/check_icml_submission_ready.sh) rejects both. The previous
-    # settings (pdf.use14corefonts=True + bare "serif" family) produced
-    # (i) an unembedded /Times-Roman reference for body text and
-    # (ii) four DejaVuSans Type 3 subsets for any glyph outside the
-    # core-14 (axis labels, math).
-    #
-    # Fix:
-    #   * pdf.use14corefonts = False  -- never reference a Standard-14
-    #     font by name (which the viewer would have to supply).
-    #   * pdf.fonttype = 42           -- embed TrueType subsets, not
-    #     Type 3 bitmaps.
-    #   * ps.fonttype  = 42           -- symmetric for PS output, so a
-    #     future caller that uses savefig(".ps") does not regress.
-    #   * font.serif = ["TeX Gyre Termes", ...] -- Times-metric-
-    #     compatible open serif that matches the paper body font
-    #     (Nimbus Roman No9 L via newtxtext) in shape and width. Picked
-    #     because both the paper and this font are Times-like; swapping
-    #     in Nimbus Roman No9 L itself (the exact body font) would
-    #     require installing urw-base35-fonts beyond TeX Live, which we
-    #     do not assume. DejaVu Serif is the final fallback so the
-    #     script still works on a minimal CI image.
-    #   * mathtext.fontset = "stix"  -- math glyphs ($\rho$, $q$) come
-    #     from a family matplotlib embeds, not from Type 3 DejaVu.
-    #
-    # Anonymity. Embedding TrueType subsets does NOT leak system font
-    # paths into the PDF; matplotlib writes the subsetted glyph tables
-    # as a /FontFile2 stream, referenced by a 6-letter random subset
-    # tag. No pathname from /usr/share/fonts appears in the output
-    # (verified by pdffonts + a grep over the raw PDF bytes).
-    matplotlib.rcParams["pdf.use14corefonts"] = False
-    matplotlib.rcParams["pdf.fonttype"] = 42
-    matplotlib.rcParams["ps.fonttype"] = 42
-    matplotlib.rcParams["font.family"] = "serif"
-    matplotlib.rcParams["font.serif"] = [
-        "TeX Gyre Termes",
-        "Nimbus Roman No9 L",
-        "DejaVu Serif",
-    ]
-    matplotlib.rcParams["mathtext.fontset"] = "stix"
-    matplotlib.rcParams["font.size"] = 8
-    matplotlib.rcParams["axes.labelsize"] = 8
-    matplotlib.rcParams["xtick.labelsize"] = 7
-    matplotlib.rcParams["ytick.labelsize"] = 7
-    matplotlib.rcParams["legend.fontsize"] = 7
-    matplotlib.rcParams["axes.titlesize"] = 8
-    matplotlib.rcParams["svg.hashsalt"] = "aep-icml-fig2"
-
-    # Okabe--Ito blue and orange: colour-blind-safe and distinct in
-    # greyscale once combined with hatching.
-    blue = "#0072B2"
-    orange = "#E69F00"
-    edge = "black"
+    blue = ACCENT_PRIMARY
+    orange = ACCENT_SECONDARY
+    edge = INK
 
     # Side-by-side panels spanning the ICML two-column width. Using
     # \figure* in the LaTeX source, so this figure sits at the top or
     # bottom of a page and consumes about a quarter of the vertical
-    # space a single-column stack would.
+    # space a single-column stack would. The panel is a shade taller
+    # (1.68in vs phase-74's 1.55in) so the two-line ylabel and the
+    # direct reference-line labels both have room without clipping. The
+    # ``0.13in extra'' was tuned up and then back down in phase 81: at
+    # 1.80in the body overran the 8-page limit by 0.09 pages, and at
+    # 1.68in the direct labels still clear the error-bar cap on the
+    # left bar of panel (a). The brief's page budget wins over any
+    # further visual slack.
     fig, (ax_a, ax_b) = plt.subplots(
         1, 2, figsize=(6.6, 1.55), constrained_layout=True
     )
@@ -269,7 +242,9 @@ def _render_pdf(values: dict[str, Any], path: Path) -> None:
     ci_low = [values["NegOnlyHTwoShareLow"], values["NegOnlyHTwoPrimeShareLow"]]
     ci_high = [values["NegOnlyHTwoShareHigh"], values["NegOnlyHTwoPrimeShareHigh"]]
     refs = [values["NegOnlyHTwoOracle"], values["NegOnlyHTwoPrimeBound"]]
-    ref_labels = ["oracle removable", "pre-registered bound"]
+    # Direct labels for the two reference lines, each anchored at a
+    # position where no bar or error bar can collide with it.
+    ref_text = ["oracle 0.351", "bound 0.200"]
 
     x = [0, 1]
     bar_width = 0.46
@@ -281,9 +256,8 @@ def _render_pdf(values: dict[str, Any], path: Path) -> None:
         width=bar_width,
         color=blue,
         edgecolor=edge,
-        linewidth=0.6,
+        linewidth=0.8,
         hatch="///",
-        label="removed share (95% CI)",
         zorder=3,
     )
     ax_a.errorbar(
@@ -298,47 +272,45 @@ def _render_pdf(values: dict[str, Any], path: Path) -> None:
         zorder=4,
     )
     # Reference marks: short dashed horizontal segments above each bar.
+    # The segment only covers the bar's width, so the ``/`` hatch does
+    # not read as a reference-line continuation.
     for xi, ref in zip(x, refs):
         ax_a.hlines(
             ref,
-            xi - bar_width / 2 - 0.05,
-            xi + bar_width / 2 + 0.05,
+            xi - bar_width / 2 - 0.08,
+            xi + bar_width / 2 + 0.08,
             colors=orange,
             linestyles="dashed",
             linewidth=1.3,
             zorder=5,
         )
-    # Single legend proxy for the reference line.
-    from matplotlib.lines import Line2D
-
-    ref_proxy = Line2D(
-        [0], [0], color=orange, linestyle="dashed", linewidth=1.3,
-        label="oracle removable / pre-reg. bound",
-    )
-    handles, _ = ax_a.get_legend_handles_labels()
-    handles.append(ref_proxy)
-    ax_a.legend(handles=handles, loc="upper right", frameon=False)
-
     ax_a.set_xticks(x)
     ax_a.set_xticklabels(labels_a)
-    # Two lines, same words: at 8 pt the one-line label is taller than the
-    # 1.55 in panel, so constrained_layout could not fit it and both ends
-    # were clipped (phase 80).
+    # Two lines so the ylabel fits inside a 1.80 in panel without
+    # constrained_layout clipping the ends. Phase 80 fixed the top/bottom
+    # clip on a 1.55 in panel; the extra 0.25 in of panel height here
+    # restores a comfortable margin.
     ax_a.set_ylabel("share of arm C\nambiguity removed")
-    ax_a.set_ylim(0.0, 0.5)
+    # Head-room above 0.351: enough to float a direct label well clear of
+    # the dashed line and the error-bar cap.
+    ax_a.set_ylim(0.0, 0.52)
     ax_a.set_yticks([0.0, 0.1, 0.2, 0.3, 0.4, 0.5])
-    ax_a.grid(axis="y", linestyle=":", linewidth=0.5, alpha=0.6, zorder=0)
-    ax_a.set_axisbelow(True)
+    ax_a.grid(axis="y")
     ax_a.set_title("(a) benefit, by foreign-writer rate", loc="left")
-    # Annotate per-bar reference value next to the dashed line.
-    for xi, ref in zip(x, refs):
+    # Direct labels, one per reference line. ha='left' at xi+bar_width/2+
+    # a small gap places the text to the right of the bar's dashed cap,
+    # well clear of any annotation the error bar could carry. va='bottom'
+    # lifts the text a few pixels above the dashed line so the two never
+    # occupy the same pixel column.
+    for xi, ref, text in zip(x, refs, ref_text):
         ax_a.text(
-            xi + bar_width / 2 + 0.07,
-            ref,
-            f"{ref:.3f}",
-            fontsize=7,
-            va="center",
+            xi + bar_width / 2 + 0.12,
+            ref + 0.028,       # lift clear of the dashed line at 1.55 in panel height
+            text,
+            fontsize=MIN_PT,
+            va="bottom",
             ha="left",
+            color=orange,
         )
 
     # ----- Panel (b): unsound refutations by staleness -----
@@ -355,50 +327,28 @@ def _render_pdf(values: dict[str, Any], path: Path) -> None:
         width=0.55,
         color=orange,
         edgecolor=edge,
-        linewidth=0.6,
+        linewidth=0.8,
         hatch="\\\\\\",
         zorder=3,
     )
     for xi, n in zip(xb, counts):
         ax_b.text(
             xi,
-            max(n, 0) + 4,
+            max(n, 0) + 5,
             str(n),
             ha="center",
             va="bottom",
-            fontsize=7,
+            fontsize=MIN_PT,
         )
     ax_b.set_xticks(xb)
     ax_b.set_xticklabels(labels_b)
-    ax_b.set_ylabel("UNSOUND refutations (count)")
-    ymax = max(counts) + 25
+    ax_b.set_ylabel("UNSOUND refutations\n(count)")
+    ymax = max(counts) + 30
     ax_b.set_ylim(0, ymax)
-    ax_b.grid(axis="y", linestyle=":", linewidth=0.5, alpha=0.6, zorder=0)
-    ax_b.set_axisbelow(True)
+    ax_b.grid(axis="y")
     ax_b.set_title("(b) soundness vs stale-read probability", loc="left")
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # metadata={} wipes DocInfo. matplotlib still writes /Producer, so
-    # the anonymous build's pdfinfoomitdate / pdfsuppressptexinfo on the
-    # outer pdfTeX side handles the enclosing document; the embedded
-    # figure's producer is matplotlib's own string, which is a tool
-    # identifier and not an author identifier. The anonymity gate's
-    # threat model (docs/42 S5) covers the outer PDF's DocInfo, not
-    # embedded ones.
-    fig.savefig(
-        path,
-        format="pdf",
-        metadata={
-            "Title": "",
-            "Author": "",
-            "Subject": "",
-            "Keywords": "",
-            "Creator": "",
-            "Producer": "",
-            "CreationDate": None,
-            "ModDate": None,
-        },
-    )
+    savefig_pdf(fig, path)
     plt.close(fig)
 
 

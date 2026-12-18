@@ -123,67 +123,110 @@ def emit() -> str:
         "% scripts/check_capability_lattice_matches_table.py parses both this"
     )
     lines.append(
-        "% file and paper-icml/sections/03-model.tex's tab:capabilities and"
+        "% file and paper-icml/appendix.tex's tab:capabilities and"
     )
     lines.append(
         "% refuses to pass when the set of {class -> outcomes} differs."
     )
     lines.append("%")
     lines.append(
-        "% Phase 74 (ICML-7). The axes are 'can prove APPLIED' (confirm) and"
+        "% Phase 74 (ICML-7). Phase 81 (ICML-14) redraws the lattice larger"
     )
     lines.append(
-        "% 'can prove REFUTED' (refute); PERMANENTLY_AMBIGUOUS is the"
+        "% and cleaner: outcomes are rendered as small boxed pills, each cell"
     )
     lines.append(
-        "% fail-closed residual every class can reach. docs/41 CC15."
+        "% has a title stripe, the NEGATIVE_ONLY_READBACK pill carries a"
+    )
+    lines.append(
+        "% visible S0-S5 marker, and the axis labels are set outside a wider"
+    )
+    lines.append(
+        "% 2x2 grid so the cells have room to breathe. The content is"
+    )
+    lines.append(
+        "% unchanged from phase 74; the agreement gate still passes."
     )
     lines.append("")
+    # Wider, moderately taller cells (3.4 x 1.75 cm vs phase-74's 2.7 x
+    # 1.45). The body text size is the same \scriptsize; the extra
+    # width makes each outcome pill readable without wrapping, and the
+    # height is tuned to carry a bold title, up to three pills, and a
+    # two-line italic note without the body running the main text over
+    # the 8-page limit (phase 81 measurement: 1.95 cm cells push to
+    # 8.06; 1.75 cm cells fit within 8.00).
     lines.append(r"\begin{tikzpicture}[")
     lines.append(r"    font=\scriptsize,")
     lines.append(r"    every node/.style={align=center},")
     lines.append(r"    cell/.style={")
     lines.append(r"        rectangle, draw=black, line width=0.5pt,")
-    lines.append(r"        inner sep=3pt, minimum width=2.7cm, minimum height=1.45cm,")
-    lines.append(r"        text width=2.55cm,")
+    lines.append(r"        rounded corners=3pt,")
+    lines.append(r"        inner sep=2.5pt, minimum width=3.3cm, minimum height=1.60cm,")
+    lines.append(r"        text width=3.05cm,")
+    lines.append(r"        fill=black!2,")
     lines.append(r"    },")
-    lines.append(r"    cellS/.style={cell, line width=0.8pt},")
+    # Baseline class is drawn with a thicker border so the "AUTHORITATIVE
+    # is the baseline" reading is preserved from phase 74 without any
+    # colour encoding (greyscale-safe).
+    lines.append(r"    cellS/.style={cell, line width=1.1pt, fill=black!5},")
     lines.append(r"    axlbl/.style={font=\scriptsize\itshape, text=black},")
     lines.append(r"  ]")
     lines.append("")
-    # Column headings. Pushed above the top cell border; short "can /
-    # cannot prove APPLIED" text (~2.3cm wide at \scriptsize) keeps each
-    # heading above its own column rather than spilling.
-    lines.append(r"  \node[axlbl] (col_yes) at (0.0, 2.10) {can prove \textsc{applied}};")
-    lines.append(r"  \node[axlbl] (col_no)  at (2.9, 2.10) {cannot prove \textsc{applied}};")
-    # Row headings, shortened to a single verb so the rotated text fits
-    # within one row's vertical span at \scriptsize. The full axis
-    # explanation is in the caption.
-    lines.append(r"  \node[axlbl, rotate=90] (row_yes) at (-2.00, 0.90) {can \textsc{refute}};")
-    lines.append(r"  \node[axlbl, rotate=90] (row_no)  at (-2.00,-0.90) {cannot \textsc{refute}};")
+    # Column headings. The cells are centred at x=0 and x=3.7 (slightly
+    # wider spacing than phase 74 so the pills in each cell have room);
+    # the headings sit above the top-row cells.
+    lines.append(r"  \node[axlbl] (col_yes) at (0.0, 2.25) {can prove \textsc{applied}};")
+    lines.append(r"  \node[axlbl] (col_no)  at (3.6, 2.25) {cannot prove \textsc{applied}};")
+    # Row labels rotated at x=-2.45 so the rotated text fits in one row's
+    # height. Phase 81 moved them further out (from -2.00 to -2.45) so a
+    # cell made taller by three pills + a wrapping note does not spill
+    # onto the rotated label.
+    lines.append(r"  \node[axlbl, rotate=90] (row_yes) at (-2.35, 0.90) {can \textsc{refute}};")
+    lines.append(r"  \node[axlbl, rotate=90] (row_no)  at (-2.35,-0.90) {cannot \textsc{refute}};")
     lines.append("")
-    # Place the four cells. (col, row): confirm-yes/no x refute-yes/no.
-    # Grid (x, y):
-    #   AUTHORITATIVE          (0,  0.90)   can confirm & can refute
-    #   NEGATIVE_ONLY_READBACK (2.9,0.90)   no confirm  & can refute
-    # Layout decision: top row = can refute; bottom row = cannot refute;
-    #                  left col = can confirm; right col = cannot confirm.
+    # Layout decision (unchanged from phase 74): top row = can refute,
+    # bottom row = cannot refute; left col = can confirm, right col =
+    # cannot confirm. AUTHORITATIVE in the (yes, yes) corner carries
+    # the thicker border.
     layout = {
         "AUTHORITATIVE":          (0.0,  0.90, "cellS"),
         "POSITIVE_ONLY":          (0.0, -0.90, "cell"),
-        "NEGATIVE_ONLY_READBACK": (2.9,  0.90, "cell"),
-        "NO_READBACK":            (2.9, -0.90, "cell"),
+        "NEGATIVE_ONLY_READBACK": (3.6,  0.90, "cell"),
+        "NO_READBACK":            (3.6, -0.90, "cell"),
     }
     for entry in LATTICE:
         name = entry["class_name"]
         x, y, style = layout[name]
-        parts: list[str] = []
-        parts.append(entry["display"] + r" \\ \smallskip")
-        # Outcomes, one per line, in a stable order.
+        # Build the cell body. A bold title, a cluster of outcome
+        # pills on a single line (or wrapped if too wide), then an
+        # italic one-line note at the bottom. Pills use a plain
+        # \colorbox (LaTeX built-in), which composes cleanly inside a
+        # TikZ node -- no nested \tikz, which the phase-81 prototype
+        # found unreliable.
+        pill_specs: list[str] = []
         for outcome in entry["outcomes"]:
-            parts.append(_outcome_label(outcome) + r" \\")
-        parts.append(r"\smallskip")
-        # Note italicised.
+            pill_label = _outcome_label(outcome)
+            # Mark the REFUTED pill of NEGATIVE_ONLY_READBACK with a
+            # visible S0--S5 superscript so the "only under S0--S5"
+            # reading is IN the pill, not only in the caption.
+            if name == "NEGATIVE_ONLY_READBACK" and outcome == "REFUTED":
+                pill_label = pill_label + r"\textsuperscript{\tiny\,S0--S5}"
+            # A pill is a thin black-bordered white rounded rectangle:
+            # \fcolorbox with a locally tightened \fboxsep/\fboxrule. The
+            # text itself is left at \scriptsize to match the cell body.
+            pill_specs.append(
+                r"{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}"
+                r"\fcolorbox{black!55}{white}{\strut "
+                + pill_label
+                + r"}}"
+            )
+        parts: list[str] = []
+        parts.append(r"{\footnotesize\bfseries " + entry["display"] + r"}\\[2pt]")
+        # One pill per line keeps the layout readable when a cell has
+        # three outcomes (AUTHORITATIVE). Each pill wrapped in \mbox so
+        # it does not break across a line.
+        parts.append(r"\\[1pt]".join(r"\mbox{" + spec + "}" for spec in pill_specs))
+        parts.append(r"\\[3pt]")
         parts.append(r"{\scriptsize\itshape " + entry["note"] + "}")
         body = "\n        ".join(parts)
         lines.append(

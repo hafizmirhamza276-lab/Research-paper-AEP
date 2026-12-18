@@ -338,6 +338,29 @@ if ! "${RUNNER[@]}" scripts/check_n1_figure_matches_macros.py; then
   failures=$((failures + 1))
 fi
 
+# Phase 81 (ICML-14). Two new agreement gates for the two new matplotlib
+# figures in the appendix: the ``trade per system`` restyle (Fig 3) and
+# the ``undetected duplicate rate by crash point`` heatmap (Fig 5). Both
+# re-pool experiments/results/matrix/analysis/per-cell-metrics.csv
+# independently of the figure generator and refuse on drift against the
+# figure's companion data JSON. The state-machine figure (Fig 4) has no
+# separate check script -- its own generator refuses to write when the
+# EDGES literal and aep_core.core.intents.LEGAL_INTENT_TRANSITIONS
+# disagree, so an edge added or removed from the code surfaces as a
+# generator failure the first time the generator runs, not quietly in
+# the PDF; the pairing is the companion test instead of a build gate.
+echo
+echo "=== ICML Figure 3 (trade per system) agrees with per-cell CSV ==="
+if ! "${RUNNER[@]}" scripts/check_icml_trade_figure.py; then
+  failures=$((failures + 1))
+fi
+
+echo
+echo "=== ICML Figure 5 (crash-point heatmap) agrees with per-cell CSV ==="
+if ! "${RUNNER[@]}" scripts/check_icml_crashpoint_figure.py; then
+  failures=$((failures + 1))
+fi
+
 # Phase 69. Hand-typed measured values in the ICML prose. Reads the sources
 # (abstract, sections, appendix), not the PDF, so it runs on both builds.
 # Allowlisted literals (paper-icml/prose-number-allowlist.txt) pass;
