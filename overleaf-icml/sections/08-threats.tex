@@ -1,0 +1,66 @@
+\section{Threats to Validity}
+\label{sec:threats}
+
+% Organised as construct / internal / external / conclusion validity, one threat
+% stated once. Material enumerated rather than argued -- the coverage gaps of the
+% fault-injection matrix, and the measurement incidents found during collection
+% -- is in the supplementary material, pointed to from the subsection it belongs
+% to. check_paper_numbers.py scans paper/supplementary.tex as well as
+% main.tex and sections/*.tex, so a macro that moved with that material is still
+% checked for use.
+
+The limits a reader needs to weigh the results are below; the full construct,
+internal, external and conclusion validity discussion is in \cref{app:threats}.
+
+\paragraph{The mock provider's realism} The endpoint is a purpose-built service
+with a transactionally written ground-truth ledger, run at the delay, timeout
+and error rates \cref{sec:eval-setup} states. It is realistic in the dimension
+the experiment turns on (its reconciliation capability, the independent
+variable of \cref{tab:outcomes}) and unrealistic in most others: no
+authentication, no rate limits, no partial writes, no schema evolution, one
+mutation shape. A real legacy endpoint may also \emph{misdeclare} its
+capability, which the protocol cannot detect (\cref{sec:model-endpoint}); we
+validate the capability's shape, never its truthfulness.
+
+\paragraph{The negative-only class was measured on a mock aggregate}
+\Cref{sec:eval-n1} uses one mock endpoint whose aggregate is per-resource,
+fresh unless the stale-read knob fires, and monotone by construction, so S0, S1
+and S5 hold unless the design breaks them on purpose. There is no production
+deployment, and whether any production API exposes such an aggregate, how long
+its reads take, and how long it takes to reflect an applied call (S4) are
+untested.
+
+
+\paragraph{Declared ambiguity is not evaluated as an operational outcome} The
+paper measures how often AEP declares ambiguity and shows that it never
+substitutes a silent failure for it. It does \emph{not} show that declaring is
+better in practice; that would require an operator study, and we have run none.
+The argument that a declared incident beats an undiscovered one is a normative
+claim about failure handling, not a result of this evaluation.
+
+
+\paragraph{Platform, and a development/measurement split} One host; absolute
+latency and throughput are platform-bound and \cref{tab:latency} is incremental
+(\cref{app:threats-platform,app:threats-devsplit}).
+
+
+
+\subsection{Where the protocol should not be used}
+
+If the endpoint accepts an idempotency key, or can be enrolled in a
+transaction, or the effect can be made idempotent, then a durable-execution
+engine gives a strictly stronger guarantee at lower cost and AEP is the wrong
+tool. Its cost is real: two fsync barriers, which under \texttt{appendfsync
+everysec} dominate the protocol's latency. We do not put a factor on that
+dominance: the denominator is the protocol's cost apart from the barrier, and
+at fifteen runs per arm that quantity is
+[\ProtocolMinusBarrierFifteenLow{}, \ProtocolMinusBarrierFifteenHigh{}]\,ms,
+an interval containing zero (\cref{sec:eval-rq3}). A ratio whose denominator
+is not distinguishable from zero is not a measurement. AEP is for the case where the precondition those systems
+require cannot be obtained, and its value is a declared residual rather than a
+better guarantee. The \textsc{negative-only-readback} declaration, in
+particular, gives no benefit and loses soundness on an endpoint whose aggregate
+is not monotone (S1) or whose reads can be stale (S5): there it refutes calls
+that were applied (\cref{tab:negonly-boundary}, H3 in
+\cref{tab:n1-verdicts}), and such an endpoint should be declared
+\textsc{no-readback}.

@@ -1019,3 +1019,66 @@ settled. Workaround without editing the script:
 `max_print_line=10000 bash scripts/build_icml_paper.sh`. Proposed fix
 (not applied; out of phase-80 scope): `export max_print_line=10000`
 next to the `TEXINPUTS` export.
+
+## 19 Phase 82 (ICML-12): the Overleaf bundle
+
+`overleaf-icml/` and `overleaf-icml.zip` (same files, flat at the zip
+root) are a self-contained, anonymous Overleaf project generated from
+`paper-icml/` and the `paper/generated/` macros. They compile with plain
+pdfLaTeX, no TEXINPUTS, BSTINPUTS or script. Both are generated: never
+edit them by hand.
+
+**Regenerate** (after rebuilding `paper-icml/main-anon.pdf` with
+`bash scripts/build_icml_paper.sh --anonymous`):
+
+    bash scripts/build_overleaf_bundle.sh           # write + audit + compile check
+    bash scripts/build_overleaf_bundle.sh --check   # drift only, writes nothing
+    bash scripts/build_overleaf_bundle.sh --private # non-anonymous, .scratch/ only
+
+**What goes in.** `scripts/build_overleaf_bundle.py` walks `\input`,
+`\includegraphics`, `\bibliography` and `\bibliographystyle` from
+`paper-icml/main.tex` (comments stripped), resolving each path against
+`paper-icml/` then `paper/`, the TEXINPUTS order of the local build, and
+keeps the path unchanged in the bundle (`generated/numbers.tex` stays
+`generated/numbers.tex`). It refuses an unresolved path, a path that a
+recursive search could resolve somewhere else, and any input not listed
+by `git ls-files`. It adds the vendored `.sty`/`.bst` files and all of
+`paper-icml/figures/`. Every file is copied byte for byte except
+`main.tex`. That file gets a header that defines `\ANONYMOUS` and sets
+the three pdfTeX primitives the `--anonymous` build passes, and it loses
+the `\else` branch of each `\ifanonymous` and the archive-DOI macros. The
+author name, affiliation, e-mail, repository URL and DOI are therefore
+absent from the bundle, not just left out of the typeset output. The zip
+has no timestamps (1980-01-01 on every entry), no extras or comments, and
+its entries are sorted. Two builds give the same sha256.
+
+**Audit.** The finished zip is scanned with the identifier set of
+`scripts/check_anonymous_supplement.py`, plus hygiene checks: no `.git`,
+`.scratch`, `__pycache__` or `.DS_Store` entry, and no absolute home path
+in any file. There is one named exemption: the BibTeX field
+`author = {Sajjad Khan}` of a cited work in `refs.bib`. The supplement
+ships no `.bib`, so it never needed this exemption. Because the builder
+carries that literal, the supplement audit flags it. The builder, its
+wrapper and its test are therefore on the supplement's `EXCLUDE_EXACT`
+list.
+
+**Equality check.** The script copies the bundle to a temporary directory
+outside the repository and removes TEXINPUTS, BSTINPUTS and BIBINPUTS. It
+sets `max_print_line=10000`, then runs pdflatex, bibtex and pdflatex
+twice, plus more pdflatex passes while the log asks for a rerun (at most
+6 passes in total, as latexmk on Overleaf would). It then compares the
+result with `paper-icml/main-anon.pdf`. Four things must match: the total
+page count (`check_icml_pages.py`), the page on which References starts,
+the main-text length in page units, and the `pdftotext -raw` text after
+whitespace normalisation. The text is compared as a word sequence, and a
+mismatch prints a unified diff. Any difference exits 1.
+
+**Drift.** `tests/test_overleaf_bundle.py` fails when the committed
+folder or zip differs from a fresh build. It also shows, on a scratch
+copy of the sources, that the check fails when one section, one figure
+or one generated macro file changes.
+
+**Overleaf settings.** Compiler pdfLaTeX, main document `main.tex`, TeX
+Live 2025 if offered (the local reference build is TeX Live 2025).
+Upload `overleaf-icml.zip` via New Project → Upload Project.
+`overleaf-icml/README.txt` repeats these settings.

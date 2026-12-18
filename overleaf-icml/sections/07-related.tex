@@ -1,0 +1,29 @@
+\section{Related Work}
+\label{sec:related}
+
+AEP composes established mechanisms: leases, fenced compare-and-swap,
+write-ahead logging, and an fsync barrier. The contribution is a
+capability-specific recovery semantics for effects outside the coordinator's
+atomicity domain, and an evaluation that separates detection from prevention.
+Of the fourteen mechanisms of the appendix's \cref{supp:tab:related}, placed against three
+questions in \cref{app:related} --- what each requires of the endpoint,
+whether it can report \emph{unknown}, and its residual when its assumption
+fails --- only AEP answers \emph{no} to the first and \emph{yes} to the second.
+
+Three contemporaneous studies of tool-calling agents bound the comparison.
+A simulated sandbox grading twelve fault modes against a committed-effects
+ledger reports that, under late commits, only the tool contract --- notably
+idempotency keys --- substantially reduces
+duplicates~\cite{li2026exactlyonce}; AEP addresses the case beneath, where
+no key is available, and declares ambiguity, with a
+\textsc{negative-only-readback} class that \emph{refutes} a call under six
+stated assumptions (S0--S5) checked in TLA+. A replay study of agent code
+that failed partway and was rewritten and rerun reports residual harm and
+no measurable reduction from model-supplied operation
+identifiers~\cite{trofimov2026recovery}; AEP intervenes per call, so a typed
+ambiguity forbids further automated action on that execution and a rewrite
+has no retrying path. A six-property conformance contract for workflow
+persistence layers, with a TLA+ reference semantics and a harness across
+five agent frameworks~\cite{khan2026resume}, addresses the persistence
+layer that resumes the caller; AEP addresses the call boundary to a legacy
+endpoint that offers neither prepare nor idempotency.

@@ -1,0 +1,96 @@
+\section{System and Failure Model}
+\label{sec:model}
+
+\subsection{Principals and store}
+
+A \emph{runner} performs at most one external mutation per invocation. A
+\emph{recovery service} is read-only with respect to the external system and
+writes only coordination state. A \emph{connector} is the only component that
+touches the external API. The store is a single self-hosted Redis~7.2 instance
+with the append-only file enabled and RDB snapshots disabled. There is no
+replica, no Sentinel and no Cluster.
+
+The atomicity primitive, the clocks and the formal model behind this section
+are in \cref{app:model-lua,sec:model-clocks,app:model-formal}.
+
+\subsection{The external endpoint}
+\label{sec:model-endpoint}
+
+The endpoint is non-idempotent and non-cooperative: it need not accept an
+idempotency key, and its response may be absent, late, or self-contradictory.
+Two things about it are modeled explicitly, and the second is the axis the
+evaluation turns on.
+
+\paragraph{Evidence at mutation time} Ambiguity is the default here, not a
+special case. The runner accepts only policy-declared
+success and failure values, required non-empty and disjoint; any other value,
+and any exception whatever, is coerced to ambiguity.
+
+\paragraph{Reconciliation capability} What the endpoint can be asked after the
+fact is a declared, typed property with four values, the four capability
+classes of \cref{fig:capability-lattice}: \textsc{authori\-tative},
+\textsc{positive-only}, \textsc{negative-only-readback} and
+\textsc{no-readback}. The declaration fails closed: a missing, null or
+unrecognized capability is treated as the weakest, not as the strongest.
+The per-class conclusions in the
+``\textsc{applied}/\textsc{not-applied}/\textsc{unknown}/\textsc{conflict}''
+vocabulary are in \cref{tab:capabilities} (\cref{app:model-capabilities}).
+
+\begin{figure}[t]
+\centering
+\input{figures/capability-lattice}
+\caption{The four endpoint-capability classes on the (can prove
+\textsc{applied}, can prove \textsc{refuted}) lattice; each cell lists the
+recovery outcomes a protocol can conclude. \textsc{permanently-ambiguous} is
+the fail-closed residual every class can reach;
+\textsc{negative-only-readback} can \textsc{refute} but never confirm
+\textsc{applied}, and its \textsc{refuted} edge needs S0--S5
+(\cref{sec:protocol-negonly}, Proposition~1). \Cref{tab:capabilities} is the
+appendix form of the same mapping.}
+\label{fig:capability-lattice}
+\end{figure}
+
+\subsection{The negative-only class}
+\label{sec:model-negonly}
+
+A \textsc{negative-only-readback} endpoint cannot look a request up, but it
+exposes a \emph{monotone aggregate} that every applied call moves: a ledger's
+sequence number, a statement's line count, an append-only log's length, a
+cumulative posting counter. Under the lease and before the intent is written,
+the runner reads the aggregate and records the baseline
+$\{\mathit{aggregate\_key}, a_0, d\}$ in the intent, so the durability barrier
+that authorizes dispatch also acknowledges the baseline; $d>0$ is the declared
+smallest step one applied call adds. After a crash, recovery waits out the
+settlement lag and reads $a_1$ from the same aggregate. The protocol compares
+$a_1$ with $a_0$; the connector returns a raw value and never a conclusion.
+The comparison is sound under six assumptions, S0--S5, stated compactly in
+\cref{app:model-s05} and in full in \cref{supp:negonly}.
+% Phase 72: the compact list moved to the appendix; the sentence above was
+% "...stated compactly here and in full in \cref{supp:negonly}:".
+
+The assumptions are self-declared, as every capability is: the protocol
+validates the declaration's shape, never its truthfulness.
+
+\subsection{Failure model}
+
+The model is crash-and-delay, not Byzantine. Redis is trusted to execute
+scripts atomically
+and honor expiry; the provider is trusted only insofar as its declared
+evidence is truthful.
+The five faults F1--F5, among them a worker \texttt{SIGKILL} at the six crash
+points of \cref{tab:crashpoints}, are in \cref{app:model-failure}.
+
+Out of model: Byzantine Redis; a provider whose declared evidence contradicts
+its own effects; loss of the Redis host once the fsync acknowledgment has been
+returned; adversarial writers with direct socket access; compromise of vault
+keys.
+
+\subsection{Non-claims}
+\label{sec:nonclaims}
+
+The non-claims, each with the reason it is out of scope, are in
+\cref{tab:nonclaims}. Among them: the evaluation is on mock endpoints only,
+with no production deployment; foreign writers reduce the
+\textsc{negative-only-readback} benefit; and an unsound refutation
+\emph{would authorise a duplicate} on a retrying caller, but no duplicate was
+measured and no duplicate rate is claimed.

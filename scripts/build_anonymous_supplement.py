@@ -151,6 +151,14 @@ EXCLUDE_EXACT: tuple[str, ...] = (
     "scripts/build_anonymous_supplement.sh",
     "scripts/build_anonymous_supplement.py",
     "scripts/check_anonymous_supplement.py",
+    # Phase 82. The Overleaf-bundle builder carries a named exemption for a
+    # cited work whose author shares the author's surname, so the supplement
+    # audit flags it (measured: 6 'Khan' hits in build_overleaf_bundle.py).
+    # The .sh wrapper and the test only make sense with the .py, and the
+    # bundle is paper source, which the supplement does not ship.
+    "scripts/build_overleaf_bundle.py",
+    "scripts/build_overleaf_bundle.sh",
+    "tests/test_overleaf_bundle.py",
     # Top-level identifier-dense files.
     "CITATION.cff",
     "README.md",

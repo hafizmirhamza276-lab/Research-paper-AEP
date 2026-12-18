@@ -1,0 +1,13 @@
+{
+  "NegOnlyHOneUnsound": 0,
+  "NegOnlyHThreeUnsoundHigh": 133,
+  "NegOnlyHThreeUnsoundLow": 27,
+  "NegOnlyHTwoOracle": 0.351,
+  "NegOnlyHTwoPrimeBound": 0.2,
+  "NegOnlyHTwoPrimeShare": 0.136,
+  "NegOnlyHTwoPrimeShareHigh": 0.158,
+  "NegOnlyHTwoPrimeShareLow": 0.113,
+  "NegOnlyHTwoShare": 0.351,
+  "NegOnlyHTwoShareHigh": 0.364,
+  "NegOnlyHTwoShareLow": 0.338
+}

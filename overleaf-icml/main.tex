@@ -1,0 +1,321 @@
+% GENERATED FILE -- do not edit by hand.
+% Built from paper-icml/main.tex by scripts/build_overleaf_bundle.py.
+% Anonymous submission build: the three pdfTeX primitives below are the
+% ones the local --anonymous build passes on its command line (no
+% file names, dates or trailer ID in the PDF), and \ANONYMOUS selects
+% the anonymous author block and artifact wording.
+\pdfsuppressptexinfo=-1 \pdfinfoomitdate=1 \pdftrailerid{}
+\def\ANONYMOUS{}
+% =====================================================================
+% paper-icml/main.tex -- ICML 2027 port of the AEP manuscript.
+%
+% This file is the ICML-side counterpart of paper/main.tex. The IEEE tree
+% (paper/) is the production source for the TSE manuscript and must NOT be
+% disturbed by edits here. The two trees share:
+%
+%   paper/generated/   -- machine-written macros, read via TEXINPUTS
+%                         (scripts/build_icml_paper.sh sets TEXINPUTS to
+%                         include paper/ so "\input{generated/numbers}"
+%                         below resolves to paper/generated/numbers.tex,
+%                         with no copy of that directory under paper-icml/)
+%   paper/figures/     -- figures, resolved the same way
+%   paper/refs.bib     -- bibliography, copied to paper-icml/refs.bib for
+%                         now so bibtex finds it directly in the scratch
+%                         build directory (the ICML build script copies
+%                         refs.bib along with the staged sources).
+%
+% Phase 65 (ICML-3) is a MECHANICAL PORT. Content changes -- the 8-page
+% compression, N1 integration, the capability-lattice figure, the impact
+% statement, the AI disclosure -- are later phases (plan docs/41 S7).
+%
+% IEEE-SPECIFIC MACROS REPLACED (and nothing else). The list is reproduced
+% in reports/phase-report-65-icml-port-2026-12-16.md so the diff is
+% traceable:
+%
+%   \IEEEauthorblockN{...}             -> \icmlauthor{...}{<aff-id>}
+%   \IEEEtitleabstractindextext{...}   -> \begin{abstract}...\end{abstract}
+%                                         (outside the \twocolumn block;
+%                                         ICML templates place it after
+%                                         \printAffiliationsAndNotice)
+%   \IEEEdisplaynontitleabstractindextext -> removed (no analogue)
+%   \IEEEpeerreviewmaketitle           -> removed (no analogue)
+%   \IEEEkeywords ... \end{IEEEkeywords} -> \icmlkeywords{...}
+%   \bibliographystyle{IEEEtran}       -> \bibliographystyle{icml2027}
+%   \markboth{...}{...}                -> \icmltitlerunning{...}
+%
+% Zero prose in the sections was rewritten. The sections under
+% paper-icml/sections/ are byte-identical copies of paper/sections/*.tex
+% at the time of the port; sha256sums are recorded in
+% docs/42-icml-build.md. The former paper/supplementary.tex body is folded
+% into paper-icml/appendix.tex (also a mechanical extraction), inserted
+% after the appendix-boundary marker below. ICML 2027 allows unlimited
+% appendix pages inside the same PDF (plan docs/41 S1 row AR), which is
+% what makes this folding safe.
+% =====================================================================
+
+\documentclass{article}
+
+% ICML 2027 submission mode. The style file auto-anonymises the author
+% block for every option EXCEPT [accepted]. Camera-ready would switch to
+% \usepackage[accepted]{icml2027}. Per phase-65 plan, we never pass
+% [accepted] here: this is a submission-side port, not a camera-ready
+% build.
+\usepackage{icml2027}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+% Numbering depth chosen to match paper/main.tex (3, not 2) so labels
+% deeper than subsection resolve correctly. Measured in the IEEE tree
+% (see paper/main.tex, lines 65-78); the same reasoning applies here.
+\setcounter{secnumdepth}{3}
+
+% Semantic macros for the three outcome classes, copied verbatim from
+% paper/main.tex so the trilemma reads the same way in both trees.
+\newcommand{\undetdup}{\emph{undetected duplicate}}
+\newcommand{\lostfx}{\emph{lost effect}}
+\newcommand{\declamb}{\emph{declared ambiguity}}
+
+\newtheorem{property}{Property}
+\newtheorem{definition}{Definition}
+
+% Headline scalars, generated from the frozen CSVs by paper_tables.py.
+% The file lives at paper/generated/numbers.tex; it is reached here via
+% TEXINPUTS (set in scripts/build_icml_paper.sh). ICML and IEEE read the
+% same macros, so the two trees cannot drift apart on a number.
+\input{generated/numbers}
+% Phase 70 (ICML-5b): the N1 and TLA+ macros (paper/generated/numbers-n1.tex,
+% same generator). Read in the preamble, so the body and the appendix,
+% which is \input into this same document, both see them.
+\input{generated/numbers-n1}
+
+% =====================================================================
+% ANONYMITY TOGGLE
+%
+% Mirrors paper/main.tex's structure (lines 103-204). The flag is defined
+% from the pdflatex command line by scripts/build_icml_paper.sh
+% --anonymous, so neither branch is reachable by editing this file alone
+% and an identity added to the wrong branch cannot reach main-anon.pdf.
+%
+% The icml2027 class in submission mode (no [accepted] option) already
+% removes the typeset author block. This block is BELT and BRACES: it also
+% strips the author info out of the SOURCE, so even if someone were to
+% re-add [accepted] or [preprint] to the \usepackage line, the anonymous
+% build still names nobody. It also wipes the hyperref metadata the class
+% does not touch (pdfauthor, pdftitle, pdfsubject, pdfkeywords, pdfcreator,
+% pdfproducer).
+% =====================================================================
+
+\newif\ifanonymous
+\anonymousfalse
+\ifdefined\ANONYMOUS \anonymoustrue \fi
+
+% =====================================================================
+% AGENT-STUDY (VERSION B) TOGGLE
+%
+% The ICML paper has two editions. Version A (default) contains no N5
+% (agent-in-the-loop) material; Version B adds the N5 contribution and the
+% single abstract/intro sentence that foregrounds learned-caller framing.
+% The go/no-go decision between A and B is dated 2026-12-29 per
+% docs/41-icml-2027-paper-plan.md S6.3.
+%
+% Default is FALSE (Version A). To switch, either
+%   (a) change "\agentstudyfalse" below to "\agentstudytrue"; or
+%   (b) pass "\def\AGENTSTUDY{}" on the pdflatex command line (same pattern
+%       as the anonymity toggle above).
+% docs/42-icml-build.md records the mechanics.
+%
+% Text that applies ONLY to Version B lives inside \ifagentstudy ... \fi.
+% Every such branch MUST build cleanly with the flag both false and true;
+% the phase-68 report measures both.
+% =====================================================================
+\newif\ifagentstudy
+\agentstudyfalse
+\ifdefined\AGENTSTUDY \agentstudytrue \fi
+
+% The archive DOI lives here, once. Same pattern as paper/main.tex: the
+% \archivedoistate selects which sentence \archiveavail becomes, and the
+% anonymous branch reads none of them.
+
+\ifanonymous
+  \newcommand{\artifacturl}{available via the submission system}
+  \newcommand{\artifactavail}{available via the submission system}
+  \newcommand{\archiveavail}{available via the submission system}
+  \newcommand{\authorname}{Anonymous Author}
+  \newcommand{\authoraffiliation}{}
+  \newcommand{\authoremail}{}
+  % Explicit empty-string wipe for every DocInfo key pdfTeX writes through
+  % hyperref. Setting them empty is not the same as leaving them unset:
+  % pdfTeX writes a default Creator/Producer line otherwise, and that line
+  % is an environment fingerprint.
+  \hypersetup{pdfauthor={},pdftitle={},pdfsubject={},pdfkeywords={},
+              pdfcreator={},pdfproducer={}}
+\fi
+% =====================================================================
+
+% Running title used on each page header. ICML style requires this to be
+% set BEFORE \begin{document}; icml2027.sty throws an error otherwise.
+\icmltitlerunning{AEP: Declared Ambiguity for Non-Idempotent APIs}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{AEP: Declared Ambiguity for Non-Idempotent\\
+    APIs Without Idempotency Keys}
+
+  \icmlsetsymbol{equal}{*}
+
+  % Author block. The icml2027 class suppresses this typeset block in
+  % submission mode (no [accepted]); the anonymous build also empties the
+  % source so no identifying string can survive a class-option change.
+  %
+  % Phase 67. The anonymous branch must still CALL \icmlauthor,
+  % \icmlaffiliation and \icmlcorrespondingauthor. In submission mode
+  % icml2027.sty ignores their arguments: \icmlauthor prints
+  % "Anonymous Authors" on its first call (sty l.454-462),
+  % \icmlaffiliation sets "Anonymous Institution, ..." and
+  % \icmlcorrespondingauthor sets "Anonymous Author <anon.email@domain.com>".
+  % With an empty list nothing was printed, and \printAffiliationsAndNotice
+  % typeset "AUTHORERR: Missing \icmlcorrespondingauthor." on page 1. The
+  % arguments here are the anonymous macros (\authorname = "Anonymous
+  % Author", affiliation and e-mail empty), so nothing identifying reaches
+  % the source of this branch either.
+  \ifanonymous
+    \begin{icmlauthorlist}
+      \icmlauthor{\authorname}{anon}
+    \end{icmlauthorlist}
+    \icmlaffiliation{anon}{\authoraffiliation}
+    \icmlcorrespondingauthor{\authorname}{\authoremail}
+  \fi
+
+  \icmlkeywords{Fault tolerance, non-idempotent APIs, idempotence,
+    distributed coordination, write-ahead logging, fault injection,
+    reliability engineering, autonomous agents}
+
+  % Phase 67. \icmltitle (sty l.366), \icmlkeywords (sty l.548) and
+  % \icmlauthor (via \addtofullauthorlist, sty l.418) each call \hypersetup
+  % AFTER the preamble wipe above, so the anonymous PDF's DocInfo carried
+  % the title and keywords. Wipe again here, after the last of them has run
+  % and before the first page ships out. The non-anonymous build is
+  % untouched.
+  \ifanonymous
+    \hypersetup{pdftitle={},pdfkeywords={},pdfauthor={},pdfsubject={}}
+  \fi
+
+  \vskip 0.3in
+]
+
+% Required by icml2027.sty even when empty. In submission mode this still
+% typesets the standard first-column footnote about the review process.
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Enterprise APIs for payments, messaging and ledgers are often non-idempotent,
+accept no idempotency key, and cannot be queried afterwards to decide whether
+a mutation was applied. An automated caller that crashes around such a call
+has no safe option: retrying risks an unobserved second effect; not retrying
+leaves a real effect no record accounts for. We argue this is a three-way
+trade whose third corner a protocol must make reachable: silent failure
+converted into \emph{declared, durable, bounded ambiguity} an operator can act
+on.
+
+We present AEP, a fail-closed protocol in which every external effect is
+preceded by a durably acknowledged write-ahead intent, every state write is
+fenced by lock ownership and an expected-version compare-and-swap in one
+atomic script, and every unresolvable outcome escalates. AEP classifies
+outcomes against a four-class endpoint-capability lattice
+(\textsc{authoritative}, \textsc{positive-only},
+\textsc{negative-only-readback}, \textsc{no-readback}), with a tightness
+result delimiting what any protocol can decide per class. The mechanism is
+machine-checked in TLA+ and evaluated on mock endpoints under process kills
+across six crash points.
+
+The headline result separates two claims usually sold as one.
+\emph{Detection} (no undetected duplicate and no lost effect, leaving only
+declared ambiguity) comes from the pre-dispatch record and a transition table
+that forbids re-entry, not from the durability barrier. \emph{Prevention} is
+the barrier's, against a narrower fault than it appears. Detection's cost is
+therefore a deployment choice, not the protocol's price. The evaluation is on
+mock endpoints; no production deployment is claimed.%
+\ifagentstudy
+\ A pre-registered agent-in-the-loop evaluation measures how LLM-based callers
+react to the typed ambiguity.
+\fi
+\end{abstract}
+
+\input{sections/01-introduction}
+\input{sections/02-motivating}
+\input{sections/03-model}
+\input{sections/04-protocol}
+\input{sections/05-implementation}
+\input{sections/06-evaluation}
+\input{sections/07-related}
+% ORDER. Artifact Availability sits BEFORE Threats to Validity so the
+% paper's last numbered section ends on an argument rather than on a URL.
+% Same order (and same reason) as paper/main.tex's input list.
+\input{sections/09-artifact}
+\input{sections/08-threats}
+
+% =====================================================================
+% IMPACT STATEMENT (ICML-8 / phase 75).
+%
+% Required by the ICML 2027 Call for Papers (docs/41-icml-2027-paper-plan.md
+% section 1, row ET, source: CFP, read 2026-12-16): "Impact statement is
+% required; separate section at end, uncounted toward the 8 pages." Row F1
+% of the same table reinforces that references, appendix, impact statement
+% and AI disclosure are unlimited and uncounted. icml2027.sty has no
+% dedicated \impactstatement macro; the heading is written as an unnumbered
+% \section* here, which is what the ICML example_paper.tex also does.
+%
+% The page gate (scripts/check_icml_pages.py) treats the "Impact Statement"
+% heading as the end of the counted main body, which keeps this block out
+% of the 8-page count without moving the References heading (which would
+% desynchronise the IEEE build if that gate were ever reused). The gate
+% still fails closed when body text runs past 8 pages; the phase-75 report
+% demonstrates that on a broken input.
+% =====================================================================
+\section*{Impact Statement}
+\label{sec:impact}
+
+The protocol in this paper targets two silent failure modes that arise
+when automated callers drive enterprise APIs that were not designed to
+be called twice: an unobserved second effect, and a real effect that no
+record accounts for. Making the ambiguity between those two outcomes
+explicit, durable and bounded gives an operator something to resolve,
+instead of a silent artifact to discover later.
+
+The same mechanism can cause harm. Fail-closed declaration can delay or
+block legitimate operations an operator must then resolve by hand. A
+refutation issued under a stale read, or against an endpoint that
+violates the stated assumptions~(S0--S5), would authorise a duplicate
+on a retrying caller; for payment, settlement or messaging APIs that
+duplicate is real financial or communication harm if the protocol is
+deployed carelessly. The evaluation uses only mock endpoints; no
+production deployment is claimed.
+
+\bibliographystyle{icml2027}
+\bibliography{refs}
+
+% ICML-APPENDIX-STARTS-HERE
+%
+% The marker above is the machine-readable boundary a later page-count
+% gate will look for (plan docs/41 S1.1 item 4). ICML counts only the
+% main body (<= 8 pages) against the page limit; references and appendix
+% are unlimited and uncounted (F1).
+\appendix
+\input{appendix}
+
+\end{document}

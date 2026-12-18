@@ -1,0 +1,18 @@
+\section{Motivating Traces}
+\label{sec:motivating}
+
+Four traces of our harness, each replayed from its event log and checked
+against the mock provider's ground-truth ledger, show the failure modes; they
+are in \cref{app:traces}, and \cref{tab:trilemma} (\cref{app:traces-table})
+summarizes what they establish.
+
+\subsection{What the traces establish}
+
+\Cref{tab:trilemma} is the shape of the argument. At-most-once dispatch is
+available off the shelf: B4b buys it with one configuration setting, and so
+does AEP's ablation B3. What is not available off the shelf is knowing which
+of duplicate-or-loss occurred. The fact a system would need for that, whether
+the provider applied the effect, is not in any log it can write and cannot be
+put there by any amount of logging. It has to be obtained from the endpoint,
+and \cref{sec:eval-rq1} shows the price of that: the achievable outcome is
+bounded by what the endpoint can be asked.

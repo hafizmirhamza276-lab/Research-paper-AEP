@@ -1,0 +1,129 @@
+{
+  "cells": {
+    "AEP_FULL": {
+      "known_ambiguity_rate": {
+        "rate": 0.3574,
+        "successes": 193,
+        "total": 540,
+        "wilson_high": 0.3987,
+        "wilson_low": 0.3181
+      },
+      "undetected_duplicate_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 540,
+        "wilson_high": 0.0071,
+        "wilson_low": 0.0
+      }
+    },
+    "B0_NAIVE_RETRY": {
+      "known_ambiguity_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 360,
+        "wilson_high": 0.0106,
+        "wilson_low": 0.0
+      },
+      "undetected_duplicate_rate": {
+        "rate": 0.7639,
+        "successes": 275,
+        "total": 360,
+        "wilson_high": 0.8048,
+        "wilson_low": 0.7174
+      }
+    },
+    "B1_LEASE_ONLY": {
+      "known_ambiguity_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 360,
+        "wilson_high": 0.0106,
+        "wilson_low": 0.0
+      },
+      "undetected_duplicate_rate": {
+        "rate": 0.7778,
+        "successes": 280,
+        "total": 360,
+        "wilson_high": 0.8177,
+        "wilson_low": 0.732
+      }
+    },
+    "B2_CAS_ONLY": {
+      "known_ambiguity_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 360,
+        "wilson_high": 0.0106,
+        "wilson_low": 0.0
+      },
+      "undetected_duplicate_rate": {
+        "rate": 0.7611,
+        "successes": 274,
+        "total": 360,
+        "wilson_high": 0.8023,
+        "wilson_low": 0.7145
+      }
+    },
+    "B3_INTENT_NO_BARRIER": {
+      "known_ambiguity_rate": {
+        "rate": 0.3611,
+        "successes": 195,
+        "total": 540,
+        "wilson_high": 0.4025,
+        "wilson_low": 0.3217
+      },
+      "undetected_duplicate_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 540,
+        "wilson_high": 0.0071,
+        "wilson_low": 0.0
+      }
+    },
+    "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE": {
+      "known_ambiguity_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 450,
+        "wilson_high": 0.0085,
+        "wilson_low": 0.0
+      },
+      "undetected_duplicate_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 450,
+        "wilson_high": 0.0085,
+        "wilson_low": 0.0
+      }
+    },
+    "B4_DURABLE_WORKFLOW": {
+      "known_ambiguity_rate": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 450,
+        "wilson_high": 0.0085,
+        "wilson_low": 0.0
+      },
+      "undetected_duplicate_rate": {
+        "rate": 0.4778,
+        "successes": 215,
+        "total": 450,
+        "wilson_high": 0.5239,
+        "wilson_low": 0.432
+      }
+    }
+  },
+  "interval": "Wilson 95% (two-sided) on pooled counts",
+  "pooling": "counts (sum successes / sum total) per (system, metric)",
+  "regime": "crashed",
+  "source": "experiments/results/matrix/analysis/per-cell-metrics.csv",
+  "systems": [
+    "AEP_FULL",
+    "B3_INTENT_NO_BARRIER",
+    "B0_NAIVE_RETRY",
+    "B1_LEASE_ONLY",
+    "B2_CAS_ONLY",
+    "B4_DURABLE_WORKFLOW",
+    "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE"
+  ]
+}
