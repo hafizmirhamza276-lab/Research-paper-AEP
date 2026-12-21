@@ -76,6 +76,39 @@
 \usepackage{listings}
 \usepackage{url}
 \usepackage{hyperref}
+% =====================================================================
+% Phase 85 (ICML-17). icml2027.sty sets its hyperref options -- pdfborder
+% zero, colorlinks true, dark-blue link/cite/url colours -- inside an
+% \ifdefined\hypersetup guard (see icml2027.sty lines 179-198). The style
+% is loaded ABOVE hyperref, so \hypersetup is undefined when the style
+% runs and that block is silently skipped. Without it, pdfTeX compiled
+% in hyperref's own defaults -- /Border [0 0 1] (a 1-pt rectangle) plus
+% the type-specific /C colours (green for citecolor, red for linkcolor,
+% cyan for urlcolor) -- around every cite and cross-reference. The boxes
+% do not print on paper but are visible in every common PDF viewer; a
+% reviewer sees them. The vendored icml2027.sty is NOT edited: the fix
+% is a second \hypersetup here that reproduces the style's intent, after
+% hyperref is loaded, so the guard is no longer needed. mydarkblue is
+% defined locally in case the guard-blocked \definecolor in the style
+% never ran (it will not have, in the same preamble that triggered this
+% bug). scripts/check_icml_link_borders.py is the companion gate; see
+% docs/42 section 20.
+% =====================================================================
+% xcolor's \providecolor is "define if undefined" (parallel to
+% \providecommand). mydarkblue was intended to be set by icml2027.sty but
+% the guard above skipped it; this call creates it. If a future preamble
+% shuffle ever lets the style's own \definecolor run first, \providecolor
+% silently leaves that one in place.
+\providecolor{mydarkblue}{rgb}{0,0.08,0.45}
+\hypersetup{%
+  pdfborder=0 0 0,
+  pdfpagemode=UseNone,
+  colorlinks=true,
+  linkcolor=mydarkblue,
+  citecolor=mydarkblue,
+  filecolor=mydarkblue,
+  urlcolor=mydarkblue,
+}
 \usepackage[capitalise,noabbrev]{cleveref}
 
 % Numbering depth chosen to match paper/main.tex (3, not 2) so labels

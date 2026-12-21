@@ -400,6 +400,20 @@ if ! "${RUNNER[@]}" scripts/check_icml_figure_layout.py \
   failures=$((failures + 1))
 fi
 
+# Phase 85 (ICML-17). Hyperref's defaults (coloured 1-pt rectangles around
+# every cite and cross-reference) leak into the PDF when icml2027.sty's
+# \hypersetup guard runs before hyperref is loaded. The fix is in
+# paper-icml/main.tex; this gate is the companion check that refuses a
+# build whose link annotations still carry a visible /Border or coloured
+# box. Runs on both builds: the ICML style's intended invisible, dark-blue
+# links apply to the normal PDF too.
+echo
+echo "=== link annotations have no visible /Border or coloured box ==="
+if ! "${RUNNER[@]}" scripts/check_icml_link_borders.py \
+  "$BUILD_DIR/${JOB}.pdf"; then
+  failures=$((failures + 1))
+fi
+
 # Anonymity gate runs only on the anonymous build. On the normal build the
 # author's name is expected to appear in metadata; failing there would
 # make the normal build non-useful and would not catch a real leak anyway.

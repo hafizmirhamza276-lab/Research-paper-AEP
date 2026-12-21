@@ -311,6 +311,22 @@ else
   fail "04h anonymous byline 'Anonymous Authors' present" \
        "pdftotext did not find 'Anonymous Authors' in the first 4096 bytes of main-anon.pdf"
 fi
+
+# 04i No visible link borders. Hyperref's compiled-in default is a 1-pt
+# coloured rectangle around every cite and cross-reference; icml2027.sty
+# tries to suppress it but the \ifdefined\hypersetup guard runs before
+# hyperref is loaded, so the defaults leak unless paper-icml/main.tex
+# calls \hypersetup again. Rerun here (the build script also runs it) so
+# a stale PDF left from a pre-phase-85 build is caught too.
+LINK_OUT="$SCRATCH/link-borders.txt"
+if "${RUNNER[@]}" scripts/check_icml_link_borders.py "$ANON_PDF" \
+   > "$LINK_OUT" 2>&1; then
+  pass "04i link annotations have no visible /Border or coloured box" \
+       "$(head -n 1 "$LINK_OUT")"
+else
+  fail "04i link annotations have no visible /Border or coloured box" \
+       "see $LINK_OUT"
+fi
 echo
 
 # -----------------------------------------------------------------------------

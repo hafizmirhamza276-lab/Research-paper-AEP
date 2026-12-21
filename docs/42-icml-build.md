@@ -1082,3 +1082,70 @@ or one generated macro file changes.
 Live 2025 if offered (the local reference build is TeX Live 2025).
 Upload `overleaf-icml.zip` via New Project → Upload Project.
 `overleaf-icml/README.txt` repeats these settings.
+
+## 20 Phase 85 (ICML-17): hyperref link borders
+
+**The bug.** `paper-icml/icml2027.sty` (lines 179-198, as vendored) sets
+its hyperref options -- `pdfborder=0 0 0`, `colorlinks=true`, and a
+`mydarkblue` link/cite/file/url colour -- inside `\ifdefined\hypersetup
+... \fi`. `paper-icml/main.tex` loaded `\usepackage{hyperref}` on line 70,
+*after* `\usepackage{icml2027}` on line 55, so `\hypersetup` was
+undefined when the style executed and the whole block was silently
+skipped. The resulting PDF carried hyperref's own compiled-in defaults:
+every `/Subtype /Link` annotation had `/Border [0 0 1]` (a 1-pt box)
+plus the per-type `/C` colour (green for citations, red for internal
+references, cyan for URLs). The boxes do not print on paper but every
+common PDF viewer renders them; a reviewer would have seen 500+ coloured
+rectangles on the opened PDF.
+
+**The fix** is one block in `paper-icml/main.tex` only, immediately after
+`\usepackage{hyperref}`:
+
+* `\providecolor{mydarkblue}{rgb}{0,0.08,0.45}` (xcolor's `\providecolor`
+  is "define if undefined"; the style's own `\definecolor` never ran, so
+  without this the next line fails to find the colour);
+* `\hypersetup{pdfborder=0 0 0, pdfpagemode=UseNone, colorlinks=true,
+  linkcolor=mydarkblue, citecolor=mydarkblue, filecolor=mydarkblue,
+  urlcolor=mydarkblue}` -- the same six keys the style's guard-blocked
+  block held, in the same order. `pdftitle`/`pdfsubject`/`pdfkeywords`
+  are deliberately NOT set here: the anonymous branch's own
+  `\hypersetup{pdfauthor={},pdftitle={},...}` keeps them empty, and the
+  normal build inherits them empty too. The vendored `icml2027.sty` is
+  not edited.
+
+**The gate.** `scripts/check_icml_link_borders.py` parses the built
+PDF's `/Subtype /Link` annotations (walking `/Type /ObjStm` compressed
+object streams end to end, no third-party PDF library) and refuses any
+annotation whose `/Border` width is > 0 or whose `/Border` entry is
+missing (hyperref's compiled-in default is `[0 0 1]`, which this gate
+treats as a visible box). A `/C` triple on an annotation whose border
+is `[0 0 0]` is tolerated: with `pdfborder=0 0 0` the box has zero
+width even when hyperref still emits `/C`. The gate runs on both the
+normal and the anonymous build (`scripts/build_icml_paper.sh`) and is
+also re-run from `scripts/check_icml_submission_ready.sh` (step 04i),
+so a stale PDF left from a pre-phase-85 build is caught at readiness
+time too. `tests/test_check_icml_link_borders.py` drives the parser
+against the known-broken annotation shape
+(`/Border[0 0 1]/C[0 1 0]`), the known-fixed shape (`/Border [0 0 0]`),
+the `colorlinks=true + pdfborder=0 0 0` shape (border 0, `/C` dark
+blue -- must pass), the missing-`/Border` shape (hyperref default,
+must fail), a compressed `/ObjStm` round-trip, and the committed
+`paper-icml/main-anon.pdf`; the committed-PDF test fails on the
+pre-fix PDF and passes on the post-fix PDF.
+
+**Before/after.** Measured against the committed PDFs on
+2026-12-21: the pre-fix `paper-icml/main-anon.pdf` had 527 of 527 link
+annotations with `/Border [0 0 1]` and a non-black `/C` triple (527
+failures reported by the gate). The post-fix PDF has 527 of 527 link
+annotations with `/Border [0 0 0]` (0 failures, gate passes). The
+non-anonymous build went from 530/530 failures to 530/530 clean. Total
+page count is unchanged (46), anonymous main text is unchanged (7.95
+pages, limit 8.0), US letter page size and anonymous DocInfo keys are
+unchanged (all six empty, byline "Anonymous Authors" present), figure
+layout gate still passes, bundle equality check still passes.
+
+**Review-ruler ruler is untouched.** The left-margin line-number ruler
+(`icmlruler`, drawn via `\AddToShipoutPicture`) is the official ICML
+review format and is NOT a link annotation; this phase changed no
+ruler code and the ruler still appears on every page of both PDFs.
+
