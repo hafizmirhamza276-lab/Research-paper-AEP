@@ -7,6 +7,11 @@
 #   bash scripts/build_overleaf_bundle.sh --check    # no write; exit 1 on drift
 #   bash scripts/build_overleaf_bundle.sh --private  # non-anonymous variant into
 #                                                    # .scratch/overleaf-icml-private/
+#   bash scripts/build_overleaf_bundle.sh --no-ruler # preview-only anonymous
+#                                                    # variant with the ICML
+#                                                    # ruler suppressed into
+#                                                    # .scratch/overleaf-noruler/
+#                                                    # (never submit this build)
 #   bash scripts/build_overleaf_bundle.sh --no-compile  # skip the compile check
 #
 # Rebuild paper-icml/main-anon.pdf first (scripts/build_icml_paper.sh
@@ -36,7 +41,13 @@ COMPILE=1
 for a in "$@"; do
   case "$a" in
     --no-compile) COMPILE=0 ;;
-    --check|--private) COMPILE=0; ARGS+=("$a") ;;
+    # --no-ruler produces a PREVIEW variant whose PDF text necessarily
+    # differs from paper-icml/main-anon.pdf (the ruler counters are gone),
+    # so the usual main-anon.pdf compare is not meaningful. The Python
+    # driver also skips the compare when given --no-ruler + --compile-check;
+    # we drop it here too so the wrapper's default is "build the variant
+    # and exit", symmetric with --check / --private.
+    --check|--private|--no-ruler) COMPILE=0; ARGS+=("$a") ;;
     *) ARGS+=("$a") ;;
   esac
 done

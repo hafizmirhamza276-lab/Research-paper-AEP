@@ -221,6 +221,115 @@ def test_private_build_refuses_outside_scratch(tmp_path: Path) -> None:
     assert bob.main(["--private", "--out", str(tmp_path / "x")]) == 2
 
 
+# -- --no-ruler (preview-only) variant -------------------------------------
+#
+# Phase 86. The variant is written to .scratch/overleaf-noruler/ and is
+# never committed. The three invariants these tests encode are:
+#
+#   * default behaviour (no --no-ruler) is byte-identical to the committed
+#     bundle. That is the drift test above; here we ONLY cover the --no-ruler
+#     path. The default path must not notice this feature exists.
+#   * the variant's main.tex differs from the default bundle's main.tex by
+#     exactly the injected \AtBeginDocument{\ClearShipoutPicture} block and
+#     nothing else (every other bundle file is byte-identical to the default
+#     bundle's).
+#   * the transform refuses to run when its single-matching-anchor invariant
+#     (\usepackage{icml2027} appears exactly once) is violated. "A gate that
+#     cannot fail is decoration" (docs/26 S3): the failing-first test below
+#     is the evidence that the regex actually looks.
+
+
+def test_no_ruler_variant_injects_clear_shipout_once() -> None:
+    bundle = bob.build(REPO, no_ruler=True)
+    main = bundle.files["main.tex"].decode("utf-8")
+    # The anonymous header is still there (the variant must stay anonymous).
+    assert "\\def\\ANONYMOUS{}" in main
+    # The ruler-suppression block is present.
+    assert "\\AtBeginDocument{\\ClearShipoutPicture}" in main
+    # It is injected RIGHT AFTER \usepackage{icml2027}, before anything else.
+    pack = main.index("\\usepackage{icml2027}")
+    clear = main.index("\\AtBeginDocument{\\ClearShipoutPicture}")
+    assert pack < clear
+    # No other \usepackage call appears BETWEEN the style and the ruler
+    # clear: the clear is the first thing after the style, as documented.
+    between = main[main.index("\n", pack):clear]
+    assert "\\usepackage" not in between
+    # Idempotence: only one injected block.
+    assert main.count("\\AtBeginDocument{\\ClearShipoutPicture}") == 1
+
+
+def test_no_ruler_variant_differs_from_default_only_in_main_and_readme() -> None:
+    default = bob.build(REPO)
+    variant = bob.build(REPO, no_ruler=True)
+    assert set(default.files) == set(variant.files)
+    differing = {rel for rel in default.files
+                 if default.files[rel] != variant.files[rel]}
+    assert differing == {"main.tex", "README.txt"}, differing
+
+
+def test_no_ruler_variant_is_deterministic() -> None:
+    assert bob.build(REPO, no_ruler=True).zip_bytes() == \
+           bob.build(REPO, no_ruler=True).zip_bytes()
+
+
+def test_no_ruler_variant_passes_the_identifier_audit(tmp_path: Path) -> None:
+    bundle = bob.build(REPO, no_ruler=True)
+    z = tmp_path / "variant.zip"
+    z.write_bytes(bundle.zip_bytes())
+    assert bob.audit_zip(z) == []
+
+
+def test_no_ruler_refuses_to_combine_with_private() -> None:
+    with pytest.raises(bob.BundleError, match="cannot be combined"):
+        bob.build(REPO, private=True, no_ruler=True)
+    rc = bob.main(["--private", "--no-ruler"])
+    assert rc == 2
+
+
+def test_no_ruler_cli_refuses_the_committed_folder() -> None:
+    rc = bob.main(["--no-ruler", "--out", str(COMMITTED_DIR)])
+    assert rc == 2
+    rc = bob.main(["--no-ruler", "--zip", str(COMMITTED_ZIP)])
+    assert rc == 2
+
+
+def test_no_ruler_cli_refuses_outside_scratch(tmp_path: Path) -> None:
+    assert bob.main(["--no-ruler", "--out", str(tmp_path / "x")]) == 2
+
+
+def test_no_ruler_transform_refuses_missing_anchor() -> None:
+    # Failing-first evidence: when the anchor \usepackage{icml2027} is not
+    # present, apply_no_ruler refuses rather than silently writing nothing
+    # (which would produce a variant whose PDF still has the ruler).
+    with pytest.raises(bob.BundleError, match="no \\\\usepackage\\{icml2027\\}"):
+        bob.apply_no_ruler("\\documentclass{article}\n\\begin{document}\nx\n\\end{document}\n")
+
+
+def test_no_ruler_transform_refuses_multiple_anchors() -> None:
+    with pytest.raises(bob.BundleError, match="appears 2 times"):
+        bob.apply_no_ruler(
+            "\\documentclass{article}\n"
+            "\\usepackage{icml2027}\n"
+            "\\usepackage{icml2027}\n"
+            "\\begin{document}x\\end{document}\n")
+
+
+def test_default_build_contains_no_ruler_suppressor() -> None:
+    # The flag must not leak into the default build. This is a belt-and-braces
+    # check: test_committed_bundle_equals_a_fresh_build above already proves
+    # the committed main.tex equals a fresh default build, so if any ruler
+    # suppressor ever landed in the default main.tex it would also land in
+    # the committed file. This test is the shorter, more localised signal.
+    default = bob.build(REPO).files["main.tex"].decode("utf-8")
+    assert "ClearShipoutPicture" not in default
+    assert "overleaf-icml.sh --no-ruler" not in default
+    # Committed main.tex on disk (the one the drift test compares) also has no
+    # suppressor. This guards against a hypothetical future where someone
+    # edits the committed overleaf-icml/main.tex by hand.
+    on_disk = (COMMITTED_DIR / "main.tex").read_text(encoding="utf-8")
+    assert "ClearShipoutPicture" not in on_disk
+
+
 # -- standalone compile check ----------------------------------------------
 
 needs_tex = pytest.mark.skipif(

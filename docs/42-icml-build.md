@@ -1149,3 +1149,129 @@ layout gate still passes, bundle equality check still passes.
 review format and is NOT a link annotation; this phase changed no
 ruler code and the ruler still appears on every page of both PDFs.
 
+## 21 Phase 86 (ICML-18): Overleaf PREVIEW variant with no ruler
+
+Prompt: `prompts/phase-86-overleaf-noruler-2026-12-21.md`.
+
+**Preview only; never submit this variant.** The ICML submission build
+keeps the grey left-margin line-number ruler (reviewers reference lines
+by that number). The *author-side* Overleaf preview is easier to read
+without it. Phase 86 adds an opt-in flag to
+`scripts/build_overleaf_bundle.py` that produces a separate,
+never-committed variant with the ruler suppressed. **The submission
+PDF still carries the ruler; the committed `overleaf-icml/` folder and
+`overleaf-icml.zip` are unchanged.**
+
+**The flag.**
+
+    bash scripts/build_overleaf_bundle.sh --no-ruler
+
+writes `.scratch/overleaf-noruler/overleaf-icml/` (folder) and
+`.scratch/overleaf-noruler/overleaf-icml-noruler.zip` (zip). Both are
+anonymous (same anonymising transform and empty PDF metadata as the
+submission bundle), deterministic (same 1980-01-01 zip epoch, sorted
+entries, compresslevel 9), and sit under `.scratch/` which is
+gitignored. The flag refuses to write to `overleaf-icml/`,
+`overleaf-icml.zip`, or anywhere outside `.scratch/`; it refuses to
+combine with `--private`; and the shell wrapper skips the default
+compile-check because the variant's PDF text differs from
+`paper-icml/main-anon.pdf` by the ruler counters (so the usual raw-text
+compare is meaningless).
+
+**The mechanism.** `paper-icml/icml2027.sty` draws the ruler through a
+*single* `\AddToShipoutPicture` block at the end of the file (lines
+754-766). A `grep` across `paper-icml/` and `paper/` confirms this is
+the only call to `\AddToShipoutPicture` anywhere in the project. The
+variant's `main.tex` -- and only the variant's -- gets one line injected
+immediately after `\usepackage{icml2027}`:
+
+    \AtBeginDocument{\ClearShipoutPicture}
+
+`\ClearShipoutPicture` is provided by `eso-pic` (which `icml2027.sty`
+already requires on line 124) and empties the shipout-picture hook that
+`\AddToShipoutPicture` populates. Doing it at `\AtBeginDocument` means
+the style's preamble additions have already run and are being discarded
+before the first page ships, without touching the vendored style file.
+The transform refuses to run if `\usepackage{icml2027}` is missing or
+appears more than once (so a late preamble shuffle can't quietly inject
+in the wrong place); the failing-first tests in
+`tests/test_overleaf_bundle.py` cover both cases.
+
+**The "ruler absent" gate** -- `scripts/check_icml_ruler_absent.py`
+-- is the pass/fail evidence. It parses `pdftotext -bbox-layout`
+output, counts three-digit words whose bbox centre sits in the
+left-margin strip (`x < 75 pt`), and FAILs when at least 5 pages
+each carry at least 20 such counters. Measured on 2026-12-21:
+
+| PDF | Ruler-absent gate | Pages |
+|---|---|---|
+| `paper-icml/main-anon.pdf` (committed submission) | **FAIL** (18 of 46 pages carry >= 20 counters) | 46 |
+| `.scratch/overleaf-noruler/.../main.pdf` (variant) | **PASS** (0 of 46 pages trigger) | 46 |
+
+("A gate that cannot fail is decoration" -- docs/26 S3; the committed
+submission PDF is the failing-first witness.)
+
+**Verification** (clean directory, `TEXINPUTS`/`BSTINPUTS`/`BIBINPUTS`
+unset, `pdflatex -> bibtex -> pdflatex -> pdflatex -> pdflatex`):
+
+| Check | main-anon.pdf | --no-ruler variant | Same? |
+|---|---|---|---|
+| total pages | 46 | 46 | yes |
+| 'Impact Statement' heading on page | 8 | 8 | yes |
+| main-text length (limit 8.0) | 7.95 | 7.95 | yes |
+| link-border gate (`check_icml_link_borders.py`) | PASS | PASS | yes |
+| anonymity gate (`check_icml_anonymity.py`) | PASS | PASS | yes |
+| ruler-absent gate | FAIL | PASS | *expected* |
+| PDF text after stripping 3-4 digit ruler counters | 36329 words | 36329 words | **byte-identical word list** |
+
+The text-after-ruler-strip comparison strips bare 3- and 4-digit tokens
+(the counter format is `\fillzeros[3]`, so <=999 prints as three digits
+and >=1000 as four), then whitespace-normalises; the word lists are
+identical.
+
+**Default outputs are unchanged.** The byte-for-byte proofs:
+
+* `sha256(overleaf-icml.zip)` before the phase =
+  `82a6a2108ed1e8793d46b8b8c844a19e6657adeebc6f5b86b765537cdc0ed096`;
+  after the phase's edits and a default rebuild, the same.
+* Every file under `overleaf-icml/` has the same sha256 before and
+  after (33 of 33 files).
+* `scripts/build_overleaf_bundle.py --check` exits 0.
+* `tests/test_overleaf_bundle.py::test_committed_bundle_equals_a_fresh_build`
+  passes.
+* `tests/test_overleaf_bundle.py::test_default_build_contains_no_ruler_suppressor`
+  pins that no ruler-suppression line can leak into the default build.
+
+**Variant zip provenance** (reproducible with the same source tree):
+
+    path:   .scratch/overleaf-noruler/overleaf-icml-noruler.zip
+    size:   196 373 bytes
+    sha256: d27b06f70b4b915fc897b3851078c1dc05bf56a0485a229289de516799bab545
+
+(Determinism: two runs of the builder on the same `paper-icml/` and
+`paper/generated/` trees produce identical bytes.)
+
+**Tests added** (all 44 pass on 2026-12-21):
+
+* `tests/test_overleaf_bundle.py` -- 10 new tests covering: anchor
+  injected exactly once right after `\usepackage{icml2027}`; variant
+  differs from the default bundle in `main.tex` and `README.txt` and
+  nothing else; variant is deterministic and anonymity-audit-clean;
+  `--no-ruler` and `--private` refuse to combine; CLI refuses writes to
+  the committed folder/zip and outside `.scratch/`; the transform
+  refuses a missing or duplicated anchor (failing-first); the default
+  build cannot leak the suppressor.
+* `tests/test_check_icml_ruler_absent.py` -- 9 unit tests driving the
+  parser with synthetic `pdftotext -bbox-layout` payloads (ruler page,
+  right-margin numbers, 2-digit numbers, 4-digit numbers, threshold
+  edges, all-plain pages) and one integration test that runs the gate
+  on the committed `paper-icml/main-anon.pdf` and asserts rc=1 (the
+  failing-first witness).
+
+**Readiness.** `scripts/check_icml_submission_ready.sh` continues to
+run against the (unchanged) submission bundle; the only expected
+finding on an uncommitted working tree is `08a`
+(`Working tree clean on paper-icml/, scripts/, formal/, aep_core/`),
+which is the standard caveat whenever any file under those paths is
+edited before commit.
+
