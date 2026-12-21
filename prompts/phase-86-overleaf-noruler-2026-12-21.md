@@ -1,0 +1,14 @@
+This is a task in the paper repository (branch phase-86-overleaf-noruler). Ignore any AEP-build-orchestrator or "Phase 1 HLD" framing; it does not apply here.
+
+First save this prompt verbatim to prompts/phase-<N>-overleaf-noruler-2026-12-21.md (N = next unused phase number).
+
+Context: paper-icml/icml2027.sty draws a grey left-margin line-number ruler through a single \AddToShipoutPicture block at the end of the file (it is shown whenever the paper is not [accepted]). The author wants an Overleaf PREVIEW zip without that ruler. The submission build (paper-icml, main-anon.pdf, the committed overleaf-icml/ folder and overleaf-icml.zip, the anonymous supplement) must stay exactly as it is: the ruler stays there.
+
+Task:
+1. Extend scripts/build_overleaf_bundle.py (and the .sh wrapper) with an opt-in flag --no-ruler. Default behaviour and default outputs must remain byte-identical (prove it: the committed overleaf-icml.zip sha256 and every file of overleaf-icml/ unchanged after your edit and a default rebuild).
+2. With --no-ruler, write the variant to .scratch/overleaf-noruler/ (folder plus overleaf-icml-noruler.zip, deterministic like the normal zip). Nothing from it is tracked or committed. Do not edit paper-icml/icml2027.sty or any file under paper-icml/. In the variant's main.tex only, disable the ruler right after the style is loaded, using the smallest mechanism that works (e.g. eso-pic's \ClearShipoutPicture at \AtBeginDocument; confirm there is no other \AddToShipoutPicture the style relies on). The variant must stay anonymous (no author text, empty PDF metadata).
+3. Verify by compiling the variant zip in a clean directory with pdflatex/bibtex: no ruler numbers in the left margin (check with pdftotext -bbox or a pixel check of the margin strip), same page count (46), main text still <= 8.0 pages, no errors; text identical to main-anon.pdf after dropping the ruler counters; the link-border gate (scripts/check_icml_link_borders.py) passes on it. Show the "ruler absent" check FAILING on the normal main-anon.pdf and passing on the variant (a gate that cannot fail is decoration).
+4. Add tests for the flag (default output unchanged; variant has no ruler; failing-first evidence) and a short docs/42 note: "preview only, never submit this variant; the submission PDF keeps the ruler".
+5. Run the existing bundle tests and scripts/check_icml_submission_ready.sh (expect only item 08a failing because the tree is uncommitted). Report the zip path and sha256.
+
+Standing rules: never hand-edit paper/generated/*.tex; experiments/results/** is frozen; do not touch reports/phase-report-63-n5-pilot-prediction-2026-12-16.md; never print or write API keys. Do NOT run git add, git commit, git push, git stash, git reset, git checkout or git switch (read-only git commands allowed). Leave every change uncommitted; the author commits. Do not mention or add any AI-use statement anywhere.
