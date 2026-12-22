@@ -1,15 +1,27 @@
-\section{Motivating Traces}
+\section{Motivating Trace}
 \label{sec:motivating}
 
-Four traces of our harness, each replayed from its event log and checked
-against the mock provider's ground-truth ledger, show the failure modes
-(\cref{app:traces}); \cref{tab:trilemma} summarizes what they establish.
+% Phase 93: self-contained. Each outcome below is the one tab:trilemma and the
+% traces of app:traces record for that system at this crash point
+% (after_response_before_resolution); the harness's step is a card charge.
+A worker charges a card. The provider applies the charge and answers, and the
+worker is killed before it records the outcome. A supervisor finds an unfinished
+step. Our harness runs this crash with a scripted caller, a mock provider and a
+ledger of what was really applied (\cref{app:traces}):
+\begin{itemize}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item \emph{Retry} (B0) charges twice, and its records show one successful step.
+  A lease (B1) or a fenced state write (B2) does not help: both protect the
+  store, not the provider.
+\item \emph{A durable log} (B4) also charges twice: it knows that the step was
+  scheduled, not that the charge was applied. Limited to one attempt (B4b), it
+  records a failure for a charge that exists.
+\item \emph{AEP} finds its intent, never re-sends, and asks what the endpoint can
+  answer. A lookup that finds the charge confirms it. With no read-back, AEP
+  declares the charge ambiguous and stops.
+\end{itemize}
 
-That table is the shape of the argument. At-most-once dispatch is
-available off the shelf: B4b buys it with one configuration setting, and so
-does AEP's ablation B3. What is not available off the shelf is knowing which
-of duplicate-or-loss occurred. The fact a system would need for that, whether
-the provider applied the effect, is not in any log it can write and cannot be
-put there by any amount of logging. It has to be obtained from the endpoint,
-and \cref{sec:eval-rq1} shows the price of that: the achievable outcome is
-bounded by what the endpoint can be asked.
+At-most-once dispatch is available off the shelf, as B4b shows. Knowing which of
+duplicate or loss occurred is not: whether the provider applied the effect is in
+no log the caller can write, so the achievable outcome is bounded by what the
+endpoint can be asked (\cref{sec:eval-rq1}).

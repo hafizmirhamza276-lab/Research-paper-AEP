@@ -641,6 +641,29 @@ def _check_text_block(
     return [f"{pdf.name}: {caption[:-1]} caption not found"]
 
 
+#: The page limit of the main text. A float of the main text that LaTeX defers
+#: past it is body content the page gate does not count, because that gate looks
+#: at the heading after the body and not at the floats (phase 93).
+MAIN_TEXT_PAGES = 8
+MAIN_TEXT_FLOATS = ("Figure 1.", "Figure 2.", "Table 1.", "Table 2.")
+
+
+def _check_inside_main_text(
+    pdf: Path, pages: dict[int, list[Line]]
+) -> list[str]:
+    fails = []
+    for caption in MAIN_TEXT_FLOATS:
+        found = [n for n, lines in pages.items()
+                 if any(x.text.lstrip().startswith(caption) for x in lines)]
+        if not found:
+            fails.append(f"{pdf.name}: {caption[:-1]} caption not found")
+        elif found[0] > MAIN_TEXT_PAGES:
+            fails.append(
+                f"{pdf.name}: {caption[:-1]} is on page {found[0]}, past the "
+                f"{MAIN_TEXT_PAGES} pages of the main text")
+    return fails
+
+
 def _check_figure(
     pdf: Path, pages: dict[int, list[Line]], figure_num: int, pixel_check: bool
 ) -> list[str]:
@@ -718,6 +741,7 @@ def main(argv: list[str] | None = None) -> int:
                 pdf, pages, number, not arguments.no_pixel_check)
         for caption in ("Figure 2.", "Table 2."):
             fails += _check_text_block(pdf, pages, caption)
+        fails += _check_inside_main_text(pdf, pages)
         if fails:
             any_fail = True
             print(f"FAIL  {pdf}")

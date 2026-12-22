@@ -279,36 +279,33 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Enterprise APIs for payments, messaging and ledgers are often non-idempotent,
-accept no idempotency key, and cannot be queried afterwards to decide whether
-a mutation was applied. An automated caller that crashes around such a call
-has no safe option: retrying risks an unobserved second effect; not retrying
-leaves a real effect no record accounts for. We argue this is a three-way
-trade whose third corner a protocol must make reachable: silent failure
-converted into \emph{declared, durable, bounded ambiguity} an operator can act
-on.
-
-We present AEP, a fail-closed protocol in which every external effect is
-preceded by a durably acknowledged write-ahead intent, every state write is
-fenced by lock ownership and an expected-version compare-and-swap in one
-atomic script, and every unresolvable outcome escalates. AEP classifies
-outcomes against a four-class endpoint-capability lattice
-(\textsc{authoritative}, \textsc{positive-only},
-\textsc{negative-only-readback}, \textsc{no-readback}), with a per-class
-characterization proposition. The mechanism is
-machine-checked in TLA+ and evaluated on mock endpoints under process kills
-across six crash points.
-
-The headline result separates two claims usually sold as one.
-\emph{Detection} (no undetected duplicate and no lost effect, leaving only
-declared ambiguity) comes from the pre-dispatch record and a transition table
-that forbids re-entry, not from the durability barrier, for every fault that
-leaves the record readable. \emph{Prevention} is
-the barrier's, against a narrower fault than it appears. Detection's cost is
-therefore a deployment choice. No production deployment is claimed.%
+% Phase 93. One paragraph, opened on tool calls. The sentence on scripted
+% callers is required by scripts/check_icml_consistency.py, and it is worded to
+% stay true when \agentstudytrue adds the sentence at the end.
+Learned agents and ML-driven automation act through tool calls, and the APIs
+they call, for payments, messaging or ledgers, are often non-idempotent, accept
+no idempotency key, and cannot be queried to learn whether a call was applied.
+A caller that crashes around such a call has no safe option: retrying risks an
+unobserved second effect; not retrying can leave a real effect no record
+accounts for. We present AEP, a fail-closed protocol that makes a third outcome
+reachable: \emph{declared, durable, bounded ambiguity} an operator can act on.
+AEP writes a durably acknowledged intent before every external effect, fences
+every state write by lock ownership and an expected version, and escalates
+every outcome it cannot resolve. What recovery may conclude depends on what the
+endpoint can be asked; we give a per-class characterization proposition for four
+capability classes, one of them new: an endpoint that exposes only a monotone
+aggregate, which under stated assumptions can refute a call but never confirm it. The protocol is
+machine-checked in TLA+ and evaluated on mock endpoints under process kills at
+six crash points. This evaluation uses scripted callers, not learned agents, and
+measures no agent behavior. The central result separates two claims usually sold
+as one. \emph{Detection} (no undetected duplicate and no lost effect, leaving
+only declared ambiguity) comes from the pre-dispatch record and a transition
+table that forbids re-entry, not from the durability barrier, for every fault
+that leaves the record readable. \emph{Prevention} is the barrier's, against a
+narrower fault than it appears. No production deployment is claimed.%
 \ifagentstudy
-\ A pre-registered agent-in-the-loop evaluation measures how LLM-based callers
-react to the typed ambiguity.
+\ A separate, pre-registered agent-in-the-loop evaluation measures how LLM-based
+callers react to the typed ambiguity.
 \fi
 \end{abstract}
 

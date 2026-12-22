@@ -30,7 +30,7 @@ below still need to be carried out by hand.**
 
 | Row | Requirement (paraphrase) | Covered by | Notes / date |
 |-----|--------------------------|------------|--------------|
-| **F1** | Main body ≤ 8 pages; references / appendix / impact / AI disclosure uncounted. | **gate 03** (`scripts/check_icml_pages.py` via `build_icml_paper.sh` and via the readiness script). | Currently 7.97 main-text pages in both builds (`.scratch/phase-78/page-gate.txt`). |
+| **F1** | Main body ≤ 8 pages; references / appendix / impact / AI disclosure uncounted. | **gate 03** (`scripts/check_icml_pages.py` via `build_icml_paper.sh` and via the readiness script). | Phase 93: 7.96 main-text pages anonymous, 8.00 non-anonymous (`.scratch/phase-78/page-gate.txt`). |
 | **F2** | Single PDF ≤ 50 MB at submission. | **gate 04b** (readiness script, `stat -c%s`). | Currently 0.53 MiB for `main-anon.pdf`. |
 | **F3** | Use the official `icml2027.cls` / `.sty` / `.bst`. | **gate 01 + 02** (build must succeed with the vendored files under `paper-icml/`). | Vendor provenance in `docs/42` §1–§2 (SHA-256s recorded). |
 | **F4** | US letter paper size. | **gate 04a** (readiness script, `pdfinfo \| grep 'Page size'`). | 612 × 792 pts (letter) on the current build. |
@@ -57,7 +57,7 @@ below still need to be carried out by hand.**
 | **AR** | Supplementary material (zip or pdf) allowed; anonymised; no size limit stated. | **gate 07a + 07b** (build + audit). | 1.66 MiB; audit finds no identifier. |
 | **ER** | Peer-review ethics: no plagiarism, no prompt injection, no advertising during review, no collusion. | **author action**. | Discipline, not code. |
 | **OP** | Optional in-person attendance. | **deferred**. | Author choice at acceptance time. |
-| **IX** | ICML abstract style: single paragraph, ideally 4–6 sentences. | **gate 09** (`scripts/make_openreview_metadata.py` reports word and character count). | Current abstract: 237 words, 1 630 characters; limit 5 000 chars (OpenReview default). |
+| **IX** | ICML abstract style: single paragraph, ideally 4–6 sentences. | **gate 09** (`scripts/make_openreview_metadata.py` reports word and character count). | Current abstract: see the count the script prints; limit 5 000 chars (OpenReview default). |
 
 ## Author-action timeline
 

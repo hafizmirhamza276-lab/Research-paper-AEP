@@ -8,9 +8,8 @@ A \emph{runner} performs at most one external mutation per invocation. A
 writes only coordination state. A \emph{connector} is the only component that
 touches the external API. The store is a single self-hosted Redis~7.2 instance
 with the append-only file enabled and RDB snapshots disabled. There is no
-replica, no Sentinel and no Cluster.
-
-Further detail on this section, the clocks included, is in \cref{app:model}.
+replica, no Sentinel and no Cluster. Further detail, the clocks included, is in
+\cref{app:model}.
 
 \subsection{The external endpoint}
 \label{sec:model-endpoint}
@@ -61,8 +60,10 @@ that authorizes dispatch also acknowledges the baseline; $d>0$ is the declared
 smallest step one applied call adds. After a crash, recovery waits out the
 settlement lag and reads $a_1$ from the same aggregate. The protocol compares
 $a_1$ with $a_0$; the connector returns a raw value and never a conclusion.
-The comparison is sound under six assumptions, S0--S5, stated in full in
-\cref{supp:negonly}.
+The comparison is sound under six assumptions, S0--S5: the same aggregate is
+read twice, it never decreases, an applied call raises it by at least $d$, its
+baseline is durable before dispatch, the second read waits out the settlement
+lag, and that read is not stale (in full in \cref{supp:negonly}).
 % Phase 72: the compact list moved to the appendix; the sentence above was
 % "...stated compactly here and in full in \cref{supp:negonly}:".
 

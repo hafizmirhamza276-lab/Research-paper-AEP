@@ -1447,3 +1447,36 @@ cell. The gate group `every cell of the comparison table has its source` in
 is new in the working tree, name it:
 `--allow-untracked paper-icml/figures/icml-fig-protocol.pdf`. After the commit the
 flag is an error, because it excuses nothing.
+
+## 26 Phase 93 (framing): scripted callers, and a full comparison table
+
+### 26.1 What the text may say about agents
+
+The abstract and the introduction open on tool calls made by learned agents. The
+evaluation has none: its callers are scripted. Two gate groups in
+`scripts/check_icml_consistency.py` hold the text to that.
+
+- `the main text does not imply that agents were evaluated`: the abstract and the
+  introduction must each say "scripted callers, not learned agents" and "measures
+  no agent behavior". Any clause that names agents beside a word of measurement
+  fails, unless it is about cited work and does not also speak of us. A denial
+  excuses only its own words.
+- `no internal experiment name in the main text`: `N1` and the like. The appendix
+  defines N1 where it describes the experiment.
+
+Both read the text as the default build prints it, with `\ifagentstudy` false. If
+Version B is switched on, revisit both. "LLM" cannot be printed outside a cited
+title (`scripts/check_no_ai_language.py`), so the text says "learned agents".
+
+### 26.2 The comparison table
+
+All ten cells that printed a dash are filled from the cited papers themselves. Each printed
+cell still quotes a sentence of `app:related`. The caption has to explain a dash
+only while one is printed, and a row with two or more dashes now fails: it belongs
+in the appendix.
+
+### 26.3 Main-text floats
+
+`scripts/check_icml_figure_layout.py` now fails when Figure 1, Figure 2, Table 1
+or Table 2 is on a page after page 8. The page gate looks only at the heading that
+ends the body, so a table deferred to page 9 passed it.

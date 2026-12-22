@@ -2,8 +2,7 @@
 \label{sec:evaluation}
 
 Each subsection below answers one of five research questions. \Cref{app:eval}
-states them in full and holds the detail behind each answer, under headings
-that name the question. RQ1--RQ4 use the fault-injection matrix, which exercises three of the four
+states them in full and holds the detail behind each answer. RQ1--RQ4 use the fault-injection matrix, which exercises three of the four
 capability classes: \textsc{authoritative}, \textsc{positive-only} and
 \textsc{no-readback}, written \textsc{auth}, \textsc{pos-only} and
 \textsc{none} below. RQ5 is a separate, pre-registered experiment on the fourth
@@ -84,8 +83,7 @@ configurations, and the bounds on that comparison are in \cref{app:eval-b5};
 
 AEP's declared-ambiguity column is \AepAmbAuth{} on \textsc{auth},
 \AepAmbPosOnly{} on \textsc{pos-only} and \AepAmbNoReadback{} on
-\textsc{none}. That ordering is not a defect that better engineering would
-remove; it is \cref{tab:capabilities} showing through.
+\textsc{none}. That ordering is \cref{tab:capabilities} showing through.
 
 The rate above that floor also depends on the protocol and on how the
 read-back is keyed; both, the residual by crash point and what the third corner
@@ -94,26 +92,22 @@ costs an operator are in \cref{app:eval-residual}.
 \subsection{RQ2: which mechanism produces which guarantee}
 \label{sec:eval-rq2}
 
-AEP contains two durability mechanisms and the literature usually treats them
-as one. The first is the \emph{pre-dispatch record}: an intent, written and
+AEP contains two durability mechanisms. The first is the \emph{pre-dispatch record}: an intent, written and
 fenced, that exists before the external call does. The second is the
 \emph{barrier}: the \texttt{WAITAOF} round trip that makes the record's
 durability a checked precondition of dispatch authority (\cref{sec:p2}). B3 is
 the ablation that separates them: AEP-full with the barrier removed and
 nothing else removed. Running it against three different fault classes
-assigns each guarantee to the mechanism that actually produces it, which is the
-paper's central structural result.
+assigns each guarantee to the mechanism that produces it, the paper's central
+result.
 
 \subsubsection{Detection is the record's, where the record survives}
 \label{sec:eval-detection}
 
-Everything in \cref{sec:eval-rq1} survives the barrier's removal intact: zero
-undetected duplicates, zero lost effects, and a residual of declared ambiguity
-shaped by endpoint capability (\cref{tab:ablation}).
-
-Over \BthreeVsAepN{} crashed executions per arm, B3 and AEP-full show no
-observed difference in either silent-failure metric. Both record an
-undetected-duplicate count of $\BthreeVsAepDupCount{}$ and a lost-effect count
+Everything in \cref{sec:eval-rq1} survives the barrier's removal intact
+(\cref{tab:ablation}). Over \BthreeVsAepN{} crashed executions per arm, both B3
+and AEP-full record an undetected-duplicate count of
+$\BthreeVsAepDupCount{}$ and a lost-effect count
 of $\BthreeVsAepLostCount{}$. Declared ambiguity is
 \BthreeAmbCount{}/\BthreeVsAepN{} for B3 and
 \AepAmbCount{}/\BthreeVsAepN{} for AEP-full, and per capability class the two
@@ -130,11 +124,9 @@ for this fixed design; the rest, and what the two zero counts support, are in
 \cref{app:eval-margin,app:eval-zeros}.
 
 \textbf{We report this as a finding rather than as a limitation, because it
-reassigns our own headline claim.} The property that distinguishes AEP from
-B0, B1 and B2, and the property the paper is named for, is produced by
-the pre-dispatch record and by the transition table that refuses to
-re-enter \textsc{about-to-fire}. It is not produced by waiting for
-\texttt{fsync}.
+reassigns our own headline claim.} The property the paper is named for is
+produced by the pre-dispatch record and by the transition table that refuses to
+re-enter \textsc{about-to-fire}, not by waiting for \texttt{fsync}.
 
 \textbf{That condition is the scope of this result}: every detection cell either
 left the record readable or never restarted the store, and under a fault that
@@ -144,9 +136,8 @@ fails, a prediction we have not tested (\cref{app:eval-scope}).
 \subsubsection{Prevention is the barrier's, and it needs the right fault}
 \label{sec:eval-prevention}
 
-If detection does not need the barrier under these faults, what does the
-barrier do? It withholds
-the external call when the durability of the intent can no longer be confirmed.
+The barrier withholds the external call when the durability of the intent can no
+longer be confirmed.
 The fault is a hard kill of Redis at \texttt{after\_intent\_before\_barrier},
 where AEP-full is inside \texttt{WAITAOF} and B3 is not. Over \ArmASessions{} sessions and the \ArmAClasses{} capability classes the matrix exercises,
 AEP-full's unwanted-applied rate is \ArmAAepRate{} (\ArmAAepApplied{} of
@@ -177,7 +168,7 @@ Only crash-free runs on a suspend-disabled host contribute.
 \textbf{The overhead is the barrier, and the rest is not separable from
 zero.} A median step costs \AepStepMedian{}\,ms under AEP-full against
 \BzeroStepMedian{}\,ms under B0, which does nothing but call the provider.
-Almost all of that gap is one mechanism. At fifteen crash-free runs per arm the
+Almost all of that gap is the barrier: at fifteen crash-free runs per arm the
 two \texttt{WAITAOF} round trips cost \BarrierCostFifteen{}\,ms between them,
 with a 95\% interval of
 [\BarrierCostFifteenLow{}, \BarrierCostFifteenHigh{}]\,ms.
@@ -217,7 +208,7 @@ That is \NegOnlyCells{} cells, \NegOnlyRuns{} runs and \NegOnlyExecutions{}
 executions, every execution killed at its cell's crash point, collected in
 \NegOnlyWallHours{}\,h on one host. The unit is the run, and every interval is
 a run-clustered bootstrap interval stratified by crash point. The hypotheses,
-their refutation conditions and the analysis were committed before any N1 data
+their refutation conditions and the analysis were committed before any of its data
 existed, and the four verdicts (H1 \NegOnlyHOneVerdict{}, H2
 \NegOnlyHTwoVerdict{}, H2$'$ \NegOnlyHTwoPrimeVerdict{},
 H3 \NegOnlyHThreeVerdict{}) are that analysis's output, reproduced identically

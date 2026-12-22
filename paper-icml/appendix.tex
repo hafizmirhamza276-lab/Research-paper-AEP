@@ -970,7 +970,8 @@ write are not modeled.
 
 \subsection{The N1 experiment: design and deviations declared before data}
 
-The design of \cref{sec:eval-n1} is a full grid of two arms, the
+The experiment of \cref{sec:eval-n1} is called N1 in this appendix and in the
+artifact. Its design is a full grid of two arms, the
 \NegOnlyCrashPoints{} crash points, three stale-read levels and two
 foreign-writer rates, \NegOnlyCells{} cells in all. Runs are interleaved at run
 level, every cell's $r$-th repetition before any cell's next one, so drift
@@ -3081,6 +3082,9 @@ guarantee is realized through operations made recoverable within its cloud
 storage abstraction; AEP starts where that atomicity scope ends, and consequently
 offers no exactly-once claim: it terminates in declared ambiguity and
 prohibits automatic re-dispatch.
+% Phase 93, from the full text: Sections 4.5 and 5.
+Its evaluation measures storage latency and lines of code, not behavior under
+injected faults.
 
 The idea is older than the current generation of products. Workflow management
 systems already specified business processes and generated implementations that
@@ -3157,7 +3161,10 @@ semantics whose parts are proved in TLAPS and a deterministic harness that
 tests five agent frameworks at pinned releases; the harness is reported to
 distinguish the frameworks' behaviour, including a case of a gated effect
 firing twice when two processes resume the same
-interrupt~\cite{khan2026resume}. The contract is about the persistence layer
+interrupt~\cite{khan2026resume}.
+% Phase 93, from the full text: Property 2 and Remark 4.
+It counts an effect whose acknowledgment is lost as fired, and relies on
+an idempotency key at the effect for a lost acknowledgment. The contract is about the persistence layer
 that resumes the caller: what guarantees a durable-execution runtime must
 maintain across its own crash and restart. AEP's axis is the next layer out,
 the call boundary to a legacy endpoint that offers neither prepare, neither
@@ -3187,10 +3194,22 @@ uses terminal ambiguity for the last case.
 Three further systems bound the comparison. LogAct durably exposes
 intentions in a shared log before execution~\cite{balakrishnan2026logact},
 broader in agent-state-machine structure where AEP is narrower: what can be
-concluded about one non-idempotent external mutation after an interruption. The
+concluded about one non-idempotent external mutation after an interruption.
+% Phase 93, from the full text: Sections 3.2, 5.2 and 5.3.
+Because commands on the environment need not be idempotent, its executor aims
+for at-most-once execution after a crash; the agent then inspects the environment
+and may undo or redo the action, which the authors do not offer as a guarantee.
+A new executor must fence the old one from the surrounding services or rely on
+idempotent or transactional APIs. The evaluation uses
+a safety benchmark and a file-checksum task whose worker is killed. The
 Sovereign Execution Broker reserves certificate nonces before mutation and
 refuses retry after possible invocation absent durable or target-side
-evidence~\cite{he2026seb}; its mandatory broker boundary with cryptographic
+evidence~\cite{he2026seb}.
+% Phase 93, from the full text: Sections 4.3, 7.8 and 8.5.
+It recovers through an idempotency token or a lookup at the target; where the
+target offers neither, it treats the certificate as consumed and requires a new
+admission. The evaluation is
+a prototype on AWS and Kubernetes, with broker crashes simulated. Its mandatory broker boundary with cryptographic
 certificates is stronger than AEP's trusted-process guard. ACRFence addresses
 semantic rollback during agent checkpoint-restore~\cite{zheng2026acrfence},
 adjacent rather than a basis for ranking which work is ``nearest.'' AEP's
@@ -3209,9 +3228,16 @@ substantially reduces duplicates, and the harness itself is reported to
 matter little; the study states that verification alone cannot
 guarantee exactly-once under late commits without a bound on in-flight
 time (S4 is where the negative-only class assumes such a bound), and agents are reported usually to declare success even after
-duplicating an effect~\cite{li2026exactlyonce}. AEP addresses the case
-beneath: an endpoint that offers no idempotency contract at all, in which
-the lever that study identifies is unavailable by assumption. The
+duplicating an effect~\cite{li2026exactlyonce}.
+% Phase 93, from the full text: Table 1 and Section 3. The older sentence said
+% that AEP addresses "the case beneath"; the study covers key-less writes too.
+Its services accept a key on some writes and none on others, and one has no
+read-back at all. For a write without a key whose outcome a read-back cannot
+resolve, the study concludes that the caller can at best decline to act, by
+escalating or by reporting the operation as uncertain. AEP is written for that
+case, where the lever the study identifies is unavailable by assumption, and
+asks what recovery can soundly conclude there and how to make the declined
+outcome durable. The
 \textsc{negative-only-readback} class offers a different lever, a monotone
 aggregate under six stated assumptions S0--S5 (\cref{supp:negonly}), and
 the soundness result is model-checked rather than measured. The two sides
@@ -3225,7 +3251,7 @@ faults.
 \paragraph{Harm after a rewrite-and-rerun} A trajectory study of what
 happens when an agent's generated code fails partway, after some API
 writes have taken effect, and the code is rewritten and rerun records runs
-from AppWorld and reports that harm remained at the end of the run in a
+from AppWorld, compares the state of the service before and after the recovery, and reports that harm remained at the end of the run in a
 non-trivial share of confirmed cases with a determinable outcome;
 about two thirds of the reported harm is duplicated effects, the rest
 deleted data or a wrong first-time write; model-supplied operation

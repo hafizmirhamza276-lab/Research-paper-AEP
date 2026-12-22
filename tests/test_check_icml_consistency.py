@@ -58,7 +58,7 @@ EVAL, APPENDIX = "paper/sections/06-evaluation.tex", "paper/appendix.tex"
 #: (file, text there now, text to put in its place, words of the complaint)
 DEFECTS = {
     "a-abstract-scope": (
-        ABSTRACT, ", for every fault that\nleaves the record readable", "",
+        ABSTRACT, ", for every fault\nthat leaves the record readable", "",
         "detection sentence has no scope"),
     "b-everywhere": (
         EVAL, "are empty across the matrix", "are empty, everywhere measured",
@@ -116,20 +116,21 @@ DEFECTS = {
         APPENDIX, "the declared ambiguities of crashes before that barrier",
         "one crash point's declared ambiguities", "third barrier"),
     "any-protocol-abstract": (
-        ABSTRACT, "with a per-class\ncharacterization proposition.",
-        "with a per-class\ncharacterization of what any protocol can decide.",
+        ABSTRACT, "we give a per-class characterization proposition for four",
+        "we characterize what any protocol can decide for four",
         "'any protocol' claim"),
     "tightness-unnamed-class": (
-        INTRO, "A tightness result for this class shows",
-        "A tightness result shows", "does not name the class"),
+        INTRO, "A per-class\n      characterization of reachable",
+        "The result is tight. A per-class\n      characterization of "
+        "reachable", "does not name the class"),
     "no-sound-rule-unbounded": (
         APPENDIX,
         "Hence no sound rule over the same evidence concludes on",
         "Hence no sound rule concludes on", "without the evidence"),
     # Phase 90: the phase-89 overclaims, each put back into the current text.
     "p90-theorem-in-abstract": (
-        ABSTRACT, "characterization proposition.",
-        "characterization theorem.", "not a theorem"),
+        ABSTRACT, "characterization proposition for four",
+        "characterization theorem for four", "not a theorem"),
     "p90-theorem-in-body": (
         PROTOCOL, "extends this to a per-class characterization",
         "extends this to a per-class characterization theorem",
@@ -145,9 +146,9 @@ DEFECTS = {
         "the other classes are corollaries",
         "not from Propositions 1 and 2"),
     "p90-maximal-unqualified": (
-        INTRO, "AEP's recovery rule is sound, and no sound",
-        "AEP's recovery rule is sound and its decidable region is maximal. "
-        "Also, no sound", "maximality without 'reachable'"),
+        INTRO, "A per-class\n      characterization of reachable",
+        "The refuted region is maximal. A per-class\n      characterization of "
+        "reachable", "maximality without 'reachable'"),
     "p90-body-not-scoped-to-reachable": (
         PROTOCOL, "of reachable observations,", "of observations,",
         "Section 4.3: the characterization is stated without 'reachable'"),
@@ -236,12 +237,68 @@ DEFECTS = {
         "Only AEP reports unknown, though others record",
         "only AEP has a property"),
     "p92-dash-unexplained": (
-        RELATED, "and claim nothing about it", "",
+        RELATED,
+        '% source evidence: "Its evaluation measures storage latency and lines '
+        'of code"\nOlive~\\cite{setty2016olive}\n'
+        "  & logs intent with lock & effect in its storage\n"
+        "  & exactly-once in scope & latency, code size",
+        "% unverified evidence\nOlive~\\cite{setty2016olive}\n"
+        "  & logs intent with lock & effect in its storage\n"
+        "  & exactly-once in scope & \\nocell",
         "does not say what a dash means"),
     "p92-unverified-cell-filled": (
-        RELATED, "retry needs evidence & \\nocell",
-        "retry needs evidence & fault injection",
-        "Execution Broker, evidence: printed 'fault injection'"),
+        RELATED,
+        '% source evidence: "a prototype on AWS and Kubernetes, with broker '
+        'crashes simulated"\n', "% unverified evidence\n",
+        "Execution Broker, evidence: printed 'simulated crashes'"),
+    "p93-dash-called-verified": (
+        RELATED, "retry needs evidence & simulated crashes",
+        "retry needs evidence & ---",
+        "Execution Broker, evidence: printed '---'"),
+    "p93-two-dashes": (
+        RELATED, "& fenced or idempotent\n  & agent may redo &",
+        "& \\nocell\n  & \\nocell &",
+        "LogAct: 2 dashes; a row with two or more"),
+    # Phase 93: who called the endpoint, and names only we know.
+    "p93-abstract-scripted-gone": (
+        ABSTRACT, "This evaluation uses scripted callers, not learned agents, and",
+        "This evaluation", "abstract: does not say that the callers are scripted"),
+    "p93-abstract-behavior-gone": (
+        ABSTRACT, "not learned agents, and\nmeasures no agent behavior",
+        "not learned agents", "abstract: does not say that no agent behavior"),
+    "p93-intro-scripted-gone": (
+        INTRO, "uses\nscripted callers, not learned agents. It",
+        "uses\nmock endpoints. It",
+        "introduction: does not say that the callers are scripted"),
+    "p93-intro-behavior-gone": (
+        INTRO, "It measures no agent behavior, and\nwe make",
+        "We make", "introduction: does not say that no agent behavior"),
+    "p93-we-evaluate-agents": (
+        EVAL, "\\subsection{Setup}",
+        "We evaluate LLM agents on mock endpoints.\n\n\\subsection{Setup}",
+        "reads as if agents were evaluated here"),
+    "p93-denial-excuses-only-itself": (
+        EVAL, "\\subsection{Setup}",
+        "We measure how tool-calling agents behave, which are not learned "
+        "agents.\n\n\\subsection{Setup}",
+        "reads as if agents were evaluated here"),
+    "p93-citation-does-not-excuse-us": (
+        EVAL, "\\subsection{Setup}",
+        "Like others~\\cite{li2026exactlyonce}, we test agents that retry."
+        "\n\n\\subsection{Setup}",
+        "reads as if agents were evaluated here"),
+    "p93-result-without-a-subject": (
+        "paper/sections/08-threats.tex", "\\subsection{Where the protocol",
+        "The agents caused no duplicate in any run.\n\n"
+        "\\subsection{Where the protocol",
+        "reads as if agents were evaluated here"),
+    "p93-impact-statement": (
+        ABSTRACT, "The evaluation uses only mock endpoints; no",
+        "The evaluation covers LLM agents on mock endpoints; no",
+        "impact statement: reads as if agents were evaluated here"),
+    "p93-internal-name": (
+        EVAL, "were committed before any of its data",
+        "were committed before any N1 data", "internal name 'N1'"),
     "p92-cell-without-source": (
         RELATED, '% source evidence: "in a simulated fault environment"\n', "",
         "Verified Tool Calls, evidence: no source"),
@@ -286,13 +343,22 @@ def test_the_scope_rules_follow_the_model_and_the_data(tree: Path) -> None:
     """The abstract needs its scope BECAUSE a configuration expects failure."""
     main = tree / ABSTRACT
     main.write_text(main.read_text(encoding="utf-8").replace(
-        ", for every fault that\nleaves the record readable", ""),
+        ", for every fault\nthat leaves the record readable", ""),
         encoding="utf-8")
     assert any("no scope" in p for p in problems(tree))
     cfg = tree / "formal" / "configs" / "b3-no-barrier-restart.cfg"
     cfg.write_text(cfg.read_text(encoding="utf-8").replace(
         "EXPECT: fail NoLostEffect", "EXPECT: pass"), encoding="utf-8")
     assert not any("no scope" in p for p in problems(tree))
+
+
+def test_the_agent_study_branch_is_read_as_the_default_build_prints_it() -> None:
+    """Version B's sentences are in the source and not in this paper."""
+    text = r"a\ifagentstudy{} We evaluate agents.\else{} b\fi{} c \ifagentstudy d\fi"
+    assert gate.version_a(text) == "a{} b{} c "
+    intro = (PAPER / "sections" / "01-introduction.tex").read_text("utf-8")
+    assert "LLM-based callers" in intro
+    assert "LLM-based callers" not in gate.version_a(intro)
 
 
 def test_the_command_line_exit_codes(tree: Path) -> None:

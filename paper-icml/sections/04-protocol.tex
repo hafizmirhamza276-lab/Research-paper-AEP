@@ -31,8 +31,7 @@ key, and (b)~the stored version equals the caller's expected version and the
 candidate's version equals expected${}+1$.
 \end{property}
 
-Both conjuncts are necessary and the failure of either is a known
-pattern. Version-only CAS admits a writer that lost its lease but holds the
+Both conjuncts are necessary. Version-only CAS admits a writer that lost its lease but holds the
 current version; token-only checking admits a writer rebasing on a stale
 read. The pairing is the fencing-token argument made against lease-only
 locking~\cite{kleppmann2016locking}, with the token check and the write placed

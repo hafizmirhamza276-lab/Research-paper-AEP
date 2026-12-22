@@ -21,6 +21,9 @@ Three kinds of check:
   list of assumptions in contribution C3, against the ``EXPECT`` lines.
 * **comparison** -- each printed cell of tab:comparison quotes the text that
   supports it, and each cell without support says so and prints no claim.
+* **callers** -- the evaluation's callers are scripted. The abstract and the
+  introduction must say so, and no sentence of the main text may read as if we
+  had evaluated learned agents (phase 93).
 
 What it does not do: it does not decide whether a sentence is true, and it
 does not cover claims that depend on facts outside the repository.
@@ -196,6 +199,10 @@ def load(paper: Path, generated: Path, formal: Path) -> Sources:
     if not found:
         raise SystemExit("check_icml_consistency: no abstract in main.tex")
     raw["abstract"] = found.group(1)
+    impact = re.search(r"(?s)\\section\*\{Impact Statement\}(.*?)"
+                       r"\\bibliographystyle", main)
+    if impact:
+        raw["impact statement"] = impact.group(1)
     for path in sorted((paper / "sections").glob("*.tex")):
         raw[f"sections/{path.name}"] = path.read_text(encoding="utf-8")
     raw["appendix.tex"] = (paper / "appendix.tex").read_text(encoding="utf-8")
@@ -646,6 +653,8 @@ def check_model(src: Sources) -> None:
 # ------------------------------------------- comparison table and pointers
 
 COLUMNS = ("does", "needs", "unknown", "evidence")
+#: What an unestablished cell prints.
+DASHES = (r"\nocell", "---")
 #: References from the main text to a label in the appendix. 77 before phase 92.
 POINTER_BUDGET = 48
 
@@ -655,8 +664,10 @@ def check_comparison(src: Sources) -> None:
 
     The support is a phrase of ``app:related``, and one phrase of each row must
     be in a paragraph that cites the row's work. A cell without support prints
-    \nocell and is declared ``unverified``. The old sentence, which singled AEP
-    out over a table that left out the closest works, may not come back.
+    \nocell and is declared ``unverified``; the caption must then say what a dash
+    means, and a row with two of them belongs in the appendix (phase 93). The old
+    sentence, which singled AEP out over a table that left out the closest works,
+    may not come back.
     """
     bad = src.problems.append
     for name, text in src.files.items():
@@ -670,8 +681,7 @@ def check_comparison(src: Sources) -> None:
     if not m or r"\label{tab:comparison}" not in m.group(0):
         bad("tab:comparison is missing from Section 7")
         return
-    if "claim nothing about it" not in flat(m.group(0)):
-        bad("tab:comparison: the caption does not say what a dash means")
+    dashes = 0
     related = src.files["appendix.tex"]
     start = related.index(r"\label{app:related}")
     related = related[start:related.index(r"\section{", start)]
@@ -691,7 +701,7 @@ def check_comparison(src: Sources) -> None:
         unverified = set(re.findall(r"(?m)^% unverified (\w+)$", chunk))
         for column, cell in zip(COLUMNS, cells[1:], strict=True):
             where = f"tab:comparison {work}, {column}"
-            if (cell == r"\nocell") != (column in unverified):
+            if (cell in DASHES) != (column in unverified):
                 bad(f"{where}: printed {cell!r}, but the comments "
                     f"{'do' if column in unverified else 'do not'} call it "
                     "unverified")
@@ -701,11 +711,18 @@ def check_comparison(src: Sources) -> None:
                 bad(f"{where}: no source for {cell!r}")
             elif quotes[column] not in support:
                 bad(f"{where}: not in app:related: {quotes[column]!r}")
+        empty = sum(cell in DASHES for cell in cells[1:])
+        dashes += empty
+        if empty > 1:
+            bad(f"tab:comparison {work}: {empty} dashes; a row with two or more "
+                "belongs in app:related")
         if cited and not any(
                 q in flat(p) and cited[0] in p
                 for q in quotes.values() for p in paragraphs(related)):
             bad(f"tab:comparison {work}: no source phrase is in a paragraph "
                 f"that cites {cited[0]}")
+    if dashes and "claim nothing about it" not in flat(m.group(0)):
+        bad("tab:comparison: the caption does not say what a dash means")
     for key in ("li2026exactlyonce", "trofimov2026recovery", "khan2026resume"):
         if key not in keys:
             bad(f"tab:comparison: no row for {key}")
@@ -722,6 +739,84 @@ def check_pointer_budget(src: Sources) -> None:
                             f"times (budget {POINTER_BUDGET})")
 
 
+# ------------------------------------------------- who called the endpoint
+
+_AGENT = (r"\b(?:LLMs?|language models?|agents?|agentic|"
+          r"learned (?:callers?|planners?|polic(?:y|ies)))\b")
+_MEASURED = (r"\b(?:evaluat\w*|measur\w*|experiment\w*|test(?:s|ed|ing)?|"
+             r"benchmark\w*|observ\w*|stud(?:y|ied|ies)|results?|behaviou?r|"
+             r"trials?|episodes?|runs?|ran|recorded)\b")
+_OURS = r"\b(?:we|our|ours|us|AEP(?:-full)?|this (?:paper|evaluation)|the harness)\b"
+#: Phrases that deny agents or name other people's studies. They are removed
+#: before the test, so a denial excuses only itself and not its sentence.
+_NOT_OURS = (
+    r"\b(?:not|never|rather than) (?:an? )?(?:learned |tool-calling |LLM )?agents?\b",
+    r"\bno (?:learned |LLM )?agent behaviou?r\b",
+    r"\bno claim about how an? (?:learned )?agent would react\b",
+    r"(?<!our )\bstudies of tool-calling agents\b",
+)
+#: What the abstract and the introduction must each say.
+_CALLERS_MUST_SAY = (
+    (r"scripted callers, not learned agents",
+     "does not say that the callers are scripted, not learned agents"),
+    (r"measures no agent behaviou?r",
+     "does not say that no agent behavior is measured"),
+)
+
+
+def version_a(text: str) -> str:
+    r"""``text`` as the default build typesets it: ``\ifagentstudy`` is false."""
+    def pick(m: re.Match[str]) -> str:
+        _, _, other = m.group(1).partition(r"\else")
+        return other
+    return re.sub(r"(?s)\\ifagentstudy\b(.*?)\\fi\b", pick, text)
+
+
+def main_text(src: Sources) -> dict[str, str]:
+    return {name: version_a(text) for name, text in src.files.items()
+            if name in ("abstract", "impact statement")
+            or name.startswith("sections/")}
+
+
+def check_callers(src: Sources) -> None:
+    """Phase 93: the paper opens on agents and evaluates none, so it says so.
+
+    A clause fails when it names agents beside a word of measurement, unless it
+    is plainly about other people's work: it cites, or its subject is "studies",
+    and it does not also speak of us.
+    """
+    bad = src.problems.append
+    body = main_text(src)
+    for name, where in (("abstract", "abstract"),
+                        ("sections/01-introduction.tex", "introduction")):
+        for pattern, complaint in _CALLERS_MUST_SAY:
+            if not re.search(pattern, flat(body[name])):
+                bad(f"{where}: {complaint}")
+    for name, text in body.items():
+        for sentence in sentences(text):
+            for clause in re.split(r";\s+|\\\\\s", sentence):   # or table row
+                rest = clause
+                for phrase in _NOT_OURS:
+                    rest = re.sub(phrase, "", rest, flags=re.I)
+                if not (re.search(_AGENT, rest, re.I)
+                        and re.search(_MEASURED, rest, re.I)):
+                    continue
+                theirs = re.search(r"\\cite|\bstudies\b", rest)
+                if theirs and not re.search(_OURS, rest, re.I):
+                    continue
+                bad(f"{name}: reads as if agents were evaluated here: "
+                    f"{clause[:110]!r}")
+
+
+def check_internal_names(src: Sources) -> None:
+    """Phase 93: N1, N5 are our names for experiments; the body defines none."""
+    for name, text in main_text(src).items():
+        for m in re.finditer(r"\bN\d\b", flat(text)):
+            src.problems.append(
+                f"{name}: internal name {m.group(0)!r}, not defined in the "
+                "main text")
+
+
 CHECKS = (
     ("scoped claims", check_claims),
     ("tightness claims as wide as Proposition 2", check_tightness),
@@ -735,6 +830,8 @@ CHECKS = (
     ("counts and tables agree with formal/configs", check_model),
     ("every cell of the comparison table has its source", check_comparison),
     ("pointers from the main text stay within budget", check_pointer_budget),
+    ("the main text does not imply that agents were evaluated", check_callers),
+    ("no internal experiment name in the main text", check_internal_names),
 )
 
 
