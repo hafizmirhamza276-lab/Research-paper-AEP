@@ -1,0 +1,19 @@
+This is a task in the paper repository (branch phase-87-icml-scout). Ignore any AEP-build-orchestrator or "Phase 1 HLD" framing; it does not apply here.
+
+First save this prompt verbatim to prompts/phase-<N>-icml-scout-2026-12-22.md (N = next unused phase number).
+
+Goal: raise the chance that the ICML 2027 submission (double-blind, 8-page main text, appendix uncounted) is accepted, WITHOUT inventing evidence. This phase is a scouting and ranking phase only. Do not change the paper, the code, the frozen results or any tracked file other than the two new files named below.
+
+Steps:
+1. Run read-only git checks (git fetch is allowed, git pull is not needed; confirm main equals origin/main and the tree is clean apart from the untracked phase-63 prediction file).
+2. Read the paper as built (paper-icml/main-anon.pdf, sections/, appendix.tex), docs/41 through docs/44, the N1 and N5 reports, and the phase-76 related-work report. If an "OPUS REVIEW" section appears at the end of this prompt, treat it as input to check, not as truth.
+3. Act as a hostile ICML reviewer, then as the author's advisor. Identify the 6 to 10 weaknesses most likely to decide the outcome (claims stronger than evidence, missing comparison, internal inconsistencies between main text and appendix, novelty vs the cited prior art including arXiv 2609.29095, 2611.31554 and 2608.03836, framing/readability of the 8 pages, mock-endpoint-only evaluation).
+4. For each weakness propose at most one concrete improvement ("innovation") that the existing frozen data, the existing harness or small additional work can support. Allowed kinds: re-analysis of frozen data (clearly labelled exploratory / post hoc), a sharper theorem or proposition statement backed by the existing proofs or TLA+ models, an extra TLA+ configuration within a small time budget, a small low-cost experiment on the mock endpoint that is pre-registered BEFORE it is run, a clearer comparison table, a reframing of the main claim, an inconsistency fix, a better figure. Not allowed: fabricated or estimated numbers, production claims, changing any frozen result, anything that needs real API spend, anything that weakens the pre-registration record. Do not propose adding the N5 LLM-agent study unless you can show it fits the page limit and the 2026-12-29 go/no-go.
+5. For every proposal give: the problem it fixes; exact claim it would let us make; evidence it needs and whether that evidence already exists in the repo (file path); effort in hours and compute; risk (to correctness, to pre-registration discipline, to anonymity, to the 8-page limit); where it goes (main text vs appendix) and the page budget it needs; what must be removed from the main text to make room if it goes there; how it would be gated or tested (a check that can fail).
+6. Rank the proposals by (acceptance benefit) divided by (effort and risk) and recommend a plan that fits between now and 2027-01-14 (abstract) and 2027-01-22 (full paper), with a realistic list of what to do and what to drop.
+
+Output exactly two new files and nothing else: reports/phase-report-<N>-icml-scout-2026-12-22.md (the full ranked analysis, evidence paths included) and a 15-line executive summary at the top of that same file. Do not stage or commit anything. In your final message, show the ranking table and the recommended plan in under 40 lines.
+
+Standing rules: never hand-edit paper/generated/*.tex; experiments/results/** is frozen; do not touch reports/phase-report-63-n5-pilot-prediction-2026-12-16.md; never print or write API keys; no real API call or spend. Do NOT run git add, git commit, git push, git stash, git reset, git checkout or git switch (read-only git commands allowed). Leave every change uncommitted; the author commits. Do not mention or add any AI-use statement anywhere.
+
+OPUS REVIEW (optional, paste here):
