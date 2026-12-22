@@ -294,8 +294,8 @@ fenced by lock ownership and an expected-version compare-and-swap in one
 atomic script, and every unresolvable outcome escalates. AEP classifies
 outcomes against a four-class endpoint-capability lattice
 (\textsc{authoritative}, \textsc{positive-only},
-\textsc{negative-only-readback}, \textsc{no-readback}), with a tightness
-result for the negative-only class. The mechanism is
+\textsc{negative-only-readback}, \textsc{no-readback}), with a per-class
+characterization theorem. The mechanism is
 machine-checked in TLA+ and evaluated on mock endpoints under process kills
 across six crash points.
 

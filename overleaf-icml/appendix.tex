@@ -768,6 +768,165 @@ retry, and one that confirms errs on the second, a lost effect. \hfill$\square$
 These are paper proofs. The model checker checks the rule over a bounded state
 space; it does not check the propositions in general.
 
+\subsection{The capability characterization theorem (all four classes)}
+\label{supp:theorem}
+
+Propositions~1 and~2 above pin the \textsc{negative-only-readback} class.
+We state the per-class generalization here, as paper proofs. It is the
+paper's main theoretical contribution, and its two parts match the two
+parts of the body statement: part~(a) is the soundness of the recovery
+rule in the lower and upper blocks of \cref{tab:classification}; part~(b)
+is the maximality of that rule's decidable region over the evidence the
+class declares.
+
+\paragraph{Observation model} A recovery rule is a total function from an
+intent record $R$ and the class's declared evidence $E$ to one of the three
+terminal verdicts $\{\textsc{confirmed}, \textsc{refuted}, \textsc{ambiguous}\}$;
+non-terminal \textsc{retry} (unknown, budget remaining) is handled here as
+\textsc{ambiguous}, since it draws no conclusion that a maximality argument
+could contradict. $E$ is class-specific:
+\begin{itemize}
+\item \textsc{authoritative}: one read-back result in
+      $\{\textsc{applied}, \textsc{not-applied}, \textsc{unknown},
+      \textsc{conflict}\}$.
+\item \textsc{positive-only}: one read-back result in
+      $\{\textsc{applied}, \textsc{unknown}, \textsc{conflict}\}$;
+      \textsc{not-applied} is a named contract violation.
+\item \textsc{negative-only-readback}: the durable baseline
+      $(\mathit{aggregate\_key}, a_0, d)$ of $R$, and a read $(\mathit{key'},
+      a_1)$ with $a_1 \in \mathbb{N} \cup \{\bot\}$ ($\bot$ meaning an
+      unusable read).
+\item \textsc{no-readback}: $E$ is empty; recovery issues no query.
+\end{itemize}
+A rule is \emph{sound} on a class iff, whenever it returns \textsc{confirmed}
+on $E$ there is no execution of the protocol consistent with $(R, E)$ in
+which the call was not applied, and whenever it returns \textsc{refuted}
+there is no execution consistent with $(R, E)$ in which the call was
+applied. The protocol's model of execution is the one used throughout the
+paper (\cref{app:model-failure,app:protocol-ordering}); the
+\textsc{negative-only-readback} class adds S0--S5 and lets foreign writers
+raise the aggregate by any positive amount.
+
+\paragraph{Theorem (per-class characterization)} \emph{For each capability
+class $C$, let $R_C$ be AEP's recovery rule on class $C$
+(\cref{tab:classification}, in full the rule of \cref{sec:p2} together with
+\cref{sec:protocol-negonly} for \textsc{negative-only-readback}). Then:}
+\begin{itemize}
+\item[\textbf{(a)}] \emph{$R_C$ is sound.}
+\item[\textbf{(b)}] \emph{For every $(R, E)$ outside the region where $R_C$
+      returns \textsc{confirmed} or \textsc{refuted}, there are two
+      executions of the protocol satisfying the class's stated assumptions,
+      one with the call applied and one not, that produce the same
+      $(R, E)$. Hence no sound rule over the same evidence can conclude
+      \textsc{confirmed} or \textsc{refuted} on $(R, E)$, and the
+      declared-ambiguity residual of $R_C$ is exactly that region.}
+\end{itemize}
+
+\paragraph{Proof, class by class}
+
+\textsc{authoritative}. (a) By the class's defining property
+(\cref{tab:capabilities}): a reachable \textsc{applied} read-back arises
+only when the call was applied, and \textsc{not-applied} only when it was
+not. So $R_C$'s rule (\textsc{applied} $\to$ \textsc{confirmed},
+\textsc{not-applied} $\to$ \textsc{refuted}) is sound by construction.
+\textsc{conflict} and \textsc{unknown} $\to$ \textsc{ambiguous} is vacuously
+sound.
+
+(b) The decidable region is $\{\textsc{applied}, \textsc{not-applied}\}$.
+For $E = \textsc{unknown}$ (transport failure) the two executions of
+Proposition~2 (worker died before transmission; worker transmitted,
+applied, response lost) leave the same $R$ and both produce
+\textsc{unknown} when the read-back itself raises or returns an
+unparseable value, so the recovery degrades to \textsc{unknown} and the
+observation is the same. For $E = \textsc{conflict}$, either execution is
+extended by the connector's own corroboration failure (a second read-back
+for the same identifier, a mismatched record) with the same $R$ in both.
+So \textsc{unknown} and \textsc{conflict} are in the ambiguous residual,
+and so is every other non-$\{$\textsc{applied}, \textsc{not-applied}$\}$
+evidence.
+
+\textsc{positive-only}. (a) \textsc{applied} $\to$ \textsc{confirmed} is
+sound by the class's defining property (presence is proof). The
+\textsc{not-applied} branch of $R_C$ is a named contract violation, mapped
+to \textsc{ambiguous}: vacuously sound. \textsc{conflict} and
+\textsc{unknown} $\to$ \textsc{ambiguous} are vacuously sound.
+
+(b) The decidable region is $\{\textsc{applied}\}$. For $E = \textsc{unknown}$
+the two executions of Proposition~2 produce the same $R$. The
+positive-only lookup in the applied execution returns \textsc{unknown}
+because of transport failure; in the not-applied execution it returns
+\textsc{unknown} because the class \emph{cannot} prove absence --- the
+defining property makes \textsc{unknown} a legitimate answer for an absent
+call. For $E = \textsc{conflict}$ the same construction applies. For
+$E = \textsc{not-applied}$ the class cannot soundly produce the value, so
+the observation is reached from both ground truths only as a defect, and
+the rule declares ambiguity.
+
+\textsc{negative-only-readback}. (a) \textbf{Soundness is Proposition~1.}
+The branches of $R_C$ for this class (lower block of \cref{tab:classification})
+exhaust every $(R, E)$: a missing baseline, an aggregate-key mismatch, an
+$a_1 < a_0$ regression and an unusable observation all map to
+\textsc{ambiguous} (or budgeted \textsc{retry}); the only \textsc{refuted}
+branch is $a_1 - a_0 < d$, which Proposition~1 proves sound under S0--S5.
+\textsc{confirmed} is unreachable by construction (an aggregate rise
+cannot be told apart from a foreign write).
+
+(b) \textbf{Maximality is Proposition~2.} For every $(R, (a_0, d, \mathit{key},
+a_1))$ with $a_1 \ge a_0 + d$, Proposition~2 constructs two executions
+satisfying S0--S5 that produce the same observation. For $a_1 = \bot$
+(unusable read) both executions produce the same durable record
+(Proposition~2's construction up to the read-back), and recovery's read
+returning no value is a transport fact independent of the ground truth.
+For $\mathit{key'} \ne \mathit{key}$ in $R$ (the S0 check the rule performs
+on the read) both executions are witnessed by the same durable record plus
+a misrouted read on either side. For $a_1 < a_0$ (an S1/S5 alarm), both
+executions reach the regression by extending Proposition~2's constructions
+with a compaction or rollback that violates S1; the rule declares
+\textsc{ambiguous} rather than reading the regression as a refutation.
+
+\textsc{no-readback}. (a) $R_C$ returns \textsc{ambiguous} on every
+$(R, \emptyset)$; vacuously sound.
+
+(b) The decidable region is empty. For any execution with the call applied,
+removing the external effect while leaving the worker's trace up to the
+last durable write identical produces an execution in which the call was
+not applied (the construction of Proposition~2 restricted to the pre-dispatch
+side; the post-dispatch executions of Proposition~2 fall through to
+\textsc{no-readback} because no query is ever made). Both executions
+produce the same $R$ and the same empty $E$. So every observation is in
+the ambiguous residual.
+
+\paragraph{Ordering of the classes by decidable region} Order the classes
+by inclusion of their decidable regions on a common observation space
+(each class's $E$ embedded into the union). Then
+\textsc{no-readback} $<$ \textsc{positive-only} $<$ \textsc{authoritative}
+and \textsc{no-readback} $<$ \textsc{negative-only-readback} $<$
+\textsc{authoritative}. \textbf{The pair
+$\{\textsc{positive-only}, \textsc{negative-only-readback}\}$ is
+incomparable}: the first can conclude \textsc{confirmed} (on
+\textsc{applied}) but never \textsc{refuted}; the second can conclude
+\textsc{refuted} (on $a_1 - a_0 < d$ under S0--S5) but never
+\textsc{confirmed}. The ordering is partial, and that incomparability is
+where it is partial; it is why no single class dominates the other three.
+
+\paragraph{What the brute force does and does not establish} A companion
+gate imports the production classification function directly (never a
+copy) and enumerates a small finite model per class: a small range of
+baselines, two step sizes, and $a_1$ over a window that exercises every
+transition of the rule for \textsc{negative-only-readback}, with the
+analogous enumeration for the two querying classes and a single
+``no-query'' observation for \textsc{no-readback}. It groups executions
+by observation, computes the brute-forced ambiguous region as the set of
+observations both ground truths reach, and refuses when the rule concludes
+on an ambiguous observation or stays ambiguous on a decidable one. A
+self-test battery of deliberately wrong rules --- \textsc{positive-only}
+answering \textsc{refuted} on absence, \textsc{no-readback} answering
+anything, \textsc{negative-only-readback} refuting on $a_1 - a_0 \le d$,
+and \textsc{authoritative} confirming on \textsc{unknown} --- is each
+caught, which is how we know the gate can fail. The brute force is a
+bounded companion to the paper proofs above; it does not prove the theorem
+for every execution the model admits, and no mechanized proof is claimed.
+
 \subsection{The class in the model checker}
 
 Every configuration below is one of the \NumTlcTotal{} of \cref{sec:modelchecking}

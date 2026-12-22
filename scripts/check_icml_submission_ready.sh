@@ -505,6 +505,25 @@ fi
 echo
 
 # -----------------------------------------------------------------------------
+# 11 Capability characterization theorem (phase 89). Same companion gate the
+#    build runs; re-run here so a skipped build cannot hide a drift between
+#    the paper's theorem and the runtime's classify_readback /
+#    classify_aggregate. The --self-test flag also fails if any of the
+#    deliberately wrong rules stops being caught, i.e. if the gate itself
+#    silently became incapable of failing.
+# -----------------------------------------------------------------------------
+echo "=== 11 Capability characterization theorem (brute-force companion) ==="
+THEOREM_OUT="$SCRATCH/theorem.txt"
+if "${RUNNER[@]}" scripts/check_capability_tightness.py --self-test \
+   > "$THEOREM_OUT" 2>&1; then
+  pass "11 per-class theorem agrees with aep_core's rule" \
+       "$(tail -n 1 "$THEOREM_OUT")"
+else
+  fail "11 per-class theorem agrees with aep_core's rule" "see $THEOREM_OUT"
+fi
+echo
+
+# -----------------------------------------------------------------------------
 # Exit summary.
 # -----------------------------------------------------------------------------
 echo "==============================================================================="

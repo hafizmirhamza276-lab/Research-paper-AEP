@@ -354,6 +354,70 @@ def check_tightness(src: Sources) -> None:
                     f"may read: {sentence[:90]!r}")
 
 
+def check_theorem_class_list(src: Sources) -> None:
+    """Phase 89: the per-class theorem names every capability tab:capabilities
+    lists, and no others.  The theorem's four classes are the enum values
+    ``scripts/check_capability_tightness.CLASS_NAMES`` exports, which the
+    runtime also enforces; here we hold the paper's prose to the same set.
+    """
+    bad = src.problems.append
+    # Resolve the class list the way the brute-force gate does, so the theorem
+    # cannot drift from the enum.  Add scripts/ to sys.path so a plain import
+    # picks up the sibling module; the inline import keeps the dependency
+    # local to this check rather than at module import time.
+    scripts_dir = str(ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import check_capability_tightness  # type: ignore
+    expected = set(check_capability_tightness.CLASS_NAMES)
+
+    # tab:capabilities is the appendix's class table.  Pull the first column
+    # of each row; the ``\textsc{...}`` class name is the canonical form the
+    # paper uses.  The paper writes \textsc{authoritative} \textsc{readback}
+    # as two commands, and \textsc{positive-only} with a hyphen; both need
+    # to normalise to the enum spelling POSITIVE_ONLY_READBACK.
+    table = block(src, "tab:capabilities") or ""
+    rows = _rows(table) if table else []
+    name_pattern = re.compile(r"\\textsc\{([a-z0-9\s-]+)\}", re.I)
+    canonical: set[str] = {
+        "AUTHORITATIVE_READBACK",
+        "POSITIVE_ONLY_READBACK",
+        "NEGATIVE_ONLY_READBACK",
+        "NO_READBACK",
+    }
+    normalised: set[str] = set()
+    for row in rows:
+        left = row.split("&", 1)[0]
+        pieces = [p.upper().replace("-", "_") for p in name_pattern.findall(left)]
+        if not pieces:
+            continue
+        joined = "_".join(pieces)
+        if not joined.endswith("_READBACK"):
+            joined += "_READBACK"
+        if joined in canonical:
+            normalised.add(joined)
+    if normalised != expected:
+        bad(f"tab:capabilities lists {sorted(normalised)}; "
+            f"scripts/check_capability_tightness exports {sorted(expected)}")
+
+    # Theorem block: it must name each of the four classes.
+    theorem = block(src, "supp:theorem") or ""
+    if not theorem:
+        bad("supp:theorem: the capability characterization theorem block is missing")
+        return
+    theorem_flat = flat(theorem).upper()
+    wanted_mentions = {
+        "AUTHORITATIVE": "AUTHORITATIVE",
+        "POSITIVE_ONLY_READBACK": "POSITIVE-ONLY",
+        "NEGATIVE_ONLY_READBACK": "NEGATIVE-ONLY-READBACK",
+        "NO_READBACK": "NO-READBACK",
+    }
+    for enum_name, display in wanted_mentions.items():
+        if display not in theorem_flat:
+            bad(f"supp:theorem: the theorem does not mention the "
+                f"{enum_name} class (looked for {display!r})")
+
+
 # ---------------------------------------------------------------- pointers
 
 
@@ -460,6 +524,8 @@ def check_model(src: Sources) -> None:
 CHECKS = (
     ("scoped claims", check_claims),
     ("tightness claims as wide as Proposition 2", check_tightness),
+    ("per-class theorem names every capability the enum declares",
+     check_theorem_class_list),
     ("pointers reach what they promise", check_pointers),
     ("counts and tables agree with formal/configs", check_model),
 )

@@ -384,6 +384,21 @@ if ! "${RUNNER[@]}" scripts/check_icml_consistency.py \
   failures=$((failures + 1))
 fi
 
+# Phase 89 (ICML-theorem). The per-class characterization theorem is the
+# paper's main theoretical contribution; this gate enumerates a small finite
+# model of executions per capability class, groups by observation, and
+# refuses when the real classification rule concludes outside the brute-forced
+# ambiguous region or stays ambiguous on a decidable one. Also runs the
+# self-test battery of wrong rules -- each one must FAIL, which is how we
+# know the gate can fail (docs/26 section 3). Reads the real
+# ``classify_readback``/``classify_aggregate``, never a copy, so a change to
+# the rule must be re-proved against the theorem.
+echo
+echo "=== capability characterization theorem (brute-force companion) ==="
+if ! "${RUNNER[@]}" scripts/check_capability_tightness.py --self-test; then
+  failures=$((failures + 1))
+fi
+
 # Phase 72 (ICML-6). The ICML page limit: at most 8 pages of main text, that
 # is, of everything typeset before the References heading (docs/41 S1 row F1;
 # references and appendix are uncounted). Measured from the staged PDF by the

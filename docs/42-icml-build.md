@@ -1275,3 +1275,60 @@ finding on an uncommitted working tree is `08a`
 which is the standard caveat whenever any file under those paths is
 edited before commit.
 
+## 22 Phase 89 (ICML-theorem): capability characterization and its gate
+
+Phase 89 turns the paper's per-class claim into a theorem for all four
+capability classes (`AUTHORITATIVE_READBACK`, `POSITIVE_ONLY_READBACK`,
+`NEGATIVE_ONLY_READBACK`, `NO_READBACK`) and pairs it with an executable
+companion gate. Scouting context and the deliberate decision not to
+over-claim are in `reports/phase-report-87-icml-scout-2026-12-22.md`
+(rank 3). The proofs and the formal observation model sit in the appendix
+subsection labelled `supp:theorem`; the main-text theorem statement
+replaces the two bare Propositions in `sec:protocol-negonly` with a
+per-class block of at most eight lines, and the abstract and the C2
+contribution point at it.
+
+### 22.1 The gate
+
+`scripts/check_capability_tightness.py` enumerates a small finite model
+of executions per class and groups them by observation. An observation is
+ambiguous when both an applied and a not-applied execution reach it; it
+is decidable when only one does. The script then checks that AEP's actual
+rule --- read directly from
+`aep_core.core.connector_contract.classify_readback` and
+`classify_aggregate`, never a copy --- concludes exactly outside the
+ambiguous region. A `--self-test` flag runs four deliberately wrong rules
+(a positive-only that refutes on absence, a no-readback that confirms, a
+negative-only that refutes on `a1 - a0 <= d`, and an authoritative that
+confirms on `UNKNOWN`); every one of them must fail the gate, which is
+how we know the gate can fail (docs/26 section 3).
+
+The model is bounded (`MAX_BASELINE=3`, `MAX_FOREIGN=3`, step sizes
+`{1, 2}`); the appendix's "What the brute force does and does not
+establish" paragraph says plainly that the gate does not prove the
+theorem, the paper proofs do. The gate is wired into both
+`scripts/build_icml_paper.sh` (the normal and anonymous builds) and
+`scripts/check_icml_submission_ready.sh` (readiness item 11), so the
+build turns red on a drift between the paper and the runtime.
+
+### 22.2 Agreement with `tab:capabilities`
+
+`scripts/check_icml_consistency.py` was extended with a fifth check
+(`per-class theorem names every capability the enum declares`) that
+parses the class column of `tab:capabilities` and compares the set to
+`check_capability_tightness.CLASS_NAMES`, which itself is derived from
+`ReconciliationCapability`. A new class added to the runtime enum but
+missed in either the table or the theorem block (`supp:theorem`) is
+caught by the gate.
+
+### 22.3 Page budget
+
+The anonymous main text stayed within the 8-page limit (7.88 pages, the
+same as before phase 89). The per-class theorem statement in Section 4.3
+replaces the Propositions 1 and 2 block but is of equivalent length; the
+abstract was shortened by two words to keep the column wrapping that
+`pdftotext` uses for the OpenReview metadata equality check. The proofs,
+the observation model, the ordering discussion and the brute-force
+paragraph all live in the appendix, which ICML counts as unlimited.
+
+

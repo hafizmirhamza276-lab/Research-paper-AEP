@@ -114,17 +114,17 @@ DEFECTS = {
         APPENDIX, "the declared ambiguities of crashes before that barrier",
         "one crash point's declared ambiguities", "third barrier"),
     "any-protocol-abstract": (
-        ABSTRACT, "with a tightness\nresult for the negative-only class.",
-        "with a tightness\nresult delimiting what any protocol can decide "
-        "per class.",
+        ABSTRACT, "with a per-class\ncharacterization theorem.",
+        "with a per-class\ncharacterization theorem delimiting what any "
+        "protocol can decide.",
         "'any protocol' claim"),
     "tightness-unnamed-class": (
         INTRO, "A tightness result for this class shows",
         "A tightness result shows", "does not name the class"),
     "no-sound-rule-unbounded": (
-        "paper/sections/04-protocol.tex",
-        "no sound rule over the intent record and the aggregate reads can",
-        "no sound rule can", "without the evidence"),
+        APPENDIX,
+        "no sound rule over the same evidence can conclude",
+        "no sound rule can conclude", "without the evidence"),
     "c3-count": (
         INTRO, "for four of the six", "for five of the six", "C3 says five"),
     "c3-names": (

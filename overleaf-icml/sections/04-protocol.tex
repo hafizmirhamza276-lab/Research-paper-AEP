@@ -71,16 +71,14 @@ a refutation. Otherwise the intent is \textsc{refuted}
 advance permanent and re-reading cannot help. An aggregate never yields
 \emph{applied}: a rise cannot be told apart from a foreign write.
 
-\textbf{Proposition 1 (soundness).} Under S0--S5, if recovery observes
-$a_1 - a_0 < d$, the call has not been applied and will not be applied later.
-\textbf{Proposition 2 (tightness).} If foreign writers may raise the aggregate
-by any positive amount, then for every observation with $a_1 - a_0 \ge d$ there are two executions
-satisfying S0--S5 that produce it, one with the call applied and one without,
-so no sound rule over the intent record and the aggregate reads can conclude
-either way there; the refuted region of
-Proposition 1 is maximal. Both proofs, and the rule as pseudo-code, are in
-\cref{supp:negonly}. They are paper proofs; the model checker covers the rule
-over a bounded state space (\cref{sec:modelchecking}).
+\textbf{Theorem (per-class characterization, \cref{supp:theorem}).} For each
+of the four capability classes, AEP's recovery rule is sound, and its
+decidable region is maximal over the same evidence: outside the region
+where the rule concludes \textsc{confirmed} or \textsc{refuted}, two
+executions of the protocol under the class's assumptions produce the same
+observation, one with the call applied and one not. Proposition~1 and
+Proposition~2 cover the \textsc{negative-only-readback} case; the other
+three classes are corollaries (\cref{supp:theorem}).
 
 \subsection{P3: Fail-closed liveness bound}
 \label{sec:p3}
