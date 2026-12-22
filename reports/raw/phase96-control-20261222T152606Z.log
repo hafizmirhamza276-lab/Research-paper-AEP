@@ -1,0 +1,446 @@
+dm-flakey record-loss controls, 2026-12-22 15:26:06Z
+kernel 6.18.58.1-microsoft-standard-WSL2; image redis:7.2.5-alpine@sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44
+[   0.00s] $ docker ps -aq --filter 'name=^/aep-p96-redis$'
+            why: is a container with our name already there? (read-only)
+            exit 0
+[   0.02s] $ docker image inspect -f '{{.Id}}' redis:7.2.5-alpine@sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44
+            why: is the pinned Redis image already here? (read-only, never pulled)
+            exit 0
+            | sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44
+
+NEGATIVE CONTROL (same steps, no fault)
+[   0.11s] $ modprobe dm-flakey
+            why: load the kernel's fault-injection target; unloaded at the end
+            exit 0
+[   0.12s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-svgxbkhg/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[   0.12s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[   0.14s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   0.14s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   0.14s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[   0.16s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   0.16s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   0.16s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-svgxbkhg/mnt
+            why: mount our device inside our own directory
+            exit 0
+[   0.17s] $ docker create --pull never --name aep-p96-redis --network none --restart no --mount type=bind,src=/var/tmp/aep-p96-svgxbkhg/mnt/redis,dst=/data --mount type=bind,src=/home/demo_account/aep/redis/phase2.conf,dst=/usr/local/etc/redis/redis.conf,readonly redis:7.2.5-alpine@sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44 redis-server /usr/local/etc/redis/redis.conf
+            why: create our own Redis container: no network, data on our device
+            exit 0
+            | ec1fb10dc143c078bce2479b1c4af775ab069635bc48d8f1b4aea6fd5c2d9e4c
+[   0.24s] $ docker start aep-p96-redis
+            why: start our Redis container
+            exit 0
+            | aep-p96-redis
+[   0.37s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | PONG
+[   0.43s] $ docker exec aep-p96-redis stat -c %d /data
+            why: does /data in the container lead to our device? (read-only)
+            exit 0
+            | 64768
+[   0.49s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | appendonly
+            | yes
+            | appendfsync
+            | everysec
+            | dir
+            | /data
+  [ok] Redis settings: appendonly yes appendfsync everysec dir /data
+[   0.55s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | OK
+            | 1
+            | 0
+  [ok] baseline key: SET, WAITAOF [local, replicas]: ['OK', '1', '0']
+[   0.80s] $ sync -f /var/tmp/aep-p96-svgxbkhg/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+  [ok] direct write to the device before the switch: written
+[   0.81s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[   0.81s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[   0.82s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[   0.83s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+  [ok] direct write to the device after the switch: written
+[   0.83s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | OK
+            | 1
+            | 0
+  [ok] record: SET, WAITAOF [local, replicas]: ['OK', '1', '0']
+[   1.81s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | record-bd1f4d54f024f5d0e307e2a7
+  [ok] Redis holds the record in memory before the kill: ['record-bd1f4d54f024f5d0e307e2a7']
+  [ok] direct write to the device just before the kill: written
+[   1.88s] $ docker inspect -f '{{.State.StartedAt}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | 2026-12-22T15:26:06.750548659Z
+[   1.90s] $ docker kill -s KILL aep-p96-redis
+            why: kill our Redis with SIGKILL
+            exit 0
+            | aep-p96-redis
+[   1.98s] $ docker inspect -f '{{.State.Running}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | false
+[   1.99s] $ docker inspect -f '{{.State.ExitCode}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | 137
+  [ok] Redis exit status (137 = SIGKILL): 137
+[   2.01s] $ docker logs aep-p96-redis
+            why: log what Redis said about its AOF (read-only)
+            exit 0
+            | 1:C 22 Dec 2026 15:26:06.858 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+            | 1:C 22 Dec 2026 15:26:06.858 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+            | 1:C 22 Dec 2026 15:26:06.858 * Redis version=7.2.5, bits=64, commit=00000000, modified=0, pid=1, just started
+            | 1:C 22 Dec 2026 15:26:06.858 * Configuration loaded
+            | 1:M 22 Dec 2026 15:26:06.858 * Increased maximum number of open files to 10032 (it was originally set to 1024).
+            | 1:M 22 Dec 2026 15:26:06.858 * monotonic clock: POSIX clock_gettime
+            | 1:M 22 Dec 2026 15:26:06.859 * Running mode=standalone, port=6379.
+            | 1:M 22 Dec 2026 15:26:06.859 * Server initialized
+            | 1:M 22 Dec 2026 15:26:06.863 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+            | 1:M 22 Dec 2026 15:26:06.870 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+            | 1:M 22 Dec 2026 15:26:06.870 * Ready to accept connections tcp
+[   2.03s] $ umount /var/tmp/aep-p96-svgxbkhg/mnt
+            why: unmount our filesystem
+            exit 0
+[   2.04s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[   2.04s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[   2.04s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[   2.04s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[   2.05s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+  [ok] block outside the filesystem now holds (A = later writes never landed): C
+  [ok] direct write to the device after the restore: written
+[   2.05s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   2.06s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   2.06s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-svgxbkhg/mnt
+            why: mount our device inside our own directory
+            exit 0
+  [ok] baseline key is in the AOF on the device: True
+  [ok] record is in the AOF on the device: True
+[   2.06s] $ docker start aep-p96-redis
+            why: start our Redis container
+            exit 0
+            | aep-p96-redis
+[   2.21s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | PONG
+[   2.27s] $ docker exec aep-p96-redis stat -c %d /data
+            why: does /data in the container lead to our device? (read-only)
+            exit 0
+            | 64768
+[   2.33s] $ docker inspect -f '{{.State.StartedAt}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | 2026-12-22T15:26:08.571549686Z
+  [ok] Redis was restarted: True
+[   2.35s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | baseline-174d1435e9c515cc49843ebe
+  [ok] baseline key after the restart: ['baseline-174d1435e9c515cc49843ebe']
+[   2.41s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | record-bd1f4d54f024f5d0e307e2a7
+  [ok] record after the restart (empty = gone): ['record-bd1f4d54f024f5d0e307e2a7']
+[   2.47s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | 1
+  [ok] record EXISTS after the restart: ['1']
+[   2.53s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[   2.61s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[   2.61s] $ umount /var/tmp/aep-p96-svgxbkhg/mnt
+            why: unmount our filesystem
+            exit 0
+[   2.62s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[   2.64s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[   2.64s] $ modprobe -r dm-flakey
+            why: unload the module this script loaded
+            exit 0
+  cleanup: complete
+  NEGATIVE CONTROL: PASS
+
+POSITIVE CONTROL (fault armed)
+[   2.68s] $ modprobe dm-flakey
+            why: load the kernel's fault-injection target; unloaded at the end
+            exit 0
+[   2.69s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-_bposfvf/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[   2.70s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[   2.71s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   2.71s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   2.71s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[   2.73s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   2.73s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   2.73s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-_bposfvf/mnt
+            why: mount our device inside our own directory
+            exit 0
+[   2.73s] $ docker create --pull never --name aep-p96-redis --network none --restart no --mount type=bind,src=/var/tmp/aep-p96-_bposfvf/mnt/redis,dst=/data --mount type=bind,src=/home/demo_account/aep/redis/phase2.conf,dst=/usr/local/etc/redis/redis.conf,readonly redis:7.2.5-alpine@sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44 redis-server /usr/local/etc/redis/redis.conf
+            why: create our own Redis container: no network, data on our device
+            exit 0
+            | 39a6aea1733138869017e23f0a749e4489b2a6205b723f3fdb74d0f0b114e0bf
+[   2.81s] $ docker start aep-p96-redis
+            why: start our Redis container
+            exit 0
+            | aep-p96-redis
+[   2.92s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | PONG
+[   2.98s] $ docker exec aep-p96-redis stat -c %d /data
+            why: does /data in the container lead to our device? (read-only)
+            exit 0
+            | 64768
+[   3.04s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | appendonly
+            | yes
+            | appendfsync
+            | everysec
+            | dir
+            | /data
+  [ok] Redis settings: appendonly yes appendfsync everysec dir /data
+[   3.10s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | OK
+            | 1
+            | 0
+  [ok] baseline key: SET, WAITAOF [local, replicas]: ['OK', '1', '0']
+[   3.75s] $ sync -f /var/tmp/aep-p96-_bposfvf/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+  [ok] direct write to the device before the switch: written
+[   3.76s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[   3.76s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[   3.76s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[   3.77s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+  [ok] direct write to the device after the switch: EIO
+[   3.77s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | OK
+            | 0
+            | 0
+  [ok] record: SET, WAITAOF [local, replicas]: ['OK', '0', '0']
+[   6.87s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | record-b99df0929c88296785716795
+  [ok] Redis holds the record in memory before the kill: ['record-b99df0929c88296785716795']
+  [ok] direct write to the device just before the kill: EIO
+[   6.93s] $ docker inspect -f '{{.State.StartedAt}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | 2026-12-22T15:26:09.311215764Z
+[   6.95s] $ docker kill -s KILL aep-p96-redis
+            why: kill our Redis with SIGKILL
+            exit 0
+            | aep-p96-redis
+[   7.01s] $ docker inspect -f '{{.State.Running}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | false
+[   7.03s] $ docker inspect -f '{{.State.ExitCode}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | 137
+  [ok] Redis exit status (137 = SIGKILL): 137
+[   7.04s] $ docker logs aep-p96-redis
+            why: log what Redis said about its AOF (read-only)
+            exit 0
+            | 1:C 22 Dec 2026 15:26:09.400 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+            | 1:C 22 Dec 2026 15:26:09.400 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+            | 1:C 22 Dec 2026 15:26:09.400 * Redis version=7.2.5, bits=64, commit=00000000, modified=0, pid=1, just started
+            | 1:C 22 Dec 2026 15:26:09.400 * Configuration loaded
+            | 1:M 22 Dec 2026 15:26:09.401 * Increased maximum number of open files to 10032 (it was originally set to 1024).
+            | 1:M 22 Dec 2026 15:26:09.401 * monotonic clock: POSIX clock_gettime
+            | 1:M 22 Dec 2026 15:26:09.401 * Running mode=standalone, port=6379.
+            | 1:M 22 Dec 2026 15:26:09.402 * Server initialized
+            | 1:M 22 Dec 2026 15:26:09.406 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+            | 1:M 22 Dec 2026 15:26:09.411 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+            | 1:M 22 Dec 2026 15:26:09.411 * Ready to accept connections tcp
+            | 1:M 22 Dec 2026 15:26:11.030 # Fail to fsync the AOF file: I/O error
+[   7.06s] $ umount /var/tmp/aep-p96-_bposfvf/mnt
+            why: unmount our filesystem
+            exit 0
+[   7.07s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[   7.07s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[   7.07s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[   7.07s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[   7.08s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+  [ok] block outside the filesystem now holds (A = later writes never landed): A
+  [ok] direct write to the device after the restore: written
+[   7.08s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   7.09s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   7.09s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-_bposfvf/mnt
+            why: mount our device inside our own directory
+            exit 0
+  [ok] baseline key is in the AOF on the device: True
+  [ok] record is in the AOF on the device: False
+[   7.10s] $ docker start aep-p96-redis
+            why: start our Redis container
+            exit 0
+            | aep-p96-redis
+[   7.21s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | PONG
+[   7.27s] $ docker exec aep-p96-redis stat -c %d /data
+            why: does /data in the container lead to our device? (read-only)
+            exit 0
+            | 64768
+[   7.32s] $ docker inspect -f '{{.State.StartedAt}}' aep-p96-redis
+            why: read our container's state (read-only)
+            exit 0
+            | 2026-12-22T15:26:13.604410658Z
+  [ok] Redis was restarted: True
+[   7.34s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | baseline-73c66884f0ac8876f3a02517
+  [ok] baseline key after the restart: ['baseline-73c66884f0ac8876f3a02517']
+[   7.40s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+  [ok] record after the restart (empty = gone): ['']
+[   7.48s] $ docker exec -i aep-p96-redis redis-cli
+            why: talk to our Redis
+            exit 0
+            | 0
+  [ok] record EXISTS after the restart: ['0']
+[   7.54s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[   7.61s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[   7.61s] $ umount /var/tmp/aep-p96-_bposfvf/mnt
+            why: unmount our filesystem
+            exit 0
+[   7.62s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[   7.64s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[   7.65s] $ modprobe -r dm-flakey
+            why: unload the module this script loaded
+            exit 0
+  cleanup: complete
+  POSITIVE CONTROL: PASS
+
+RESULT: PASS. On this machine the fault destroys an unfsynced Redis record and WAITAOF reports the failure; without the fault the same steps keep it.
+log: /home/demo_account/aep/.scratch/phase-96/control-20261222T152606Z.log
