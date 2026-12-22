@@ -1,0 +1,1200 @@
+{
+ "schema": "aep.false-success/1",
+ "status": "POST HOC COUNT over frozen data; decides no hypothesis",
+ "definition": "outcome_class == CONFIRMED_APPLIED and no applied effect in the provider's ledger",
+ "matrix": [
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "NO_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "NO_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "AEP_FULL",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "NO_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "NO_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "NO_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B2_CAS_ONLY",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "NO_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "NO_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "NO_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "NO_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "NO_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "NO_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "NO_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_barrier_before_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_intent_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_resolution_before_barrier",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "after_response_before_resolution",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "before_intent_write",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "(session-3)",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "POSITIVE_ONLY_READBACK",
+   "crash_point": "mid_dispatch",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "p0",
+   "system": "AEP_FULL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "p0",
+   "system": "B0_NAIVE_RETRY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "p0",
+   "system": "B1_LEASE_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "p0",
+   "system": "B2_CAS_ONLY",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "p0",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "p0",
+   "system": "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "p0",
+   "system": "B4_DURABLE_WORKFLOW",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "redis-kill-preack",
+   "system": "AEP_FULL",
+   "response_class": "NO_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  },
+  {
+   "regime": "redis-kill-preack",
+   "system": "B3_INTENT_NO_BARRIER",
+   "response_class": "NO_READBACK",
+   "crash_point": "none",
+   "executions": 30,
+   "false_success": 0
+  }
+ ],
+ "sessions": [
+  {
+   "file": "abd-immediate-2026-09-24/analysis/per-execution.csv",
+   "executions": 450,
+   "false_success": 0
+  },
+  {
+   "file": "b2-2026-08-21/analysis/per-execution.csv",
+   "executions": 60,
+   "false_success": 0
+  },
+  {
+   "file": "b2-paired-s1-2026-08-28/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "b2-paired-v2-s1-2026-08-28/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "b2-paired-v2-s2-2026-08-28/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "b2-paired-v2-s2-aborted-2026-08-28/analysis/per-execution.csv",
+   "executions": 25,
+   "false_success": 0
+  },
+  {
+   "file": "b2-paired-v2-s3-2026-08-28/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "b2-paired-v2-s4-2026-08-28/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "b2-s1-2026-08-21/analysis/per-execution.csv",
+   "executions": 60,
+   "false_success": 0
+  },
+  {
+   "file": "b2-s2-2026-08-21/analysis/per-execution.csv",
+   "executions": 60,
+   "false_success": 0
+  },
+  {
+   "file": "b2-s3-2026-08-21/analysis/per-execution.csv",
+   "executions": 60,
+   "false_success": 0
+  },
+  {
+   "file": "fsync-always/analysis/per-execution.csv",
+   "executions": 60,
+   "false_success": 0
+  },
+  {
+   "file": "fsync-always-2026-09-14/analysis/per-execution.csv",
+   "executions": 450,
+   "false_success": 0
+  },
+  {
+   "file": "matrix/analysis/per-execution.csv",
+   "executions": 3780,
+   "false_success": 0
+  },
+  {
+   "file": "phase10-replication-drvfs-2026-09-02/analysis/per-execution.csv",
+   "executions": 180,
+   "false_success": 0
+  },
+  {
+   "file": "phase10-replication-drvfs-arbb30-2026-09-02/analysis/per-execution.csv",
+   "executions": 300,
+   "false_success": 0
+  },
+  {
+   "file": "phase10-replication-ext4-2026-09-02/analysis/per-execution.csv",
+   "executions": 180,
+   "false_success": 0
+  },
+  {
+   "file": "phase10-replication-ext4-arbb30-2026-09-02/analysis/per-execution.csv",
+   "executions": 300,
+   "false_success": 0
+  },
+  {
+   "file": "phase13-armA-s1-2026-09-03/analysis/per-execution.csv",
+   "executions": 180,
+   "false_success": 0
+  },
+  {
+   "file": "phase13-armA-s2-2026-09-03/analysis/per-execution.csv",
+   "executions": 180,
+   "false_success": 0
+  },
+  {
+   "file": "phase13-armA-s3-2026-09-03/analysis/per-execution.csv",
+   "executions": 179,
+   "false_success": 0
+  },
+  {
+   "file": "phase13-inflight-s1-2026-09-04/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "phase13-inflight-s2-2026-09-04/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "stage3-replication-2026-08-13/analysis/per-execution.csv",
+   "executions": 3780,
+   "false_success": 0
+  },
+  {
+   "file": "ws5-2026-09-10/t1-incomplete/analysis/per-execution.csv",
+   "executions": 120,
+   "false_success": 0
+  },
+  {
+   "file": "ws5-2026-09-10/t1-p0-everysec/analysis/per-execution.csv",
+   "executions": 1050,
+   "false_success": 0
+  },
+  {
+   "file": "ws5-2026-09-10/t2-keying/analysis/per-execution.csv",
+   "executions": 1800,
+   "false_success": 0
+  },
+  {
+   "file": "ws5-2026-09-10/t2-p30/analysis/per-execution.csv",
+   "executions": 3150,
+   "false_success": 0
+  }
+ ],
+ "negative_only": {
+  "runs": 1080,
+  "executions": 10800,
+  "false_success": 0
+ },
+ "engine": [
+  {
+   "system": "B5B_TEMPORAL_AT_MOST_ONCE",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "runs": 30,
+   "executions": 300,
+   "false_success": 9,
+   "answered_503": 9,
+   "runs_with_more_false_than_503": 0
+  },
+  {
+   "system": "B5B_TEMPORAL_AT_MOST_ONCE",
+   "response_class": "NO_READBACK",
+   "runs": 29,
+   "executions": 290,
+   "false_success": 8,
+   "answered_503": 8,
+   "runs_with_more_false_than_503": 0
+  },
+  {
+   "system": "B5_TEMPORAL",
+   "response_class": "AUTHORITATIVE_READBACK",
+   "runs": 30,
+   "executions": 300,
+   "false_success": 10,
+   "answered_503": 12,
+   "runs_with_more_false_than_503": 0
+  },
+  {
+   "system": "B5_TEMPORAL",
+   "response_class": "NO_READBACK",
+   "runs": 29,
+   "executions": 290,
+   "false_success": 10,
+   "answered_503": 11,
+   "runs_with_more_false_than_503": 0
+  }
+ ]
+}
