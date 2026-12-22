@@ -1,8 +1,8 @@
 \section{The AEP Protocol}
 \label{sec:protocol}
 
-\Cref{fig:protocol} follows one call. The runner's full ordering, with the
-preparation of the request that the figure omits, and the two refusals that happen before any provider bytes exist, are in
+\Cref{fig:protocol} follows one call. The runner's full ordering, and the two
+refusals that happen before any provider bytes exist, are in
 \cref{app:protocol-ordering}.
 
 % Phase 92. Drawn by scripts/gen_icml_protocol_figure.py from the main path of
@@ -14,7 +14,8 @@ preparation of the request that the figure omits, and the two refusals that happ
 \caption{The path of one call, with the six crash points of
 \cref{tab:crashpoints} and the state each leaves; point~4 falls inside the
 call. \emph{Detection} comes from the record and the transition table (solid
-blue), \emph{prevention}, which is partial, from the barrier whose acknowledgment
+blue), under the conditions of \cref{sec:eval-detection}; \emph{prevention},
+which is partial, from the barrier whose acknowledgment
 dispatch needs (dashed orange). B3, whose barriers acknowledge without waiting, keeps the
 first and loses the second (\cref{sec:eval-rq2}).}
 \label{fig:protocol}
@@ -31,13 +32,11 @@ key, and (b)~the stored version equals the caller's expected version and the
 candidate's version equals expected${}+1$.
 \end{property}
 
-Both conjuncts are necessary. Version-only CAS admits a writer that lost its lease but holds the
-current version; token-only checking admits a writer rebasing on a stale
-read. The pairing is the fencing-token argument made against lease-only
+Both conjuncts are necessary. The pairing is the fencing-token argument made against lease-only
 locking~\cite{kleppmann2016locking}, with the token check and the write placed
-inside one script so they cannot interleave. What else the script freezes, and
+inside one script so they cannot interleave. Why both are needed, what else the script freezes, and
 P1's declared residuals (no ACL, expiry, and an AOF rewind that can un-fence),
-are in \cref{app:protocol-p1}.
+are in \cref{app:protocol-p1,app:protocol-p1-freeze}.
 
 \subsection{P2: Detectable ambiguity}
 \label{sec:p2}
@@ -62,7 +61,9 @@ acquired lease and after re-validating status and version, the mapping from
 observation to outcome is total (\cref{tab:classification}). Recovery has no
 reference to the mutation call at all and can only read back. The
 transition table has no edge back to \textsc{about-to-fire}, checked in Python
-and re-checked inside the atomic script.
+and re-checked inside the atomic script. This holds \textbf{within one execution
+only}: the record is keyed by the execution's identifier, so a caller that issues
+the same request again as a new execution is not stopped.
 
 \paragraph{False-positive ambiguity is the price, and it is the right
 direction} A crash after a durable intent but before transmission yields
@@ -86,7 +87,7 @@ a refutation. Otherwise the intent is \textsc{refuted}
 advance permanent and re-reading cannot help. An aggregate never yields
 \emph{applied}: a rise cannot be told apart from a foreign write.
 
-The main formal result for this class is two propositions, proved on paper in
+The formal result for this class is two propositions, proved on paper in
 \cref{supp:negonly}.
 
 % Phase 91: the two statements repeat the appendix word for word; the
@@ -119,14 +120,14 @@ automated state and the execution is withdrawn from normal scheduling.
 P3's declared residuals, among them that escalated records expire after a
 retention floor and that nothing alerts, are in \cref{app:protocol-p3}.
 
-\Cref{fig:statemachine} is the transition set exported from the implementation. Nothing returns to \textsc{about-to-fire}: once an
-intent leaves the dispatch window it cannot re-enter it, and that absence is
-P2's ``never silently re-dispatched''.
+\Cref{fig:statemachine} is the transition set exported from the implementation.
+Nothing in it returns to \textsc{about-to-fire}.
 
 \subsection{Model checking}
 \label{sec:modelchecking}
 
-We specify the protocol in TLA+ and check it with TLC.
+We specify the protocol in TLA+ and check it with TLC, for one execution with
+two workers, two intents and one step.
 \paragraph{\NumTlcMustFail{} configurations exist to fail} Of the
 \NumTlcTotal{} configurations, \NumTlcPassing{} check that the properties hold.
 The other \NumTlcMustFail{} must fail: each either removes one stated

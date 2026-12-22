@@ -95,8 +95,9 @@ INCLUDE_PREFIXES: tuple[str, ...] = (
     "uv.lock",
     ".python-version",
     "Makefile",
-    # reports/ -- the five specific files `emit_n1_numbers` reads:
+    # reports/ -- the six specific files `emit_n1_numbers` reads:
     "reports/raw/phase91-n1-benefit-law.json",
+    "reports/raw/phase94-false-success.json",
     "reports/raw/phase11-archive-build.json",
     "reports/raw/phase11-archive-verify.json",
     "reports/raw/e6-matrix-plan-full.txt",
@@ -458,7 +459,7 @@ are not needed to verify the generated macros against their sources.
 | `tests/`                       | Pytest suite. Many tests pass without Redis.         |
 | `paper/generated/`             | The shipped `.tex` macros to diff after regen.       |
 | `scripts/`                     | Generators, checkers, and this README's commands.    |
-| `reports/`                     | Only the five files `paper_tables.py` reads.         |
+| `reports/`                     | Only the six files `paper_tables.py` reads.          |
 | `pyproject.toml`, `uv.lock`    | Pinned Python dependencies.                          |
 
 ## What is deliberately NOT here
@@ -512,7 +513,8 @@ uv run python scripts/paper_tables.py \\
     --matrix-plan-dump reports/raw/e6-matrix-plan-full.txt \\
     --archive-build reports/raw/phase11-archive-build.json \\
     --archive-verify reports/raw/phase11-archive-verify.json \\
-    --n1-benefit-law reports/raw/phase91-n1-benefit-law.json
+    --n1-benefit-law reports/raw/phase91-n1-benefit-law.json \\
+    --false-success reports/raw/phase94-false-success.json
 diff -q /tmp/regen/numbers-n1.tex paper/generated/numbers-n1.tex
 # → files identical
 ```

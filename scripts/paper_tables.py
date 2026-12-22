@@ -403,7 +403,9 @@ def icml_outcomes_caption(
         + r" crash points, for the reasons in \IcmlOutcomesPoolingRef{}. "
         r"AEP-full and B3, the same protocol with and without the durability "
         r"barrier, are the only systems that record any declared ambiguity "
-        r"and the only two whose silent columns are zero throughout. The "
+        r"and the only two whose silent columns are zero throughout. A third "
+        r"silent outcome, success recorded for a call never applied, has no "
+        r"column: it is \FalseSuccessMatrix{} in every cell. The "
         r"table shows no observed difference per capability; the bound on "
         r"the zero counts is pooled over the three capabilities and is in "
         r"\IcmlOutcomesBoundRef{}. Source: the artifact's per-cell metrics.}"
@@ -4126,6 +4128,12 @@ def n1_macros(
                 "one-sided 95% upper bound per EXECUTION; executions are not "
                 "the unit (phase 61, H1)",
                 "phase-69 prompt, H1 (not in docs/41)"))
+    out.append(("NegOnlyHOneRuleOfThreeRun", tex_sigfigs(3 / q0_runs, 2),
+                f"rule of three: 3 / \\NegOnlyHOneRuns = 3/{q0_runs}, "
+                "two significant figures",
+                "one-sided 95% upper bound on the probability that a RUN has any "
+                "unsound refutation; the run is the unit of the N1 analysis",
+                "phase 94"))
     out.append(("NegOnlyHOneVerdict", str(h1["verdict"]),
                 f"{src} | h1.verdict", "phase-69 prompt, verdicts"))
 
@@ -4657,6 +4665,107 @@ def benefit_law_macros(
     return out
 
 
+# --- Phase 94: false success ------------------------------------------------
+#
+# The third silent outcome: success recorded for a call the ledger does not
+# hold. Appended to numbers-n1.tex for the reason the benefit law is: only
+# paper-icml/main.tex inputs that file, and the IEEE tree does not report it.
+
+#: Written by scripts/count_false_success.py from the frozen runs.
+FALSE_SUCCESS = ROOT / "reports" / "raw" / "phase94-false-success.json"
+#: Row labels of the engine configurations in the appendix table.
+ENGINE_LABEL = {
+    "B5_TEMPORAL": r"Engine, $\infty$ attempts",
+    "B5B_TEMPORAL_AT_MOST_ONCE": "Engine, 1 attempt",
+}
+
+
+def false_success_macros(
+    counts_path: Path = FALSE_SUCCESS,
+    matrix_executions: Path = MATRIX_EXECUTIONS,
+    analysis_path: Path = N1_ANALYSIS,
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the false-success counts."""
+    counts = json.loads(counts_path.read_text(encoding="utf-8"))
+    src = counts_path.name
+    tag = "phase 94: a post hoc count over frozen data, decides no hypothesis"
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(
+                f"paper_tables.py: false-success cross-check failed: {why}")
+
+    need(counts["schema"] == "aep.false-success/1", "unknown schema")
+
+    # The matrix is counted again here, from the CSV every other rate reads.
+    again: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for row in read_rows(matrix_executions):
+        if row["regime"] != CRASHED_REGIME:
+            continue
+        cell = again[(row["system"], row["response_class"], row["crash_point"])]
+        cell[0] += (row["outcome_class"] == "CONFIRMED_APPLIED"
+                    and int(row["applied_effects"]) == 0)
+        cell[1] += 1
+    stored = {(c["system"], c["response_class"], c["crash_point"]):
+              [c["false_success"], c["executions"]] for c in counts["matrix"]
+              if c["regime"] in (CRASHED_REGIME, "(session-3)")}
+    need(dict(again) == stored, "the matrix cells differ from the CSV")
+    need(all(c[0] == 0 for c in again.values()),
+         "the prose says every matrix cell is zero")
+    need(all(c["false_success"] == 0 for c in counts["sessions"]),
+         "the prose says every other per-execution file is zero")
+    neg = counts["negative_only"]
+    frozen = json.loads(analysis_path.read_text(encoding="utf-8"))["per_cell"]
+    need(neg["executions"] == sum(int(c["executions"]) for c in frozen)
+         and neg["runs"] == sum(int(c["runs"]) for c in frozen),
+         "the negative-only totals differ from the frozen analysis")
+    engine = counts["engine"]
+    need(all(c["runs_with_more_false_than_503"] == 0 for c in engine),
+         "the prose attributes the engine's count to accepted 503 answers")
+
+    out: list[tuple[str, ...]] = [
+        ("FalseSuccessMatrix", tex_int(sum(c[0] for c in again.values())),
+         f"{src} | matrix, crashed regime, all cells; recounted from "
+         "per-execution.csv", tag),
+        ("FalseSuccessMatrixCells", tex_int(len(again)),
+         f"{src} | matrix, crashed regime | system x capability x crash point",
+         tag),
+        ("FalseSuccessMatrixExec", tex_int(sum(c[1] for c in again.values())),
+         f"{src} | matrix, crashed regime | executions", tag),
+        ("FalseSuccessNegOnly", tex_int(neg["false_success"]),
+         f"{src} | negative_only.false_success, both arms, every cell", tag),
+    ]
+    by_engine: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for cell in engine:
+        by_engine[cell["system"]][cell["response_class"]] = cell
+    for system, name in (("B5_TEMPORAL", "Bfive"),
+                         ("B5B_TEMPORAL_AT_MOST_ONCE", "Bfiveb")):
+        total = sum(c["false_success"] for c in by_engine[system].values())
+        execs = sum(c["executions"] for c in by_engine[system].values())
+        out.append((f"FalseSuccess{name}", tex_int(total),
+                    f"{src} | engine, system={system}, both capabilities, "
+                    f"non-void runs; of {execs} executions", tag))
+
+    lines = []
+    for system in SYSTEM_ORDER:
+        cells = []
+        for response in RESPONSE_ORDER:
+            hit = [c for (s, r, _), c in again.items()
+                   if (s, r) == (system, response)]
+            cells.append(fraction(sum(c[0] for c in hit),
+                                  sum(c[1] for c in hit)))
+        lines.append(f"{SYSTEM_LABEL[system]} & " + " & ".join(cells) + r" \\")
+    for system, label in ENGINE_LABEL.items():
+        cells = [fraction(c["false_success"], c["executions"]) if c else "---"
+                 for c in (by_engine[system].get(r) for r in RESPONSE_ORDER)]
+        lines.append((r"\midrule " if system == "B5_TEMPORAL" else "")
+                     + f"{label} & " + " & ".join(cells) + r" \\")
+    out.append(("FalseSuccessRows", " ".join(lines),
+                f"{src} | matrix (crashed regime, every crash point collected) "
+                "and engine, one row per system", tag))
+    return out
+
+
 def emit_n1_numbers(
     out: Path,
     analysis_path: Path = N1_ANALYSIS,
@@ -4669,6 +4778,7 @@ def emit_n1_numbers(
     archive_verify: Path = ARCHIVE_VERIFY,
     matrix_executions: Path = MATRIX_EXECUTIONS,
     benefit_law: Path = N1_BENEFIT_LAW,
+    false_success: Path = FALSE_SUCCESS,
 ) -> None:
     """Write ``numbers-n1.tex``. See the block comments above ``N1_ROOT``
     and above ``MATRIX_PLAN_DUMP`` (phase 71, which appends to this file
@@ -4686,7 +4796,8 @@ def emit_n1_numbers(
         "%          reports/raw/phase11-archive-build.json,",
         "%          reports/raw/phase11-archive-verify.json,",
         "%          experiments/results/matrix/analysis/per-execution.csv,",
-        "%          reports/raw/phase91-n1-benefit-law.json (exploratory)",
+        "%          reports/raw/phase91-n1-benefit-law.json (exploratory),",
+        "%          reports/raw/phase94-false-success.json (post hoc count)",
         "% Each macro carries the file, filter and arithmetic behind it, and the",
         "% docs/41 item (or phase-69/phase-70 bullet) it answers.",
         "",
@@ -4695,7 +4806,8 @@ def emit_n1_numbers(
         analysis_path, progress_path, configs, tla_report, capability_source
     ) + icml_macros(plan_dump, archive_build, archive_verify,
                     matrix_executions) + benefit_law_macros(
-                        benefit_law, analysis_path):
+                        benefit_law, analysis_path) + false_success_macros(
+                            false_success, matrix_executions, analysis_path):
         lines.extend(f"% {line}" for line in provenance)
         lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
         lines.append("")
@@ -4805,6 +4917,8 @@ def main() -> int:
                         help="verify_raw_archive.py JSON, 2026-09-03 archive")
     parser.add_argument("--n1-benefit-law", type=Path, default=N1_BENEFIT_LAW,
                         help="analyse_n1_benefit_law.py JSON (exploratory)")
+    parser.add_argument("--false-success", type=Path, default=FALSE_SUCCESS,
+                        help="count_false_success.py JSON (post hoc count)")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -4900,6 +5014,7 @@ def main() -> int:
         # B4b's deferred cell comes from the SAME matrix numbers.tex reads.
         matrix_executions=arguments.analysis / "per-execution.csv",
         benefit_law=arguments.n1_benefit_law,
+        false_success=arguments.false_success,
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")

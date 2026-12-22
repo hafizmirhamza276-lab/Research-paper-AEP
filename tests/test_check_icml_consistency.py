@@ -57,9 +57,34 @@ EVAL, APPENDIX = "paper/sections/06-evaluation.tex", "paper/appendix.tex"
 
 #: (file, text there now, text to put in its place, words of the complaint)
 DEFECTS = {
-    "a-abstract-scope": (
-        ABSTRACT, ", for every fault\nthat leaves the record readable", "",
-        "detection sentence has no scope"),
+    # Phase 94: the detection claim carries all four conditions, everywhere.
+    "a-abstract-record": (
+        ABSTRACT, "provided that the\nrecord stays readable, the endpoint's",
+        "provided that the\nendpoint's",
+        "abstract: the detection claim omits a condition (a readable record)"),
+    "a-abstract-fresh": (
+        ABSTRACT, "evidence is truthful and fresh", "evidence is truthful",
+        "abstract: the detection claim omits a condition (truthful and fresh"),
+    "a-abstract-settled": (
+        ABSTRACT, "calls\nsettle within a known bound, and the", "and the",
+        "abstract: the detection claim omits a condition (bounded settlement"),
+    "a-abstract-timeline": (
+        ABSTRACT, "keeps a single timeline", "is trusted",
+        "abstract: the detection claim omits a condition (a single store"),
+    "a-c1": (
+        INTRO, "calls that settle within a known bound, and a single store\n"
+        "      timeline", "and calls that settle within a known bound",
+        "contribution C1: the detection claim omits a condition"),
+    "a-section": (
+        EVAL, "evidence is truthful and fresh, calls", "evidence is truthful, calls",
+        "sec:eval-detection: the detection claim omits a condition"),
+    "a-appendix": (
+        APPENDIX, r"\emph{Bounded settlement.}", r"\emph{Waiting.}",
+        "app:eval-scope: the detection claim omits a condition"),
+    "a-narrow-scope-back": (
+        APPENDIX, "licensed by the detection result where the four",
+        "licensed for record-preserving faults by the detection result where "
+        "the four", "given as if it were all of them"),
     "b-everywhere": (
         EVAL, "are empty across the matrix", "are empty, everywhere measured",
         "'everywhere measured'"),
@@ -110,8 +135,30 @@ DEFECTS = {
         "Text.\n\n\\section{RQ4: recovery}",
         "two sections with one title"),
     "h-trilemma": (
-        INTRO, "When the outcome cannot be resolved,\nexactly", "Exactly",
+        INTRO, "When the outcome cannot be resolved, it can", "It can",
         "omits a resolved outcome"),
+    "h-three-things": (
+        INTRO, "it can do one of four things, and",
+        "it can do one of four things, exactly three things happen, and",
+        "leaves out false success"),
+    "h-false-success-undefined": (
+        INTRO, r"a \textbf{false success}", "an error",
+        "does not define a false success"),
+    "h-sketch": (
+        APPENDIX, "not applied: that is a false\nsuccess.",
+        "not applied: that is a lost\neffect.", "a wrong confirmation"),
+    "i-invariant": (
+        APPENDIX, r"\emph{No invariant covers a", r"\emph{The model covers a",
+        "no invariant covers false success"),
+    "j-bound-per-run": (
+        EVAL, r"is \NegOnlyHOneRuleOfThreeRun{} per run, the unit, and",
+        "is", "not per run"),
+    "k-who-queries": (
+        EVAL, "No baseline does, on any class", "Baselines vary",
+        "which systems query the endpoint"),
+    "l-one-execution": (
+        PROTOCOL, "\\textbf{within one execution\nonly}", "always",
+        "within one execution only"),
     "third-barrier": (
         APPENDIX, "the declared ambiguities of crashes before that barrier",
         "one crash point's declared ambiguities", "third barrier"),
@@ -342,14 +389,15 @@ def test_each_defect_is_caught(tree: Path, name: str) -> None:
 def test_the_scope_rules_follow_the_model_and_the_data(tree: Path) -> None:
     """The abstract needs its scope BECAUSE a configuration expects failure."""
     main = tree / ABSTRACT
-    main.write_text(main.read_text(encoding="utf-8").replace(
-        ", for every fault\nthat leaves the record readable", ""),
-        encoding="utf-8")
-    assert any("no scope" in p for p in problems(tree))
+    text = main.read_text(encoding="utf-8")
+    assert "the\nrecord stays readable, " in text
+    main.write_text(text.replace("\nrecord stays readable, ", " "),
+                    encoding="utf-8")
+    assert any("(a readable record)" in p for p in problems(tree))
     cfg = tree / "formal" / "configs" / "b3-no-barrier-restart.cfg"
     cfg.write_text(cfg.read_text(encoding="utf-8").replace(
         "EXPECT: fail NoLostEffect", "EXPECT: pass"), encoding="utf-8")
-    assert not any("no scope" in p for p in problems(tree))
+    assert not any("(a readable record)" in p for p in problems(tree))
 
 
 def test_the_agent_study_branch_is_read_as_the_default_build_prints_it() -> None:

@@ -44,6 +44,8 @@ from scripts.paper_tables import (  # noqa: E402
     N1_ANALYSIS, N1_BENEFIT_LAW, N1_ROOT, benefit_law_macros)
 
 MACRO = re.compile(r"\\NegOnlyLaw[A-Za-z]+")
+#: The law as the main text writes it.
+LAW = r"e^{-\rho W}"
 
 
 def _differences(want, got, where: str = "") -> list[str]:
@@ -127,7 +129,9 @@ def check_prose(law: dict, paper: Path) -> list[str]:
                       path.read_text(encoding="utf-8"))
         body = path.name != "appendix.tex"
         for para in re.split(r"\n\s*\n", text):
-            if not MACRO.search(para):
+            # The main text states the law without its numbers (phase 94), so
+            # there the formula counts as a quotation too.
+            if not MACRO.search(para) and not (body and LAW in para):
                 continue
             quoted += 1
             where = f"{path.name}: {' '.join(para.split())[:60]!r}"
@@ -140,7 +144,9 @@ def check_prose(law: dict, paper: Path) -> list[str]:
                 out.append(f"{where} quotes the law in the main text, but the "
                            "pooled interval excludes zero")
             if law["results"]["crash_points_whose_interval_excludes_zero"] \
-                    and r"\NegOnlyLawMissObserved" not in para:
+                    and r"\NegOnlyLawMissObserved" not in para \
+                    and "one crash point fell short" not in " ".join(
+                        para.split()):
                 out.append(f"{where} quotes the law and does not name the "
                            "crash point that disagrees")
     if not quoted:

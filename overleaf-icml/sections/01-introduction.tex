@@ -6,8 +6,8 @@ they charge a card, send a message, post a ledger entry. The APIs behind those
 tools often share three properties that defeat the usual retry discipline: they are \emph{non-idempotent}, they accept no
 idempotency key, and they cannot be queried afterwards to decide whether a
 mutation was applied. When the caller crashes around the call or the call times
-out, no component on either side can say what happened: a blind retry can
-duplicate a real effect, declining to retry can orphan one. Studies of
+out, a blind retry can duplicate a real effect, and declining to retry can orphan
+one. Studies of
 tool-calling agents measure this harm. When a read-back cannot reveal the
 outcome, duplicates depend mostly on the tool's contract and not on the
 model~\cite{li2026exactlyonce}, and most of the harm observed after generated
@@ -26,22 +26,20 @@ results).\fi
 \label{sec:trilemma}
 
 A caller has sent a mutation and crashed, and a recovery process must decide
-what to do. When the outcome cannot be resolved,
-exactly three things can happen, and a system must choose which it is willing
-to produce. An
-\textbf{\undetdup{}}: the recovery re-sends, and if the first request had been
-applied, a second real effect now exists that no record acknowledges. A
-\textbf{\lostfx{}}: the recovery records the
-attempt as failed, and if the first request was applied, a real effect exists
-that the records deny. A
-\textbf{\declamb{}}: the system declines to decide, records that it cannot
-decide, and stops; the effect may or may not exist, but a durable record says
-so. The first two are silent; the third is not.
-Avoiding ambiguity altogether against an endpoint that cannot be queried is
-impossible without server support: this is the coordinated-attack problem, and
-classical results on consensus and failure detection say why~\cite{fischer1985impossibility,chandra1996failuredetectors}. What a
-designer can choose is which corner to make reachable, and we argue for the
-third: a residual that is declared, bounded, and operator-actionable.
+what to do. When the outcome cannot be resolved, it can do one of four things, and
+the first three can be silently wrong. It re-sends: if the first request had
+been applied, a second real effect now exists that no record acknowledges, an
+\textbf{\undetdup{}}. It records failure: if the request was applied, a real
+effect exists that the records deny, a \textbf{\lostfx{}}. It records success:
+if the request was not applied, the records claim an effect that does not exist,
+a \textbf{false success}. Or it declines, records durably that it cannot decide,
+and stops: a \textbf{\declamb{}}.
+The \emph{trilemma} is the choice among duplicate, loss and declaration: the
+systems of \cref{tab:outcomes} record success only on the provider's answer or a
+read-back, and none recorded a false success (\cref{app:eval-false-success}).
+Without server support no protocol can always learn the outcome: this is the
+coordinated-attack problem~\cite{halpern1990knowledge}. A designer can choose
+which corner to make reachable, and we argue for the third.
 
 \subsection{What AEP does}
 \label{sec:aep-does}
@@ -63,15 +61,17 @@ bounded, declared delay). What recovery may conclude depends on which of four
 \item[\textbf{C1}] \textbf{Central result: detection and prevention come from
       different mechanisms.} \emph{Detection}, no undetected duplicate and no
       lost effect, comes from the pre-dispatch record and the rule that nothing
-      re-enters dispatch, wherever the record stays readable. With and without the
-      barrier, AEP recorded \BthreeVsAepDupCount{} undetected
+      re-enters dispatch. It needs a record that stays readable, truthful and
+      fresh evidence, calls that settle within a known bound, and a single store
+      timeline; under stale reads AEP lost \NegOnlyDisagreeUnsound{} effects.
+      In the crash matrix, with and without the barrier, it recorded \BthreeVsAepDupCount{} undetected
       duplicates and \BthreeVsAepLostCount{} lost effects in \BthreeVsAepN{}
       crashed executions per arm. \emph{Prevention} comes from the barrier and
       is partial: when the store is killed before the barrier returns, the
       call is still applied at a rate of \ArmAAepRate{} with it and
       \ArmABthreeRate{} without it (\cref{sec:eval-rq2}).
 
-\item[\textbf{C2}] \textbf{What a monotone aggregate can prove.} For the new
+\item[\textbf{C2}] \textbf{What an opaque monotone aggregate can prove.} For the
       \textsc{negative-only-readback} class, an aggregate that rose by less than
       one call's step soundly refutes the call under six assumptions, S0--S5
       (Proposition~1); when foreign writers may raise the aggregate, no sound
@@ -80,13 +80,15 @@ bounded, declared delay). What recovery may conclude depends on which of four
       other three follow largely from the class definitions
       (\cref{sec:protocol-negonly}).
 
-\item[\textbf{C3}] \textbf{A machine-checked model.} In TLA+,
+\item[\textbf{C3}] \textbf{A bounded, model-checked specification.} In TLA+,
+      with two workers, two intents and one step,
       \NumTlcPassing{} configurations hold their properties and
       \NumTlcMustFail{} are built to fail and do. Among these are boundary
       configurations for four of the six assumptions (S0, S1, S3 and S5), each
-      with a counterexample (\cref{sec:modelchecking}).
+      with a counterexample (\cref{sec:modelchecking}). The propositions are
+      paper proofs, and refinement to the code is not shown.
 
-\item[\textbf{C4}] \textbf{A pre-registered experiment on the new class}, on a
+\item[\textbf{C4}] \textbf{A pre-registered experiment on that class}, on a
       mock endpoint over \NegOnlyRuns{} runs. With fresh reads the rule made
       \NegOnlyHOneUnsound{} unsound refutations in \NegOnlyHOneRuns{} runs and
       removed a share of \NegOnlyHTwoShare{} of the declared ambiguity, or
@@ -108,7 +110,8 @@ bounded, declared delay). What recovery may conclude depends on which of four
 \end{enumerate}
 
 \paragraph{Scope and limits} The evaluation is on mock endpoints with scripted callers; no production
-deployment, and no real-world duplicate-frequency claim, is made.
+deployment, and no real-world duplicate-frequency claim, is made. AEP blocks
+re-dispatch only within one execution (\cref{sec:p2}).
 \textsc{negative-only-readback}'s benefit is reduced when foreign writers
 (callers outside AEP's lock domain) move the endpoint aggregate inside the
 call window, and the paper quantifies the loss.

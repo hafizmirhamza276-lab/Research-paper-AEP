@@ -40,6 +40,10 @@ paper-icml/appendix.tex | U(0, 1\,000) | configuration constant: the 1 s WAITAOF
 paper-icml/appendix.tex | $200$\,ms later | harness setting: the fault injector's delivery delay
 paper-icml/appendix.tex | constant $2\,000$\,ms delay | harness setting: the mock provider's configured delay
 paper-icml/appendix.tex | {500}s | HTTP status code, not a number
+paper-icml/appendix.tex | with a 503 | HTTP status code, not a number
+paper-icml/appendix.tex | number of 503 answers | HTTP status code, not a number
+paper-icml/appendix.tex | raised on a 503 | HTTP status code, not a number
+paper-icml/appendix.tex | with code 40003 | error code of the cited database, not a number
 paper-icml/appendix.tex | at least 24 hours | constant of the cited specification (Idempotency-Key draft)
 
 # --- design parameters (settings of the experiment, not outcomes) -------

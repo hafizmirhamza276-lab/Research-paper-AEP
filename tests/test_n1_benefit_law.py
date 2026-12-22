@@ -109,11 +109,11 @@ def test_the_generator_refuses_when_the_disagreeing_cell_changes(
 
 @needs_paper
 @pytest.mark.parametrize(("name", "old", "new", "complaint"), [
-    ("sections/06-evaluation.tex", "Exploratory and post hoc:", "Exploratory:",
-     "without 'post hoc'"),
-    ("sections/06-evaluation.tex", "Exploratory and post hoc:", "Post hoc:",
-     "without 'exploratory'"),
-    ("sections/06-evaluation.tex", r"\NegOnlyLawMissObserved{}", "less",
+    ("sections/06-evaluation.tex", "an exploratory, post hoc check",
+     "an exploratory check", "without 'post hoc'"),
+    ("sections/06-evaluation.tex", "an exploratory, post hoc check",
+     "a post hoc check", "without 'exploratory'"),
+    ("sections/06-evaluation.tex", "one crash point fell short", "it held",
      "does not name the crash point that disagrees"),
     ("appendix.tex", r"\caption{Exploratory and post hoc: the", r"\caption{The",
      "without 'exploratory'"),

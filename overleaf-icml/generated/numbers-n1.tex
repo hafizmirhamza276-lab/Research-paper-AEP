@@ -7,7 +7,8 @@
 %          reports/raw/phase11-archive-build.json,
 %          reports/raw/phase11-archive-verify.json,
 %          experiments/results/matrix/analysis/per-execution.csv,
-%          reports/raw/phase91-n1-benefit-law.json (exploratory)
+%          reports/raw/phase91-n1-benefit-law.json (exploratory),
+%          reports/raw/phase94-false-success.json (post hoc count)
 % Each macro carries the file, filter and arithmetic behind it, and the
 % docs/41 item (or phase-69/phase-70 bullet) it answers.
 
@@ -79,6 +80,11 @@
 % one-sided 95% upper bound per EXECUTION; executions are not the unit (phase 61, H1)
 % phase-69 prompt, H1 (not in docs/41)
 \newcommand{\NegOnlyHOneRuleOfThree}{0.0017}
+
+% rule of three: 3 / \NegOnlyHOneRuns = 3/180, two significant figures
+% one-sided 95% upper bound on the probability that a RUN has any unsound refutation; the run is the unit of the N1 analysis
+% phase 94
+\newcommand{\NegOnlyHOneRuleOfThreeRun}{0.017}
 
 % n1-analysis.json | h1.verdict
 % phase-69 prompt, verdicts
@@ -373,3 +379,31 @@
 % phase91-n1-benefit-law.json | results.per_crash_point and results.pooled, one row each; an asterisk marks an interval that excludes zero
 % phase 91: EXPLORATORY and POST HOC, decides no hypothesis
 \newcommand{\NegOnlyLawRows}{\texttt{after\_intent\_before\_barrier} & 65/150 & 15 & 26.6 & 0.433 & 0.413 & 0.411 & [\ensuremath{-}0.060, \ensuremath{+}0.094] \\ \texttt{after\_barrier\_before\_dispatch} & 48/150 & 15 & 27.3 & 0.320 & 0.403 & 0.403 & [\ensuremath{-}0.157, \ensuremath{-}0.002]$^{\ast}$ \\ \texttt{mid\_dispatch} & 2/5 & 5 & 29.1 & 0.400 & 0.387 & 0.389 & [\ensuremath{-}0.384, \ensuremath{+}0.416] \\ \texttt{after\_response\_before\_resolution} & 3/8 & 7 & 27.1 & 0.375 & 0.404 & 0.404 & [\ensuremath{-}0.277, \ensuremath{+}0.262] \\ \texttt{after\_resolution\_before\_barrier} & 4/7 & 5 & 26.7 & 0.571 & 0.415 & 0.414 & [\ensuremath{-}0.192, \ensuremath{+}0.585] \\ \midrule Pooled & 122/320 & 47 & 26.8 & 0.381 & 0.408 & 0.407 & [\ensuremath{-}0.079, \ensuremath{+}0.026] \\}
+
+% phase94-false-success.json | matrix, crashed regime, all cells; recounted from per-execution.csv
+% phase 94: a post hoc count over frozen data, decides no hypothesis
+\newcommand{\FalseSuccessMatrix}{0}
+
+% phase94-false-success.json | matrix, crashed regime | system x capability x crash point
+% phase 94: a post hoc count over frozen data, decides no hypothesis
+\newcommand{\FalseSuccessMatrixCells}{117}
+
+% phase94-false-success.json | matrix, crashed regime | executions
+% phase 94: a post hoc count over frozen data, decides no hypothesis
+\newcommand{\FalseSuccessMatrixExec}{3\,510}
+
+% phase94-false-success.json | negative_only.false_success, both arms, every cell
+% phase 94: a post hoc count over frozen data, decides no hypothesis
+\newcommand{\FalseSuccessNegOnly}{0}
+
+% phase94-false-success.json | engine, system=B5_TEMPORAL, both capabilities, non-void runs; of 590 executions
+% phase 94: a post hoc count over frozen data, decides no hypothesis
+\newcommand{\FalseSuccessBfive}{20}
+
+% phase94-false-success.json | engine, system=B5B_TEMPORAL_AT_MOST_ONCE, both capabilities, non-void runs; of 590 executions
+% phase 94: a post hoc count over frozen data, decides no hypothesis
+\newcommand{\FalseSuccessBfiveb}{17}
+
+% phase94-false-success.json | matrix (crashed regime, every crash point collected) and engine, one row per system
+% phase 94: a post hoc count over frozen data, decides no hypothesis
+\newcommand{\FalseSuccessRows}{B0 naive retry & 0/150 & 0/150 & 0/150 \\ B1 lease-only & 0/150 & 0/150 & 0/150 \\ B2 CAS-only & 0/150 & 0/150 & 0/150 \\ B4 durable, $\infty$ attempts & 0/180 & 0/180 & 0/180 \\ B4b durable, 1 attempt & 0/180 & 0/180 & 0/180 \\ B3 intent, no barrier & 0/180 & 0/180 & 0/180 \\ \textbf{AEP-full} & 0/180 & 0/180 & 0/180 \\ \midrule Engine, $\infty$ attempts & 10/300 & --- & 10/290 \\ Engine, 1 attempt & 9/300 & --- & 8/290 \\}

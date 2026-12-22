@@ -137,6 +137,42 @@ OPTIONAL_POINTERS: tuple[tuple[str, str, str], ...] = (
      _REF + r" puts both zero-event rates in", r"\\AblationZeroUpperRun"),
 )
 
+
+@dataclass(frozen=True)
+class Condition:
+    """One condition of the detection claim and what makes it necessary."""
+
+    name: str
+    pattern: str
+    why: str
+    config: str = ""        # a TLC configuration that must fail without it
+    macro: str = ""         # or a generated count that must be positive
+
+    def applies(self, src: "Sources") -> bool:
+        if self.config:
+            return src.expect.get(self.config, ("", ""))[0] == "fail"
+        return as_int(src, self.macro) > 0
+
+
+DETECTION_CONDITIONS = (
+    Condition("a readable record",
+              r"record (?:that )?stays readable|\\emph\{A readable record",
+              "b3-no-barrier-restart.cfg must fail",
+              config="b3-no-barrier-restart"),
+    Condition("truthful and fresh evidence", r"truthful and fresh",
+              r"\NegOnlyDisagreeUnsound > 0", macro="NegOnlyDisagreeUnsound"),
+    Condition("bounded settlement",
+              r"settle within a known bound|\\emph\{Bounded settlement",
+              "no-reconcile-delay.cfg must fail", config="no-reconcile-delay"),
+    Condition("a single store timeline", r"single (?:store )?timeline",
+              "aof-rewind.cfg must fail", config="aof-rewind"),
+)
+#: The scopes the paper used before phase 94, each naming one condition of four.
+NARROW_DETECTION_SCOPE = (
+    r"(?:for )?every fault that leaves the record readable"
+    r"|wherever the record (?:stays readable|survives)"
+    r"|where the record survives|record-preserving faults")
+
 _HEADING = re.compile(r"\\(section|subsection|subsubsection)\*?\{")
 _LEVEL = {"section": 1, "subsection": 2, "subsubsection": 3}
 
@@ -269,17 +305,31 @@ def as_int(src: Sources, macro: str) -> int:
 def check_claims(src: Sources) -> None:
     bad = src.problems.append
 
-    # (a) Detection without the barrier fails in the model once a restart
-    # replays a shorter log, so the abstract must say where detection holds.
-    if src.expect.get("b3-no-barrier-restart") == ("fail", "NoLostEffect"):
-        text = flat(src.files["abstract"])
-        m = re.search(r"\\emph\{Detection\}.*?\\emph\{Prevention\}", text)
-        if not m:
-            bad("abstract: the Detection ... Prevention sentences are missing")
-        elif "leaves the record readable" not in m.group(0):
-            bad("abstract: the detection sentence has no scope, but "
-                "b3-no-barrier-restart.cfg expects NoLostEffect to fail "
-                "(want 'for every fault that leaves the record readable')")
+    # (a) The detection claim needs four conditions (phase 94). Each is required
+    # only while the model or the data show that detection fails without it.
+    needed = [c for c in DETECTION_CONDITIONS if c.applies(src)]
+    abstract = re.search(r"\\emph\{Detection\}.*?\\emph\{Prevention\}",
+                         flat(src.files["abstract"]))
+    c1 = re.search(r"\\item\[\\textbf\{C1\}\].*?\\item\[\\textbf\{C2\}\]",
+                   flat(src.files["sections/01-introduction.tex"]))
+    for where, text in (
+        ("abstract", abstract.group(0) if abstract else None),
+        ("contribution C1", c1.group(0) if c1 else None),
+        ("sec:eval-detection", block(src, "sec:eval-detection")),
+        ("app:eval-scope", block(src, "app:eval-scope")),
+    ):
+        if text is None:
+            bad(f"{where}: the detection claim is missing")
+            continue
+        for condition in needed:
+            if not re.search(condition.pattern, flat(text), re.I):
+                bad(f"{where}: the detection claim omits a condition "
+                    f"({condition.name}), but {condition.why}")
+    if needed:
+        for name, text in src.files.items():
+            for m in re.finditer(NARROW_DETECTION_SCOPE, flat(text), re.I):
+                bad(f"{name}: {m.group(0)!r} is one of the detection claim's "
+                    "conditions given as if it were all of them")
 
     # (b) AEP-full loses effects under stale reads, so no unscoped 'never'.
     if as_int(src, "NegOnlyDisagreeUnsound") > 0:
@@ -325,15 +375,56 @@ def check_claims(src: Sources) -> None:
                 bad(f"{name}: a result of li2026exactlyonce is called a "
                     "'framing'")
 
-    # (h) The trilemma holds only for an outcome that cannot be resolved.
-    three = [s for s in sentences(src.files["sections/01-introduction.tex"])
-             if re.search(r"exactly three things can happen", s, re.I)]
-    if not three:
+    # (h) The trilemma holds only for an outcome that cannot be resolved, and a
+    # wrong guess has three silent forms, not two (phase 94).
+    intro = flat(src.files["sections/01-introduction.tex"])
+    if re.search(r"exactly three things", intro, re.I):
+        bad("introduction: 'exactly three things' leaves out false success")
+    choice = [s for s in sentences(intro) if "one of four things" in s]
+    if not choice:
         bad("introduction: the trilemma sentence is missing")
-    for sentence in three:
+    for sentence in choice:
         if "cannot be resolved" not in sentence:
-            bad("introduction: 'exactly three things can happen' omits a "
-                "resolved outcome")
+            bad("introduction: 'one of four things' omits a resolved outcome")
+    for word, pattern in (
+        ("a false success", r"\\textbf\{false success\}"),
+        ("an undetected duplicate", r"\\undetdup"),
+        ("a lost effect", r"\\lostfx"),
+        ("a declared ambiguity", r"\\declamb"),
+    ):
+        if not re.search(pattern, intro):
+            bad(f"introduction: the trilemma does not define {word}")
+    sketch = re.search(r"\\emph\{Proof sketch\.\}.*?\\hfill\$\\square\$",
+                       flat(src.files["appendix.tex"]))
+    if sketch and not re.search(r"confirms errs[^.]*not applied: that is a "
+                                r"false success", sketch.group(0)):
+        bad("appendix: the proof sketch of Proposition 2 does not call a wrong "
+            "confirmation a false success")
+
+    # (i) The model has no invariant for false success, and the paper says so.
+    if not any("FalseSuccess" in prop for _, prop in src.expect.values()) \
+            and "No invariant covers a false success" not in flat(
+                src.files["appendix.tex"]).replace("}", ""):
+        bad("appendix: it does not say that no invariant covers false success")
+
+    # (j) A bound per execution is not the bound per run, which is the unit.
+    for name, text in src.files.items():
+        for para in paragraphs(text):
+            if r"\NegOnlyHOneRuleOfThree{}" in para \
+                    and r"\NegOnlyHOneRuleOfThreeRun{}" not in para:
+                bad(f"{name}: H1's bound is given per execution and not per run")
+
+    # (k) Which systems ask the endpoint decides how to read the auth column.
+    setup = flat(block(src, "sec:eval-setup") or "")
+    if not re.search(r"Only AEP-full and B3 query the endpoint\. No baseline "
+                     r"does", setup):
+        bad("sec:eval-setup: it does not say which systems query the endpoint")
+
+    # (l) The re-entry rule is per execution.
+    p2 = flat(block(src, "sec:p2") or "")
+    if "within one execution only" not in p2.replace("}", ""):
+        bad("sec:p2: it does not say that re-dispatch is blocked within one "
+            "execution only")
 
     # Third barrier: it covers every crash point before it, not one.
     if "one crash point's declared ambiguities" in flat(

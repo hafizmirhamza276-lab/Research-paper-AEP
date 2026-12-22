@@ -16,8 +16,6 @@ replica, no Sentinel and no Cluster. Further detail, the clocks included, is in
 
 The endpoint is non-idempotent and non-cooperative: it need not accept an
 idempotency key, and its response may be absent, late, or self-contradictory.
-Two things about it are modeled explicitly, and the second is the axis the
-evaluation turns on.
 
 \paragraph{Evidence at mutation time} Ambiguity is the default here, not a
 special case. The runner accepts only policy-declared

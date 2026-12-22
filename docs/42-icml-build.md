@@ -1480,3 +1480,38 @@ in the appendix.
 `scripts/check_icml_figure_layout.py` now fails when Figure 1, Figure 2, Table 1
 or Table 2 is on a page after page 8. The page gate looks only at the heading that
 ends the body, so a table deferred to page 9 passed it.
+
+## 27 Phase 94 (review fixes): scopes that must stay complete
+
+### 27.1 The false-success count
+
+`scripts/count_false_success.py --json reports/raw/phase94-false-success.json`
+counts executions recorded as applied for which the ledger holds no effect, from
+frozen data. `--check` recounts and compares. It needs the raw negative-only runs,
+which are not tracked. `scripts/paper_tables.py` recounts the matrix part from
+`per-execution.csv` and writes the `\FalseSuccess*` macros to `numbers-n1.tex`. The
+anonymous supplement ships the JSON, because regenerating that file reads it.
+
+### 27.2 New rules in `scripts/check_icml_consistency.py`
+
+- The detection claim names four conditions in the abstract, contribution C1,
+  `sec:eval-detection` and `app:eval-scope`: a readable record, truthful and fresh
+  evidence, bounded settlement, a single store timeline. Each is required while a
+  TLC configuration or `\NegOnlyDisagreeUnsound` shows that detection fails without
+  it. The older one-condition scopes fail anywhere.
+- The introduction gives four things a caller can do and defines false success. The
+  Proposition 2 sketch calls a wrong confirmation a false success, and the appendix
+  says that no invariant covers one.
+- H1's bound per execution appears only beside the bound per run.
+- Section 6.1 says which systems query the endpoint, and P2 says that re-dispatch is
+  blocked within one execution only.
+
+### 27.3 Layout
+
+Table 2 is declared at the start of Section 7. Declared after the first paragraph
+it floats to page 9, and the page gate then reports a main text that is too short.
+`scripts/check_icml_figure_layout.py` catches that.
+
+`scripts/check_n1_benefit_law.py` now also reads the formula `e^{-\rho W}` in the
+main text as a quotation of the exploratory law, because its numbers are in the
+appendix only.

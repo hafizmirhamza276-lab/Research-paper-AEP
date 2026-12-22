@@ -283,25 +283,25 @@
 % callers is required by scripts/check_icml_consistency.py, and it is worded to
 % stay true when \agentstudytrue adds the sentence at the end.
 Learned agents and ML-driven automation act through tool calls, and the APIs
-they call, for payments, messaging or ledgers, are often non-idempotent, accept
+they call are often non-idempotent, accept
 no idempotency key, and cannot be queried to learn whether a call was applied.
 A caller that crashes around such a call has no safe option: retrying risks an
 unobserved second effect; not retrying can leave a real effect no record
-accounts for. We present AEP, a fail-closed protocol that makes a third outcome
-reachable: \emph{declared, durable, bounded ambiguity} an operator can act on.
+accounts for. We present AEP, a fail-closed protocol that brings to such calls
+what databases already do for commits, an explicit unknown outcome:
+\emph{declared, durable, bounded ambiguity} an operator can act on.
 AEP writes a durably acknowledged intent before every external effect, fences
-every state write by lock ownership and an expected version, and escalates
-every outcome it cannot resolve. What recovery may conclude depends on what the
+every state write, and escalates every outcome it cannot resolve. What recovery may conclude depends on what the
 endpoint can be asked; we give a per-class characterization proposition for four
-capability classes, one of them new: an endpoint that exposes only a monotone
-aggregate, which under stated assumptions can refute a call but never confirm it. The protocol is
-machine-checked in TLA+ and evaluated on mock endpoints under process kills at
-six crash points. This evaluation uses scripted callers, not learned agents, and
+capability classes, one of them new to our knowledge: an endpoint that exposes
+only an opaque monotone aggregate, which under stated assumptions can refute a
+call but never confirm it. The protocol is model-checked in TLA+ within small
+bounds and evaluated on mock endpoints under process kills at six crash points. This evaluation uses scripted callers, not learned agents, and
 measures no agent behavior. The central result separates two claims usually sold
-as one. \emph{Detection} (no undetected duplicate and no lost effect, leaving
-only declared ambiguity) comes from the pre-dispatch record and a transition
-table that forbids re-entry, not from the durability barrier, for every fault
-that leaves the record readable. \emph{Prevention} is the barrier's, against a
+as one. \emph{Detection} (no undetected duplicate and no lost effect) comes from the pre-dispatch record and a transition
+table that forbids re-entry, not from the durability barrier, provided that the
+record stays readable, the endpoint's evidence is truthful and fresh, calls
+settle within a known bound, and the store keeps a single timeline. \emph{Prevention} is the barrier's, against a
 narrower fault than it appears. No production deployment is claimed.%
 \ifagentstudy
 \ A separate, pre-registered agent-in-the-loop evaluation measures how LLM-based
