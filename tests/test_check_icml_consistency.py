@@ -51,6 +51,7 @@ def test_the_tree_as_committed_passes() -> None:
 
 
 ABSTRACT, INTRO = "paper/main.tex", "paper/sections/01-introduction.tex"
+PROTOCOL = "paper/sections/04-protocol.tex"
 EVAL, APPENDIX = "paper/sections/06-evaluation.tex", "paper/appendix.tex"
 
 #: (file, text there now, text to put in its place, words of the complaint)
@@ -114,17 +115,91 @@ DEFECTS = {
         APPENDIX, "the declared ambiguities of crashes before that barrier",
         "one crash point's declared ambiguities", "third barrier"),
     "any-protocol-abstract": (
-        ABSTRACT, "with a per-class\ncharacterization theorem.",
-        "with a per-class\ncharacterization theorem delimiting what any "
-        "protocol can decide.",
+        ABSTRACT, "with a per-class\ncharacterization proposition.",
+        "with a per-class\ncharacterization of what any protocol can decide.",
         "'any protocol' claim"),
     "tightness-unnamed-class": (
         INTRO, "A tightness result for this class shows",
         "A tightness result shows", "does not name the class"),
     "no-sound-rule-unbounded": (
         APPENDIX,
-        "no sound rule over the same evidence can conclude",
-        "no sound rule can conclude", "without the evidence"),
+        "Hence no sound rule over the same evidence concludes on",
+        "Hence no sound rule concludes on", "without the evidence"),
+    # Phase 90: the phase-89 overclaims, each put back into the current text.
+    "p90-theorem-in-abstract": (
+        ABSTRACT, "characterization proposition.",
+        "characterization theorem.", "not a theorem"),
+    "p90-theorem-in-body": (
+        PROTOCOL, r"\textbf{Proposition~3 (per-class characterization,",
+        r"\textbf{Theorem (per-class characterization,", "not a theorem"),
+    "p90-main-contribution": (
+        APPENDIX, "The non-trivial content is Propositions~1 and~2, which",
+        "It is the paper's main theoretical contribution. The non-trivial "
+        "content is Propositions~1 and~2, which",
+        "not the main theoretical contribution"),
+    "p90-corollaries": (
+        PROTOCOL, "for the other three classes the result follows largely\n"
+        "from the class definitions",
+        "the other three classes are corollaries",
+        "not from Propositions 1 and 2"),
+    "p90-maximal-unqualified": (
+        INTRO, "AEP's recovery rule is sound, and no sound",
+        "AEP's recovery rule is sound and its decidable region is maximal. "
+        "Also, no sound", "maximality without 'reachable'"),
+    "p90-body-not-scoped-to-reachable": (
+        PROTOCOL, "concludes on a reachable observation where",
+        "concludes on an observation where",
+        "Section 4.3: the characterization is stated without 'reachable'"),
+    "p90-definitions-unsaid-in-c2": (
+        INTRO, "three follow largely from the class definitions",
+        "three are similar", "stated without 'class definitions'"),
+    "p90-part-b-unqualified": (
+        APPENDIX, r"For every \emph{reachable} observation",
+        "For every observation", "does not quantify over reachable"),
+    "p90-definitions-unsaid": (
+        APPENDIX, "the result follows largely from\nthe class definitions",
+        "the result is proved below", "follow from their definitions"),
+    "p90-unreachable-in-proof": (
+        APPENDIX, r"For $a_1 \ge a_0 + d$ use Proposition~2",
+        r"For $a_1 < a_0$ extend both by a rollback that violates S1. "
+        r"For $a_1 \ge a_0 + d$ use Proposition~2",
+        "uses an unreachable observation"),
+    "p90-fail-closed-as-maximality": (
+        APPENDIX, "broken contract, and not part of maximality: we do not",
+        "broken contract: we do not", "not separated from maximality"),
+    "p90-conflict-undefined": (
+        APPENDIX, r"\textsc{conflict} means that the connector found",
+        r"\textsc{conflict} arises when the connector found",
+        "CONFLICT is used without a definition"),
+    "p90-conflict-construction": (
+        APPENDIX, "In the applied execution the query\nfails;",
+        "In the applied execution the query\nfails by the connector's own "
+        "corroboration failure;", "which executions return CONFLICT"),
+    "p90-ordering": (
+        APPENDIX, "by inclusion of these sets",
+        "by inclusion of their decidable regions",
+        "verdicts each can soundly reach"),
+    "p90-verdict-sets-gone": (
+        APPENDIX, "be the set of\nverdicts", "be the collection of\nverdicts",
+        "not defined by sets of verdicts"),
+    "p90-heading": (
+        APPENDIX, r"\paragraph{Proposition 3 (per-class",
+        r"\paragraph{Main result (per-class", "not headed 'Proposition 3'"),
+    "p90-fail-closed-heading": (
+        APPENDIX, r"\paragraph{Unreachable and unspecified observations}", "",
+        "no paragraph of their own"),
+    "p90-record-case-missing": (
+        APPENDIX, r"\textsc{fired-unconfirmed}, written by recovery, either",
+        "one written by recovery, either", "no pair of executions"),
+    "p90-never-a-copy": (
+        APPENDIX, "What it runs of the production code depends on the class.",
+        "It runs the production code (never a copy).", "say what is run"),
+    "p90-raises-unsaid": (
+        APPENDIX, "the classification function raises,",
+        "the classification function is not used,", "raises for NO-READBACK"),
+    "p90-brute-force-as-evidence": (
+        APPENDIX, "no\nindependent evidence for the proposition",
+        "further\nevidence for the proposition", "no independent evidence"),
     "c3-count": (
         INTRO, "for four of the six", "for five of the six", "C3 says five"),
     "c3-names": (
@@ -199,3 +274,12 @@ def test_the_gate_is_wired_in(script: str) -> None:
     code = "\n".join(line for line in text.splitlines()
                      if not line.lstrip().startswith("#"))
     assert "scripts/check_icml_consistency.py" in code
+
+
+def test_every_removed_overclaim_and_required_phrase_has_a_defect() -> None:
+    """No phase-90 rule without a defect above that makes it fire."""
+    fired = [str(d[3]) for d in DEFECTS.values()]
+    complaints = [why for _, why in gate.REMOVED_OVERCLAIMS]
+    complaints += [c for _, c in gate.CHARACTERIZATION_MUST_SAY]
+    for complaint in complaints:
+        assert any(f in complaint for f in fired), complaint

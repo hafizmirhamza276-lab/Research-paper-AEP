@@ -1,61 +1,63 @@
-r"""Brute-force check of the capability-characterization theorem.
+r"""Check AEP's recovery rule against the paper's per-class model.
 
-Phase 89 (ICML-theorem).  For each of the four endpoint-capability classes the
-paper names (AUTHORITATIVE, POSITIVE-ONLY, NEGATIVE-ONLY-READBACK, NO-READBACK)
-this script enumerates a small finite model of executions and the observations
-they produce, computes by brute force the set of observations for which both an
-``applied`` and a ``not-applied`` execution exist, and checks that AEP's actual
-classification rule concludes outside that set and declares ambiguity inside
-it.
+Phase 89, corrected in phase 90. The paper's Proposition 3 says, for each of
+the four endpoint-capability classes, that AEP's rule is sound and that on
+every REACHABLE observation where it declares ambiguity an applied and a
+not-applied execution both produce that observation. This script writes that
+model down for small values, groups the executions by observation, and compares
+the result with what the production code decides.
 
-What the brute force DOES establish (bounded model, not a proof):
+What this checks, and what it does not:
 
-* Over the enumerated executions, AEP's real
-  :func:`aep_core.core.connector_contract.classify_readback` and
-  :func:`aep_core.core.connector_contract.classify_aggregate` (imported
-  directly; this script never copies them) do not conclude ``APPLIED`` or
-  ``NOT_APPLIED`` on any observation the model also lets the opposite
-  execution produce.  So within the model the rules are sound and the paper's
-  per-class decidable region is the same as the brute-forced one.
+* It checks the implementation against the stated model. The enumeration below
+  is written by hand from the same assumptions as the proposition, so it is no
+  independent evidence for the proposition: if an assumption is wrong, the
+  enumeration is wrong in the same way and this script still passes.
+* The model is bounded (``MAX_BASELINE``, ``MAX_FOREIGN``, two step sizes).
+  The paper proofs cover the other values; nothing here is a mechanized proof.
 
-What the brute force does NOT establish:
+What it runs of the production code, class by class:
 
-* It does not prove the theorem.  The paper proofs do.  The enumeration is
-  bounded (``MAX_BASELINE``, ``MAX_FOREIGN``, two step sizes).  An execution
-  the model does not enumerate (such as one where ``d`` is a parameter rather
-  than one of {1, 2}) is not covered.  The theorem's proofs are the thing
-  that extends the result to every execution the paper's assumptions allow;
-  this script is the companion that keeps the implementation honest against
-  the stated region.
+* AUTHORITATIVE and POSITIVE-ONLY: ``connector_contract.classify_readback``.
+* NEGATIVE-ONLY-READBACK: ``connector_contract.classify_aggregate``.
+* NO-READBACK: ``classify_readback`` RAISES for this class, because it must
+  never be queried, so there is no classification to compare. The script runs
+  ``IntentRecoveryService.recover_intent``, the method that handles the class,
+  on both unresolved record statuses. The store, the lease and the connector
+  are in-memory stand-ins and the barrier is ``FakeDurabilityBarrier``; the
+  Redis scripts are not exercised here. The same route covers a negative-only
+  record with no baseline, which ``recover_intent`` handles before any read.
 
-The script also runs a battery of ``WRONG`` rules that each deliberately
-conclude where the theorem says they must not: a POSITIVE-ONLY rule that
-answers ``NOT_APPLIED`` on absence, a NO-READBACK rule that answers anything,
-and a NEGATIVE-ONLY rule that refutes on ``a1 - a0 <= d``.  Each wrong rule
-must be caught by the same check that the real rules pass, which is how we
-know the gate can fail (docs/26 section 3).
+Observations outside the model (a contract or assumption was broken, or the
+contract does not say who may produce them, as for CONFLICT) are not part of
+the maximality claim. ``ESCALATION_CASES`` lists them, and the script checks
+only that the rule escalates each one at once.
+
+``--self-test`` also runs deliberately wrong rules; each must be caught
+(docs/26 section 3).
 
 Usage::
 
-    python scripts/check_capability_tightness.py            # just the real rules
-    python scripts/check_capability_tightness.py --self-test  # also the wrong rules
+    python scripts/check_capability_tightness.py
+    python scripts/check_capability_tightness.py --self-test
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
+import contextlib
 import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-# IMPORTANT: this import is what the theorem is about.  No local copy of the
-# rule exists in this file; the gate reads the same function the runtime does.
 from aep_core.core.connector_contract import (  # noqa: E402
     ReadbackResult,
     ReconciliationCapability,
@@ -63,254 +65,278 @@ from aep_core.core.connector_contract import (  # noqa: E402
     classify_aggregate,
     classify_readback,
 )
-
-
-# ---------------------------------------------------------------------------
-# The theorem's class list.  Kept in a small frozenset so other scripts (and
-# the consistency gate) can import it without pulling the whole module.
-# ---------------------------------------------------------------------------
-CLASSES: tuple[ReconciliationCapability, ...] = (
-    ReconciliationCapability.AUTHORITATIVE_READBACK,
-    ReconciliationCapability.POSITIVE_ONLY_READBACK,
-    ReconciliationCapability.NEGATIVE_ONLY_READBACK,
-    ReconciliationCapability.NO_READBACK,
+from aep_core.core.durability import FakeDurabilityBarrier  # noqa: E402
+from aep_core.core.intent_recovery import (  # noqa: E402
+    IntentRecoveryService,
+    RecoveryConnectorConfig,
 )
-#: Sorted literal values, which the icml-consistency gate compares against
-#: the class list of ``tab:capabilities`` and ``fig:capability-lattice``.
+from aep_core.core.intent_workflow import ConnectorPolicy  # noqa: E402
+from aep_core.core.intents import (  # noqa: E402
+    UNRESOLVED_INTENT_STATUSES,
+    IntentStatus,
+    ReconciliationProgress,
+)
+
+AUTHORITATIVE = ReconciliationCapability.AUTHORITATIVE_READBACK
+POSITIVE_ONLY = ReconciliationCapability.POSITIVE_ONLY_READBACK
+NEGATIVE_ONLY = ReconciliationCapability.NEGATIVE_ONLY_READBACK
+NO_READBACK = ReconciliationCapability.NO_READBACK
+
+CLASSES: tuple[ReconciliationCapability, ...] = (
+    AUTHORITATIVE, POSITIVE_ONLY, NEGATIVE_ONLY, NO_READBACK,
+)
+#: Sorted values; check_icml_consistency.py compares the paper's class list
+#: with this one.
 CLASS_NAMES: tuple[str, ...] = tuple(sorted(c.value for c in CLASSES))
 
+# Bounds of the model.
+MAX_BASELINE: int = 3                 # a0 in 0..MAX_BASELINE
+MAX_FOREIGN: int = 3                  # a1 up to a0 + d + MAX_FOREIGN
+STEP_SIZES: tuple[int, ...] = (1, 2)  # d, the declared smallest step
 
-# ---------------------------------------------------------------------------
-# Enumeration parameters.  Kept small by design; the brute force is a boundedx
-# model, not a scan of all executions the theorem allows.  The report names
-# these limits so the model's reach is auditable.
-# ---------------------------------------------------------------------------
-MAX_BASELINE: int = 3      # a0 ranges over 0..MAX_BASELINE
-MAX_FOREIGN: int = 3       # foreign writers add 0..MAX_FOREIGN to A_g in [tau_0, iota_1]
-STEP_SIZES: tuple[int, ...] = (1, 2)      # d, the declared minimum applied step
+AGG_KEY: str = "g"
+WRONG_KEY: str = "g-other"
+#: Observation of a negative-only record that carries no baseline.
+MISSING_BASELINE: str = "missing-baseline"
 
-AGG_KEY: str = "g"         # a single aggregate identity suffices for the model
-WRONG_KEY: str = "g-other" # an unrelated key used to exercise the S0 branch
+# What a rule can answer. RETRY and AMBIGUOUS both draw no conclusion; they
+# differ in that a RETRY spends budget and may ask again.
+CONCLUDE_APPLIED = "CONFIRMED"
+CONCLUDE_NOT_APPLIED = "REFUTED"
+CONCLUDE_AMBIGUOUS = "AMBIGUOUS"
+CONCLUDE_RETRY = "RETRY"
+#: Not an answer: the recovery method queried a class it must not query.
+QUERIED = "QUERIED"
+NON_CONCLUDING = frozenset({CONCLUDE_AMBIGUOUS, CONCLUDE_RETRY})
+
+#: The verdicts each class can soundly reach on a reachable observation. The
+#: paper orders the classes by inclusion of these sets.
+VERDICT_SETS: dict[ReconciliationCapability, frozenset[str]] = {
+    NO_READBACK: frozenset(),
+    POSITIVE_ONLY: frozenset({CONCLUDE_APPLIED}),
+    NEGATIVE_ONLY: frozenset({CONCLUDE_NOT_APPLIED}),
+    AUTHORITATIVE: frozenset({CONCLUDE_APPLIED, CONCLUDE_NOT_APPLIED}),
+}
 
 
-# ---------------------------------------------------------------------------
-# The verdict a finite execution carries into the check.  "APPLIED" is the
-# ground truth ("did the call happen?"), "observation" is what recovery sees,
-# "sound_conclusion" is the strongest conclusion a sound rule may draw on
-# this observation when only this one execution is consistent with it.
-# ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class Execution:
+    """One execution, reduced to its ground truth and what recovery sees."""
+
     capability: ReconciliationCapability
     applied: bool
-    observation: Any  # any class-specific observation; keyed by __str__ below
+    observation: Any
 
 
-# Observation keys we use for grouping.  They must be hashable and uniquely
-# identify what the rule gets to see.
-def _key(capability: ReconciliationCapability, observation: Any) -> tuple[str, ...]:
-    """A stable, hashable key for grouping executions by the observation."""
-    if capability is ReconciliationCapability.NO_READBACK:
-        return ("NO_READBACK", "no-query")
-    if capability is ReconciliationCapability.NEGATIVE_ONLY_READBACK:
-        a0, d, agg_key, a1 = observation
-        return ("NEG", str(a0), str(d), agg_key, "none" if a1 is None else str(a1))
-    # The querying capabilities' observation is just the ReadbackResult value.
-    return (capability.value, observation.value if isinstance(observation, ReadbackResult) else str(observation))
+def _key(observation: Any) -> str:
+    """The observation as a grouping key."""
+    return str(getattr(observation, "value", observation))
 
 
 # ---------------------------------------------------------------------------
-# Enumeration per class.
+# The model: reachable observations only, written from the assumptions.
 # ---------------------------------------------------------------------------
 def enumerate_authoritative() -> list[Execution]:
-    """Executions of the AUTHORITATIVE class.
-
-    The endpoint answers APPLIED iff the call was applied, and NOT_APPLIED iff
-    it was not; transport may degrade either to UNKNOWN or CONFLICT.  CONFLICT
-    stands for any corroboration failure (two records for one call, say); we
-    treat it as reachable from either ground truth.
-    """
-    out: list[Execution] = []
-    cap = ReconciliationCapability.AUTHORITATIVE_READBACK
-    # applied=True: APPLIED is the normal readback; UNKNOWN and CONFLICT model
-    # transport failure.  NOT_APPLIED is NOT reachable (the class's
-    # defining property is that absence proves the call did not occur).
-    for obs in (ReadbackResult.APPLIED, ReadbackResult.UNKNOWN, ReadbackResult.CONFLICT):
-        out.append(Execution(cap, True, obs))
-    # applied=False: NOT_APPLIED is the normal readback; UNKNOWN and CONFLICT
-    # model transport failure.  APPLIED is NOT reachable.
-    for obs in (ReadbackResult.NOT_APPLIED, ReadbackResult.UNKNOWN, ReadbackResult.CONFLICT):
-        out.append(Execution(cap, False, obs))
-    return out
+    """APPLIED only if applied, NOT_APPLIED only if not; any query may fail."""
+    return [
+        Execution(AUTHORITATIVE, True, ReadbackResult.APPLIED),
+        Execution(AUTHORITATIVE, True, ReadbackResult.UNKNOWN),
+        Execution(AUTHORITATIVE, False, ReadbackResult.NOT_APPLIED),
+        Execution(AUTHORITATIVE, False, ReadbackResult.UNKNOWN),
+    ]
 
 
 def enumerate_positive_only() -> list[Execution]:
-    """Executions of the POSITIVE_ONLY class.
-
-    The endpoint may answer APPLIED when the call was applied; absence proves
-    nothing, so from applied=False the connector can only answer UNKNOWN or
-    CONFLICT or (defectively) APPLIED.  We also enumerate NOT_APPLIED to
-    confirm the contract-violation branch in classify_readback: a POSITIVE_ONLY
-    endpoint has no sound way to assert absence.
-    """
-    out: list[Execution] = []
-    cap = ReconciliationCapability.POSITIVE_ONLY_READBACK
-    # applied=True: APPLIED, UNKNOWN or CONFLICT.  A POSITIVE_ONLY endpoint
-    # that reports NOT_APPLIED is in contract violation; still include that
-    # execution so the model exercises the CV branch.
-    for obs in (ReadbackResult.APPLIED, ReadbackResult.UNKNOWN,
-                ReadbackResult.CONFLICT, ReadbackResult.NOT_APPLIED):
-        out.append(Execution(cap, True, obs))
-    # applied=False: UNKNOWN or CONFLICT; NOT_APPLIED is a defect, as above.
-    # APPLIED is NOT reachable from a correct POSITIVE_ONLY endpoint; if it
-    # arrives the rule still trusts it (the paper's rule).  We do not
-    # enumerate it from applied=False, so the model preserves the paper's
-    # interpretation: APPLIED means applied.
-    for obs in (ReadbackResult.UNKNOWN, ReadbackResult.CONFLICT,
-                ReadbackResult.NOT_APPLIED):
-        out.append(Execution(cap, False, obs))
-    return out
+    """APPLIED only if applied; absence, like a failed query, is UNKNOWN."""
+    return [
+        Execution(POSITIVE_ONLY, True, ReadbackResult.APPLIED),
+        Execution(POSITIVE_ONLY, True, ReadbackResult.UNKNOWN),
+        Execution(POSITIVE_ONLY, False, ReadbackResult.UNKNOWN),
+    ]
 
 
 def enumerate_negative_only() -> list[Execution]:
-    """Executions of the NEGATIVE_ONLY class, under S0--S5.
+    """Executions under S0--S5 with foreign writers of any size.
 
-    The theorem lets foreign writers add any non-negative amount, so we
-    enumerate observations analytically rather than by a bounded ``foreign``
-    cap that would spuriously make large-``a1`` observations look decidable:
-
-    * for each (a0, d), the baseline a0 is bounded by ``MAX_BASELINE``;
-    * for each (a0, d), we enumerate a1 over
-      ``range(a0, a0 + d + MAX_FOREIGN + 1)`` plus one strict-regression value
-      (a0 - 1, if a0 > 0);
-    * an Execution with ``applied=True`` is emitted iff ``a1 >= a0 + d``;
-    * an Execution with ``applied=False`` is emitted iff ``a1 >= a0``.
-
-    This matches the theorem's reachability: foreign writers can contribute
-    ``a1 - a0`` to the applied=False execution (any non-negative amount), and
-    ``a1 - a0 - d`` to the applied=True execution.  The ambiguous region is
-    then exactly ``{a1 - a0 >= d}``, which is Proposition 2.
-
-    ``MAX_FOREIGN`` is kept as the ``a1`` range above ``a0 + d`` the check
-    exercises: a larger number does not expand the theorem's decidable region.
+    Not applied reaches every ``a1 >= a0`` (foreign writers alone); applied
+    reaches every ``a1 >= a0 + d`` (the call plus foreign writers). A read may
+    also fail (``a1`` is None) in either case. ``a1`` is enumerated directly
+    rather than as a sum of foreign writes, so the upper bound of the window
+    does not make large values look decidable.
     """
     out: list[Execution] = []
-    cap = ReconciliationCapability.NEGATIVE_ONLY_READBACK
     for a0 in range(MAX_BASELINE + 1):
         for d in STEP_SIZES:
-            # a1 in [a0, a0 + d + MAX_FOREIGN] exercises every transition the
-            # rule can take at this (a0, d).  Plus one strict regression to
-            # cover a1 < a0 (the S1/S5 violation branch of the rule).
-            a1_candidates = list(range(a0, a0 + d + MAX_FOREIGN + 1))
-            if a0 > 0:
-                a1_candidates.append(a0 - 1)
-            for a1 in a1_candidates:
-                obs = (a0, d, AGG_KEY, a1)
-                # applied=True is reachable iff a1 >= a0 + d (foreign writers
-                # can supply any non-negative shortfall or surplus >= 0).
+            for a1 in range(a0, a0 + d + MAX_FOREIGN + 1):
+                observation = (a0, d, AGG_KEY, a1)
+                out.append(Execution(NEGATIVE_ONLY, False, observation))
                 if a1 >= a0 + d:
-                    out.append(Execution(cap, True, obs))
-                # applied=False is reachable iff a1 >= a0 (foreign writers
-                # alone; S1 forbids any decrease).
-                if a1 >= a0:
-                    out.append(Execution(cap, False, obs))
-                # a1 < a0 is an S1/S5 violation; the rule declares ambiguity
-                # with a reason.  We emit both sides so the observation
-                # stays in the ambiguous bucket, which is what the theorem
-                # requires: recovery must not read a regression as a sound
-                # refutation.
-                if a1 < a0:
-                    out.append(Execution(cap, True, obs))
-                    out.append(Execution(cap, False, obs))
-            # Unusable read: recovery sees a1=None.  Both applied states can
-            # produce it, so the observation must be ambiguous (actually
-            # budgeted RETRY, but RETRY is non-terminal and therefore not a
-            # conclusion in the theorem's sense).
-            out.append(Execution(cap, True, (a0, d, AGG_KEY, None)))
-            out.append(Execution(cap, False, (a0, d, AGG_KEY, None)))
-            # A misrouted read: the observed key differs from the recorded
-            # one.  Under S0, both ground truths can produce it (the recovery
-            # has no information to tell them apart), and the rule must
-            # declare ambiguity (``negative-only-aggregate-key-mismatch``).
-            out.append(Execution(cap, True, (a0, d, WRONG_KEY, a0)))
-            out.append(Execution(cap, False, (a0, d, WRONG_KEY, a0)))
+                    out.append(Execution(NEGATIVE_ONLY, True, observation))
+            for applied in (True, False):
+                out.append(
+                    Execution(NEGATIVE_ONLY, applied, (a0, d, AGG_KEY, None)))
     return out
 
 
 def enumerate_no_readback() -> list[Execution]:
-    """Executions of the NO_READBACK class.
-
-    No query is issued, so the observation is a single sentinel "no-query"
-    for every execution.  Both applied=True and applied=False therefore
-    produce the same observation; the theorem's decidable region is empty.
-    """
-    out: list[Execution] = []
-    cap = ReconciliationCapability.NO_READBACK
-    out.append(Execution(cap, True, "no-query"))
-    out.append(Execution(cap, False, "no-query"))
-    return out
+    """No query: the observation is the unresolved record's status alone."""
+    return [
+        Execution(NO_READBACK, applied, status)
+        for status in sorted(UNRESOLVED_INTENT_STATUSES, key=lambda s: s.value)
+        for applied in (True, False)
+    ]
 
 
-CLASS_ENUMERATORS: dict[ReconciliationCapability, Callable[[], list[Execution]]] = {
-    ReconciliationCapability.AUTHORITATIVE_READBACK: enumerate_authoritative,
-    ReconciliationCapability.POSITIVE_ONLY_READBACK: enumerate_positive_only,
-    ReconciliationCapability.NEGATIVE_ONLY_READBACK: enumerate_negative_only,
-    ReconciliationCapability.NO_READBACK: enumerate_no_readback,
+CLASS_ENUMERATORS: dict[
+    ReconciliationCapability, Callable[[], list[Execution]]
+] = {
+    AUTHORITATIVE: enumerate_authoritative,
+    POSITIVE_ONLY: enumerate_positive_only,
+    NEGATIVE_ONLY: enumerate_negative_only,
+    NO_READBACK: enumerate_no_readback,
 }
 
 
 # ---------------------------------------------------------------------------
-# Rules.  The REAL rule is the one aep_core exposes; WRONG rules are inlined
-# so the gate has something to catch when we claim it can fail.
+# Outside the model: fail-closed handling, a design property. No ground truth
+# is attached, because no claim about executions is made for these.
 # ---------------------------------------------------------------------------
-# The three outcomes the theorem cares about.  RETRY is non-terminal (the P3
-# budget may still convert it) so it is grouped with AMBIGUOUS for the
-# tightness check: neither counts as a CONFIRMED/REFUTED conclusion.
-CONCLUDE_APPLIED = "CONFIRMED"
-CONCLUDE_NOT_APPLIED = "REFUTED"
-CONCLUDE_AMBIGUOUS = "AMBIGUOUS"
+ESCALATION_CASES: tuple[tuple[str, ReconciliationCapability, Any], ...] = (
+    ("CONFLICT: the contract does not say who may produce it",
+     AUTHORITATIVE, ReadbackResult.CONFLICT),
+    ("CONFLICT: the contract does not say who may produce it",
+     POSITIVE_ONLY, ReadbackResult.CONFLICT),
+    ("NOT_APPLIED breaks the positive-only contract",
+     POSITIVE_ONLY, ReadbackResult.NOT_APPLIED),
+    ("APPLIED breaks the negative-only contract",
+     NEGATIVE_ONLY, ReadbackResult.APPLIED),
+    ("no baseline in the record breaks S3",
+     NEGATIVE_ONLY, MISSING_BASELINE),
+    ("another aggregate's key breaks S0",
+     NEGATIVE_ONLY, (1, 1, WRONG_KEY, 1)),
+    ("a1 < a0 breaks S1 or S5",
+     NEGATIVE_ONLY, (1, 1, AGG_KEY, 0)),
+    ("a1 < a0 breaks S1 or S5",
+     NEGATIVE_ONLY, (3, 2, AGG_KEY, 1)),
+)
 
 
-def _classify_outcome(outcome: ReconciliationOutcome) -> str:
-    if outcome is ReconciliationOutcome.CONFIRMED:
-        return CONCLUDE_APPLIED
-    if outcome is ReconciliationOutcome.REFUTED:
-        return CONCLUDE_NOT_APPLIED
-    return CONCLUDE_AMBIGUOUS  # PERMANENTLY_AMBIGUOUS and RETRY both non-concluding
+# ---------------------------------------------------------------------------
+# The production code.
+# ---------------------------------------------------------------------------
+_OUTCOME_LABEL = {
+    ReconciliationOutcome.CONFIRMED: CONCLUDE_APPLIED,
+    ReconciliationOutcome.REFUTED: CONCLUDE_NOT_APPLIED,
+    ReconciliationOutcome.PERMANENTLY_AMBIGUOUS: CONCLUDE_AMBIGUOUS,
+    ReconciliationOutcome.RETRY: CONCLUDE_RETRY,
+}
+_STATUS_LABEL = {
+    IntentStatus.FIRED_CONFIRMED: CONCLUDE_APPLIED,
+    IntentStatus.FAILED_CONFIRMED: CONCLUDE_NOT_APPLIED,
+    IntentStatus.PERMANENTLY_AMBIGUOUS: CONCLUDE_AMBIGUOUS,
+    IntentStatus.FIRED_UNCONFIRMED: CONCLUDE_RETRY,
+}
 
 
-@dataclass(frozen=True)
-class _Obs:
-    """A trivial container with the attributes classify_aggregate expects."""
-    aggregate_key: str
-    value: str | None
+class _StandInConnector:
+    """Declares a capability and records whether anything queried it."""
+
+    def __init__(self, capability: ReconciliationCapability) -> None:
+        self.reconciliation_capability = capability
+        self.queried = False
+
+    async def read_back(self, **_: Any) -> None:
+        self.queried = True
+
+    async def read_aggregate(self, **_: Any) -> None:
+        self.queried = True
+
+
+class _StandInStore:
+    """One unresolved record in memory, without Redis."""
+
+    unresolved_ttl_seconds = 365 * 24 * 60 * 60
+    redis = None
+
+    def __init__(self, status: IntentStatus) -> None:
+        self.version = 1
+        self.intent = SimpleNamespace(
+            intent_id="i", step_id="s", correlation_id="k", connector="c",
+            target="t", request_fingerprint="f", status=status,
+            reconcile_after=0.0, aggregate_baseline=None,
+            reconciliation=ReconciliationProgress(
+                attempt_count=0, next_check_at=0.0),
+        )
+
+    async def get_execution(self, _: str) -> SimpleNamespace:
+        return SimpleNamespace(
+            version=self.version, intent_ledger={"i": self.intent})
+
+    async def redis_time(self) -> float:
+        return 1.0
+
+    @contextlib.asynccontextmanager
+    async def pinned_connection(self):
+        yield None
+
+    async def transition_intent(
+        self, *, new_status: IntentStatus, **_: Any
+    ) -> SimpleNamespace:
+        self.version += 1
+        self.intent = SimpleNamespace(
+            **{**vars(self.intent), "status": new_status})
+        return self.intent
+
+
+class _StandInLease:
+    async def acquire_lock(self, *_: Any, **__: Any) -> str:
+        return "token"
+
+    async def release_lock(self, *_: Any) -> bool:
+        return True
+
+
+def run_recovery(
+    capability: ReconciliationCapability, status: IntentStatus
+) -> str:
+    """Run the production ``recover_intent`` on one record with no baseline."""
+    connector = _StandInConnector(capability)
+    service = IntentRecoveryService(
+        store=_StandInStore(status),
+        lock_manager=_StandInLease(),
+        connectors={"c": RecoveryConnectorConfig(
+            connector=connector,
+            barrier=FakeDurabilityBarrier(),
+            policy=ConnectorPolicy(client_timeout_seconds=1.0),
+        )},
+    )
+    result = asyncio.run(service.recover_intent("e", "i"))
+    if result is None:
+        raise RuntimeError(f"recovery did not run on {status.value}")
+    if connector.queried or result.readback_performed:
+        return QUERIED
+    return _STATUS_LABEL[result.status]
 
 
 def real_rule(execution: Execution) -> str:
-    """AEP's actual rule, read from aep_core.core.connector_contract."""
-    cap = execution.capability
-    obs = execution.observation
-    if cap is ReconciliationCapability.NO_READBACK:
-        # The paper's rule: a NO_READBACK intent escalates at once, no query.
-        return CONCLUDE_AMBIGUOUS
-    if cap is ReconciliationCapability.NEGATIVE_ONLY_READBACK:
-        a0, d, agg_key, a1 = obs
-        if a1 is None:
-            # An unusable observation: budgeted retry.  classify_aggregate
-            # calls through to classify_readback(UNKNOWN).
-            observation = None
-        else:
-            observation = _Obs(aggregate_key=agg_key, value=str(a1))
-        decision = classify_aggregate(
-            aggregate_key=AGG_KEY, a0=str(a0), d=str(d), observation=observation,
-        )
-        return _classify_outcome(decision.outcome)
-    decision = classify_readback(cap, obs)
-    return _classify_outcome(decision.outcome)
+    """What the production code answers for this observation."""
+    capability, observation = execution.capability, execution.observation
+    if capability is NO_READBACK:
+        return run_recovery(capability, observation)
+    if observation == MISSING_BASELINE:
+        return run_recovery(capability, IntentStatus.FIRED_UNCONFIRMED)
+    if isinstance(observation, ReadbackResult):
+        return _OUTCOME_LABEL[classify_readback(capability, observation).outcome]
+    a0, d, key, a1 = observation
+    read = None if a1 is None else SimpleNamespace(
+        aggregate_key=key, value=str(a1))
+    return _OUTCOME_LABEL[classify_aggregate(
+        aggregate_key=AGG_KEY, a0=str(a0), d=str(d), observation=read,
+    ).outcome]
 
 
 # ---------------------------------------------------------------------------
-# The brute-force check itself.
+# The comparison.
 # ---------------------------------------------------------------------------
 @dataclass
 class ClassReport:
@@ -319,136 +345,141 @@ class ClassReport:
     distinct_observations: int = 0
     decidable: int = 0
     ambiguous: int = 0
+    escalation_cases: int = 0
+    verdicts: set[str] = field(default_factory=set)
     wrong_conclusion: list[str] = field(default_factory=list)
     wrong_ambiguity: list[str] = field(default_factory=list)
+    not_escalated: list[str] = field(default_factory=list)
+    wrong_verdicts: list[str] = field(default_factory=list)
+
+    @property
+    def problems(self) -> list[str]:
+        return (self.wrong_conclusion + self.wrong_ambiguity
+                + self.not_escalated + self.wrong_verdicts)
 
     @property
     def ok(self) -> bool:
-        return not self.wrong_conclusion and not self.wrong_ambiguity
+        return not self.problems
 
 
 def tightness_report(
     rule: Callable[[Execution], str] = real_rule,
     classes: Iterable[ReconciliationCapability] = CLASSES,
 ) -> dict[ReconciliationCapability, ClassReport]:
-    """Run the check for every class and return per-class findings.
+    """Compare ``rule`` with the model, class by class.
 
-    An observation is in the decidable region iff exactly one ground truth
-    (``applied``=True or ``applied``=False) can produce it.  The rule must
-    conclude on every decidable observation, and must declare ambiguity on
-    every ambiguous observation; a conclusion opposite to the unique ground
-    truth is the worst case and is reported separately as a soundness bug.
+    A reachable observation is decidable when one ground truth produces it and
+    ambiguous when both do. The rule must conclude correctly on the first kind
+    and draw no conclusion on the second. NO-READBACK records and every
+    observation outside the model must be escalated at once.
     """
     reports: dict[ReconciliationCapability, ClassReport] = {}
-    for cap in classes:
-        report = ClassReport(capability=cap)
-        executions = CLASS_ENUMERATORS[cap]()
+    for capability in classes:
+        report = ClassReport(capability)
+        executions = CLASS_ENUMERATORS[capability]()
         report.executions = len(executions)
-        groups: dict[tuple[str, ...], set[bool]] = {}
-        for exe in executions:
-            groups.setdefault(_key(cap, exe.observation), set()).add(exe.applied)
+        groups: dict[str, list[Execution]] = {}
+        for execution in executions:
+            groups.setdefault(_key(execution.observation), []).append(execution)
         report.distinct_observations = len(groups)
-        # Pick one execution per key to feed into the rule; the rule depends
-        # only on the observation key, so any representative is equivalent.
-        representatives: dict[tuple[str, ...], Execution] = {}
-        for exe in executions:
-            representatives.setdefault(_key(cap, exe.observation), exe)
-        for key, truths in groups.items():
-            exe = representatives[key]
-            conclusion = rule(exe)
-            label = ",".join(key)
-            if len(truths) == 1:
-                report.decidable += 1
-                unique = next(iter(truths))
-                want = CONCLUDE_APPLIED if unique else CONCLUDE_NOT_APPLIED
-                # "wrong conclusion" means the rule output disagrees with the
-                # one ground truth that the model lets reach this observation.
-                # "wrong ambiguity" means the rule declared ambiguity on an
-                # observation the theorem says is decidable.
-                if conclusion not in (want, CONCLUDE_AMBIGUOUS):
-                    report.wrong_conclusion.append(
-                        f"{cap.value}[{label}]: rule said {conclusion}, "
-                        f"only {want} is reachable"
-                    )
-                elif conclusion != want:
-                    # Non-terminal RETRY is grouped with AMBIGUOUS above; the
-                    # paper's bound (P3) may still convert RETRY to REFUTED,
-                    # but the theorem is about what the rule asserts at the
-                    # moment of decision, so under-concluding on a decidable
-                    # observation is also a theorem violation.
-                    report.wrong_ambiguity.append(
-                        f"{cap.value}[{label}]: rule said {conclusion}, "
-                        f"the observation is decidable ({want})"
-                    )
-            else:
+        for key, group in groups.items():
+            answer = rule(group[0])
+            where = f"{capability.value}[{key}]: rule said {answer}"
+            truths = {execution.applied for execution in group}
+            if len(truths) == 2:
                 report.ambiguous += 1
-                if conclusion != CONCLUDE_AMBIGUOUS:
+                if answer not in NON_CONCLUDING:
                     report.wrong_conclusion.append(
-                        f"{cap.value}[{label}]: rule said {conclusion}, "
-                        f"the observation is ambiguous "
-                        f"(both applied and not-applied reachable)"
-                    )
-        reports[cap] = report
+                        f"{where}, both ground truths are reachable")
+                elif capability is NO_READBACK and answer != CONCLUDE_AMBIGUOUS:
+                    report.not_escalated.append(f"{where}, want escalation")
+                continue
+            report.decidable += 1
+            want = CONCLUDE_APPLIED if truths == {True} else CONCLUDE_NOT_APPLIED
+            if answer == want:
+                report.verdicts.add(answer)
+            elif answer in NON_CONCLUDING:
+                report.wrong_ambiguity.append(
+                    f"{where}, the observation is decidable ({want})")
+            else:
+                report.wrong_conclusion.append(
+                    f"{where}, only {want} is reachable")
+        for label, owner, observation in ESCALATION_CASES:
+            if owner is not capability:
+                continue
+            report.escalation_cases += 1
+            # The ground truth is not read by any rule and none is claimed.
+            answer = rule(Execution(capability, False, observation))
+            if answer != CONCLUDE_AMBIGUOUS:
+                report.not_escalated.append(
+                    f"{capability.value}[{_key(observation)}]: rule said "
+                    f"{answer}, want escalation ({label})")
+        if report.verdicts != VERDICT_SETS[capability]:
+            report.wrong_verdicts.append(
+                f"{capability.value}: reaches {sorted(report.verdicts)}, the "
+                f"paper says {sorted(VERDICT_SETS[capability])}")
+        reports[capability] = report
     return reports
 
 
 # ---------------------------------------------------------------------------
-# Deliberately wrong rules.  Each must be caught by the same check that the
-# real rule passes, which is how we show the gate can fail.
+# Deliberately wrong rules: each changes one answer of the real rule.
 # ---------------------------------------------------------------------------
 def wrong_positive_only_rule(execution: Execution) -> str:
-    """POSITIVE_ONLY that concludes NOT_APPLIED on absence."""
-    cap = execution.capability
-    obs = execution.observation
-    if cap is ReconciliationCapability.POSITIVE_ONLY_READBACK:
-        if obs is ReadbackResult.APPLIED:
-            return CONCLUDE_APPLIED
-        # Wrongly concludes REFUTED on UNKNOWN (and NOT_APPLIED), i.e. treats
-        # absence as a refutation.  The theorem forbids this for POSITIVE_ONLY.
-        if obs in (ReadbackResult.UNKNOWN, ReadbackResult.NOT_APPLIED):
-            return CONCLUDE_NOT_APPLIED
-        return CONCLUDE_AMBIGUOUS
+    """POSITIVE_ONLY that reads absence (UNKNOWN) as a refutation."""
+    if execution.capability is POSITIVE_ONLY \
+            and execution.observation is ReadbackResult.UNKNOWN:
+        return CONCLUDE_NOT_APPLIED
     return real_rule(execution)
 
 
 def wrong_no_readback_rule(execution: Execution) -> str:
-    """NO_READBACK that concludes CONFIRMED whenever queried."""
-    if execution.capability is ReconciliationCapability.NO_READBACK:
-        return CONCLUDE_APPLIED  # the theorem says this is always wrong
+    """NO_READBACK that concludes without evidence."""
+    if execution.capability is NO_READBACK:
+        return CONCLUDE_APPLIED
     return real_rule(execution)
 
 
 def wrong_negative_only_rule(execution: Execution) -> str:
-    """NEGATIVE_ONLY that refutes on ``a1 - a0 <= d`` (should be ``< d``)."""
-    cap = execution.capability
-    obs = execution.observation
-    if cap is ReconciliationCapability.NEGATIVE_ONLY_READBACK:
-        a0, d, agg_key, a1 = obs
-        if a1 is None or agg_key != AGG_KEY:
-            return CONCLUDE_AMBIGUOUS
-        if a1 < a0:
-            return CONCLUDE_AMBIGUOUS
-        # The paper's rule REFUTES iff a1 - a0 < d.  This wrong rule uses <=,
-        # which hits exactly a1 = a0 + d, an observation reachable from
-        # applied=True (foreign_delta=0).  Prop 2 says this must stay ambiguous.
-        if a1 - a0 <= d:
+    """NEGATIVE_ONLY that refutes on ``a1 - a0 <= d`` instead of ``< d``."""
+    observation = execution.observation
+    if execution.capability is NEGATIVE_ONLY and type(observation) is tuple:
+        a0, d, key, a1 = observation
+        if key == AGG_KEY and a1 is not None and 0 <= a1 - a0 <= d:
             return CONCLUDE_NOT_APPLIED
-        return CONCLUDE_AMBIGUOUS
     return real_rule(execution)
 
 
 def wrong_authoritative_rule(execution: Execution) -> str:
-    """AUTHORITATIVE that concludes CONFIRMED on UNKNOWN."""
-    cap = execution.capability
-    obs = execution.observation
-    if cap is ReconciliationCapability.AUTHORITATIVE_READBACK:
-        if obs is ReadbackResult.APPLIED:
-            return CONCLUDE_APPLIED
-        if obs is ReadbackResult.NOT_APPLIED:
+    """AUTHORITATIVE that confirms on UNKNOWN."""
+    if execution.capability is AUTHORITATIVE \
+            and execution.observation is ReadbackResult.UNKNOWN:
+        return CONCLUDE_APPLIED
+    return real_rule(execution)
+
+
+def wrong_regression_rule(execution: Execution) -> str:
+    """NEGATIVE_ONLY that reads ``a1 < a0`` as a refutation."""
+    observation = execution.observation
+    if execution.capability is NEGATIVE_ONLY and type(observation) is tuple:
+        a0, _, key, a1 = observation
+        if key == AGG_KEY and a1 is not None and a1 < a0:
             return CONCLUDE_NOT_APPLIED
-        if obs is ReadbackResult.UNKNOWN:
-            return CONCLUDE_APPLIED  # wrong: UNKNOWN is ambiguous
-        return CONCLUDE_AMBIGUOUS
+    return real_rule(execution)
+
+
+def wrong_contract_violation_rule(execution: Execution) -> str:
+    """Trusts a value the class is not permitted to assert."""
+    if (execution.capability, execution.observation) == (
+            POSITIVE_ONLY, ReadbackResult.NOT_APPLIED):
+        return CONCLUDE_NOT_APPLIED
+    return real_rule(execution)
+
+
+def wrong_conflict_rule(execution: Execution) -> str:
+    """Confirms on CONFLICT."""
+    if execution.observation is ReadbackResult.CONFLICT:
+        return CONCLUDE_APPLIED
     return real_rule(execution)
 
 
@@ -457,122 +488,66 @@ WRONG_RULES: tuple[tuple[str, Callable[[Execution], str]], ...] = (
     ("NO_READBACK concludes anything", wrong_no_readback_rule),
     ("NEGATIVE_ONLY refutes on <= d", wrong_negative_only_rule),
     ("AUTHORITATIVE confirms on UNKNOWN", wrong_authoritative_rule),
+    ("NEGATIVE_ONLY refutes on a regression", wrong_regression_rule),
+    ("POSITIVE_ONLY trusts NOT_APPLIED", wrong_contract_violation_rule),
+    ("CONFLICT read as applied", wrong_conflict_rule),
 )
 
 
-# ---------------------------------------------------------------------------
-# Ordering of the classes by decidable region.
-# ---------------------------------------------------------------------------
 def ordering(reports: dict[ReconciliationCapability, ClassReport]) -> str:
-    """A one-line description of the per-class decidable region sizes.
-
-    The paper's ordering is ``NO_READBACK < {POSITIVE_ONLY, NEGATIVE_ONLY} <
-    AUTHORITATIVE`` as a partial order (POSITIVE_ONLY and NEGATIVE_ONLY are
-    incomparable: the first can conclude APPLIED only, the second
-    NOT_APPLIED only).  This function returns the numeric decidable-observation
-    counts in the fixed model; the partial-order claim is confirmed by the
-    disjoint-conclusions audit below.
-    """
-    parts = []
-    for cap in CLASSES:
-        rep = reports[cap]
-        parts.append(f"{cap.value}:decidable={rep.decidable}/{rep.distinct_observations}")
-    return "; ".join(parts)
-
-
-def audit_partial_order(
-    reports: dict[ReconciliationCapability, ClassReport],
-) -> list[str]:
-    """Record the structural facts the paper's partial order rests on.
-
-    Reported as informational lines; no failure here, since the theorem's
-    partial-order claim is a consequence of what the per-class checks already
-    established.  Writing them out keeps the gate's output self-documenting.
-    """
-    lines: list[str] = []
-    auth = reports[ReconciliationCapability.AUTHORITATIVE_READBACK]
-    pos = reports[ReconciliationCapability.POSITIVE_ONLY_READBACK]
-    neg = reports[ReconciliationCapability.NEGATIVE_ONLY_READBACK]
-    noq = reports[ReconciliationCapability.NO_READBACK]
-    lines.append(
-        f"NO_READBACK decidable region is empty ({noq.decidable}/"
-        f"{noq.distinct_observations}): the paper's < bottom."
-    )
-    lines.append(
-        f"AUTHORITATIVE decidable region covers "
-        f"{auth.decidable}/{auth.distinct_observations} observations."
-    )
-    lines.append(
-        "POSITIVE_ONLY and NEGATIVE_ONLY are incomparable: the first can "
-        "conclude APPLIED but never NOT_APPLIED; the second NOT_APPLIED "
-        "(under S0-S5) but never APPLIED.  Partial order at that level."
-    )
-    _ = pos  # Kept for symmetry; the claim is argued above, not counted.
-    return lines
+    """The verdicts each class soundly reached in the model, on one line."""
+    return "; ".join(
+        f"{c.value}: {', '.join(sorted(reports[c].verdicts)) or 'none'}"
+        for c in reports)
 
 
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 def _print_report(reports: dict[ReconciliationCapability, ClassReport]) -> int:
-    failures = 0
-    for cap in CLASSES:
-        report = reports[cap]
-        status = "PASS" if report.ok else "FAIL"
+    for report in reports.values():
         print(
-            f"  {status}  {cap.value}: "
-            f"{report.executions} execs, {report.distinct_observations} obs, "
-            f"{report.decidable} decidable, {report.ambiguous} ambiguous"
+            f"  {'PASS' if report.ok else 'FAIL'}  {report.capability.value}: "
+            f"{report.executions} execs, {report.distinct_observations} "
+            f"reachable obs, {report.decidable} decidable, "
+            f"{report.ambiguous} ambiguous; "
+            f"{report.escalation_cases} outside the model"
         )
-        for problem in report.wrong_conclusion:
-            print(f"        wrong conclusion: {problem}")
-        for problem in report.wrong_ambiguity:
-            print(f"        wrong ambiguity: {problem}")
-        if not report.ok:
-            failures += 1
-    return failures
+        for problem in report.problems:
+            print(f"        {problem}")
+    return sum(not report.ok for report in reports.values())
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
-        "--self-test",
-        action="store_true",
-        help="also run the wrong rules; every one must FAIL the gate",
-    )
+        "--self-test", action="store_true",
+        help="also run the wrong rules; every one must be caught")
     args = parser.parse_args(argv)
-    print("capability-tightness check")
-    print(f"  model: MAX_BASELINE={MAX_BASELINE}, MAX_FOREIGN={MAX_FOREIGN}, "
+    print("capability-tightness: production rule against the paper's model")
+    print(f"  bounds: MAX_BASELINE={MAX_BASELINE}, MAX_FOREIGN={MAX_FOREIGN}, "
           f"STEP_SIZES={STEP_SIZES}")
     print(f"  classes ({len(CLASS_NAMES)}): {', '.join(CLASS_NAMES)}")
-    print()
-    print("real rule (aep_core.core.connector_contract):")
     reports = tightness_report()
     failures = _print_report(reports)
-    print()
-    print("ordering by decidable region: " + ordering(reports))
-    for line in audit_partial_order(reports):
-        print(f"  info: {line}")
+    print(f"verdicts each class can soundly reach: {ordering(reports)}")
 
     if args.self_test:
-        print()
-        print("self-test: deliberately wrong rules must all FAIL this gate")
+        print("self-test: each deliberately wrong rule must be caught")
         for label, wrong in WRONG_RULES:
-            wrong_reports = tightness_report(rule=wrong)
-            caught = any(not r.ok for r in wrong_reports.values())
-            print(
-                f"  {'PASS' if caught else 'FAIL'}  wrong rule caught "
-                f"({'yes' if caught else 'no'}): {label}"
-            )
-            if not caught:
-                failures += 1
+            caught = any(
+                not r.ok for r in tightness_report(rule=wrong).values())
+            print(f"  {'PASS' if caught else 'FAIL'}  "
+                  f"{'caught' if caught else 'NOT caught'}: {label}")
+            failures += not caught
 
     if failures:
-        print()
         print(f"capability-tightness: {failures} failure(s)")
         return 1
-    print()
-    print("capability-tightness: PASS")
+    print("capability-tightness: PASS (implementation matches the stated "
+          "model; not evidence for the proposition)")
     return 0
 
 

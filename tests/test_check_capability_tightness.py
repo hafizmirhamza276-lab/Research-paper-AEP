@@ -1,19 +1,11 @@
 """Tests for ``scripts/check_capability_tightness.py``.
 
-Phase 89 (ICML-theorem).  The script enumerates a finite model of executions
-per capability class, groups them by observation, and checks that AEP's real
-classification rule concludes outside the brute-forced ambiguous region and
-declares ambiguity inside it.  These tests pin:
-
-* every class's enumeration generates at least one execution of each ground
-  truth the class allows and at least one observation reachable from both
-  (the ambiguous region must not be empty for any class the paper names);
-* the real rule is accepted by the gate (what the build runs);
-* every deliberately WRONG rule is caught, which is how we know the gate can
-  fail (docs/26 section 3);
-* the gate's class list is exactly the one ``aep_core`` exports (that list
-  is what the paper's theorem speaks about, and the consistency gate reads
-  it from here).
+The script compares AEP's production recovery rule with the per-class model of
+the paper's Proposition 3. These tests pin that the model holds reachable
+observations only, that the rest is checked for escalation and nothing more,
+that NO-READBACK goes through the production recovery method, that each wrong
+rule is caught, and that the script does not call itself evidence for the
+proposition.
 """
 
 from __future__ import annotations
@@ -28,155 +20,142 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from aep_core.core import intent_recovery  # noqa: E402
 from aep_core.core.connector_contract import (  # noqa: E402
+    PERMITTED_READBACK_RESULTS,
+    ConnectorContractError,
+    ReadbackResult,
     ReconciliationCapability,
+    classify_readback,
 )
-
-from scripts.check_capability_tightness import (  # noqa: E402
-    CLASSES,
-    CLASS_NAMES,
-    CONCLUDE_AMBIGUOUS,
-    CONCLUDE_APPLIED,
-    CONCLUDE_NOT_APPLIED,
-    WRONG_RULES,
-    ordering,
-    real_rule,
-    tightness_report,
+from aep_core.core.intents import (  # noqa: E402
+    UNRESOLVED_INTENT_STATUSES,
+    IntentStatus,
 )
+from scripts import check_capability_tightness as check  # noqa: E402
 
-
-# ---------------------------------------------------------------------------
-# Shape tests: the gate speaks about the same classes the runtime does.
-# ---------------------------------------------------------------------------
+CAP = ReconciliationCapability
 
 
 def test_class_list_matches_runtime():
-    """The gate's classes are exactly the ReconciliationCapability enum."""
-    runtime = tuple(sorted(c.value for c in ReconciliationCapability))
-    assert CLASS_NAMES == runtime, (
-        "The theorem speaks about every class the runtime declares; if a new "
-        "class is added to the enum the check_capability_tightness script "
-        "must enumerate it too."
-    )
-    # And the fixed display order must stay stable so the paper's claim list
-    # does not shuffle on an enum change.
-    assert set(CLASSES) == set(ReconciliationCapability)
+    assert check.CLASS_NAMES == tuple(sorted(c.value for c in CAP))
+    assert set(check.CLASSES) == set(CAP)
 
 
-# ---------------------------------------------------------------------------
-# Per-class model sanity.
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("cap", CLASSES)
-def test_every_class_has_at_least_one_ambiguous_observation(cap):
-    """Each class has observations where both ground truths are reachable.
-
-    If a class's ambiguous region were empty, the maximality part of the
-    theorem would be vacuously true and the gate would never catch a wrong
-    rule that over-concludes on that class.  The paper does not claim any
-    class is fully decidable, so the model must not accidentally imply that.
-    """
-    reports = tightness_report()
-    assert reports[cap].ambiguous > 0, (
-        f"{cap.value} has no ambiguous observation in the brute-forced model; "
-        "the theorem's maximality claim for this class would be vacuous."
-    )
-
-
-@pytest.mark.parametrize("cap", CLASSES)
+@pytest.mark.parametrize("cap", check.CLASSES)
 def test_real_rule_passes_for_every_class(cap):
-    """AEP's real classification rule passes the tightness check per class."""
-    reports = tightness_report()
-    rep = reports[cap]
-    assert rep.ok, (
-        f"The real rule failed the tightness check for {cap.value}: "
-        f"wrong_conclusion={rep.wrong_conclusion!r}, "
-        f"wrong_ambiguity={rep.wrong_ambiguity!r}"
-    )
+    report = check.tightness_report()[cap]
+    assert report.ok, report.problems
 
 
-def test_no_readback_decidable_region_is_empty():
-    """The paper's ordering puts NO_READBACK at the bottom (empty region)."""
-    reports = tightness_report()
-    rep = reports[ReconciliationCapability.NO_READBACK]
-    assert rep.decidable == 0
-    assert rep.ambiguous == 1
+@pytest.mark.parametrize("cap", check.CLASSES)
+def test_every_class_has_an_ambiguous_observation(cap):
+    """Otherwise the maximality half would be checked on nothing."""
+    assert check.tightness_report()[cap].ambiguous > 0
 
 
-def test_authoritative_has_both_confirm_and_refute_observations():
-    """AUTHORITATIVE can conclude APPLIED and NOT_APPLIED on different obs."""
-    reports = tightness_report()
-    rep = reports[ReconciliationCapability.AUTHORITATIVE_READBACK]
-    assert rep.decidable >= 2
+def test_the_model_holds_reachable_observations_only():
+    """No execution stands for a broken contract or a broken assumption."""
+    for cap in (CAP.AUTHORITATIVE_READBACK, CAP.POSITIVE_ONLY_READBACK):
+        seen = {e.observation for e in check.CLASS_ENUMERATORS[cap]()}
+        assert seen <= PERMITTED_READBACK_RESULTS[cap]
+        assert ReadbackResult.CONFLICT not in seen
+    for execution in check.enumerate_negative_only():
+        a0, _, key, a1 = execution.observation
+        assert key == check.AGG_KEY
+        assert a1 is None or a1 >= a0
 
 
-# ---------------------------------------------------------------------------
-# Wrong-rule tests: the gate must FAIL each one.
-# ---------------------------------------------------------------------------
+def test_the_cases_outside_the_model_are_the_ones_the_paper_lists():
+    listed = {(cap, str(obs)) for _, cap, obs in check.ESCALATION_CASES}
+    for cap, obs in (
+        (CAP.AUTHORITATIVE_READBACK, ReadbackResult.CONFLICT),
+        (CAP.POSITIVE_ONLY_READBACK, ReadbackResult.CONFLICT),
+        (CAP.POSITIVE_ONLY_READBACK, ReadbackResult.NOT_APPLIED),
+        (CAP.NEGATIVE_ONLY_READBACK, ReadbackResult.APPLIED),
+        (CAP.NEGATIVE_ONLY_READBACK, check.MISSING_BASELINE),
+    ):
+        assert (cap, str(obs)) in listed
+    reads = [obs for _, _, obs in check.ESCALATION_CASES if type(obs) is tuple]
+    assert any(key != check.AGG_KEY for _, _, key, _ in reads)
+    assert any(a1 < a0 for a0, _, _, a1 in reads)
+    # None of them is also a reachable observation of the model.
+    for _, cap, obs in check.ESCALATION_CASES:
+        assert obs not in [
+            e.observation for e in check.CLASS_ENUMERATORS[cap]()]
 
 
-@pytest.mark.parametrize("label,wrong_rule", list(WRONG_RULES))
+def test_verdict_sets_are_the_paper_ordering():
+    v = check.VERDICT_SETS
+    reached = {c: r.verdicts for c, r in check.tightness_report().items()}
+    assert reached == {c: set(s) for c, s in v.items()}
+    positive, negative = v[CAP.POSITIVE_ONLY_READBACK], v[
+        CAP.NEGATIVE_ONLY_READBACK]
+    assert v[CAP.NO_READBACK] < positive < v[CAP.AUTHORITATIVE_READBACK]
+    assert v[CAP.NO_READBACK] < negative < v[CAP.AUTHORITATIVE_READBACK]
+    assert not positive <= negative and not negative <= positive
+
+
+@pytest.mark.parametrize("label,wrong_rule", check.WRONG_RULES)
 def test_wrong_rule_is_caught(label, wrong_rule):
-    """Each deliberately wrong rule must trigger at least one class failure."""
-    reports = tightness_report(rule=wrong_rule)
-    caught = any(not r.ok for r in reports.values())
-    assert caught, f"the gate did not catch the wrong rule: {label!r}"
+    reports = check.tightness_report(rule=wrong_rule)
+    assert any(not r.ok for r in reports.values()), label
 
 
-# ---------------------------------------------------------------------------
-# A real end-to-end test of the CLI entry point.
-# ---------------------------------------------------------------------------
+# ------------------------------------------- NO-READBACK, production path
 
 
-def test_cli_passes_on_real_rule():
-    """``python scripts/check_capability_tightness.py`` exits 0."""
-    completed = subprocess.run(
-        [sys.executable, "scripts/check_capability_tightness.py", "--self-test"],
-        cwd=str(ROOT),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert completed.returncode == 0, (
-        f"stdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
-    )
-    # The capability class list of the theorem must appear in the output.
-    assert "classes (4)" in completed.stdout
-    for name in CLASS_NAMES:
-        assert name in completed.stdout
-    # And the ordering line.
-    assert "ordering by decidable region" in completed.stdout
+def test_the_classification_function_raises_for_no_readback():
+    """The reason the paper gives for running the recovery method instead."""
+    for result in ReadbackResult:
+        with pytest.raises(ConnectorContractError):
+            classify_readback(CAP.NO_READBACK, result)
 
 
-# ---------------------------------------------------------------------------
-# Ordering / partial-order audit.
-# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("status", sorted(UNRESOLVED_INTENT_STATUSES))
+def test_no_readback_escalates_without_a_query(status):
+    assert check.run_recovery(CAP.NO_READBACK, status) \
+        == check.CONCLUDE_AMBIGUOUS
 
 
-def test_ordering_string_names_every_class_and_is_deterministic():
-    reports = tightness_report()
-    line = ordering(reports)
-    for cap in CLASSES:
-        assert cap.value in line
-    # Called twice on the same report must yield the same string.
-    assert ordering(reports) == line
+def test_the_stand_in_reports_a_query():
+    """A queried class is seen as queried, so the check above can fail."""
+    assert check.run_recovery(
+        CAP.POSITIVE_ONLY_READBACK, IntentStatus.FIRED_UNCONFIRMED
+    ) == check.QUERIED
 
 
-# ---------------------------------------------------------------------------
-# Low-level: outcome labels line up with the paper's three-way vocabulary.
-# ---------------------------------------------------------------------------
+def test_a_changed_production_path_is_caught(monkeypatch):
+    """Drop the NO-READBACK branch from the service: the check must fail."""
+
+    def as_positive_only(connector):
+        declared = connector.reconciliation_capability
+        return (CAP.POSITIVE_ONLY_READBACK
+                if declared is CAP.NO_READBACK else declared)
+
+    monkeypatch.setattr(
+        intent_recovery, "declared_capability", as_positive_only)
+    assert not check.tightness_report()[CAP.NO_READBACK].ok
 
 
-def test_conclude_labels_are_disjoint():
-    assert len({CONCLUDE_APPLIED, CONCLUDE_NOT_APPLIED, CONCLUDE_AMBIGUOUS}) == 3
+# ------------------------------------------------------- what it claims
 
 
-def test_real_rule_never_crashes_on_the_enumerated_executions():
-    """A smoke test: the real rule produces one of the three labels."""
-    from scripts.check_capability_tightness import CLASS_ENUMERATORS
+def test_the_docstring_says_what_is_run_and_what_is_not_shown():
+    text = " ".join(check.__doc__.split())
+    assert "no independent evidence for the proposition" in text
+    assert "``classify_readback`` RAISES for this class" in text
+    assert "recover_intent" in text
+    assert "never a copy" not in text and "theorem" not in text
 
-    for cap in CLASSES:
-        for exe in CLASS_ENUMERATORS[cap]():
-            label = real_rule(exe)
-            assert label in {CONCLUDE_APPLIED, CONCLUDE_NOT_APPLIED, CONCLUDE_AMBIGUOUS}
+
+def test_cli_passes_and_names_every_class():
+    done = subprocess.run(
+        [sys.executable, "scripts/check_capability_tightness.py",
+         "--self-test"],
+        cwd=ROOT, capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "classes (4)" in done.stdout
+    for name in check.CLASS_NAMES:
+        assert name in done.stdout
+    assert "not evidence for the proposition" in done.stdout

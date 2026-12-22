@@ -505,21 +505,21 @@ fi
 echo
 
 # -----------------------------------------------------------------------------
-# 11 Capability characterization theorem (phase 89). Same companion gate the
-#    build runs; re-run here so a skipped build cannot hide a drift between
-#    the paper's theorem and the runtime's classify_readback /
-#    classify_aggregate. The --self-test flag also fails if any of the
-#    deliberately wrong rules stops being caught, i.e. if the gate itself
-#    silently became incapable of failing.
+# 11 The production recovery rule against the per-class model of the paper's
+#    Proposition 3. Same companion check the build runs; re-run here so a
+#    skipped build cannot hide a drift between the paper and aep_core. It is
+#    a test of the implementation, not evidence for the proposition. The
+#    --self-test flag also fails if a deliberately wrong rule stops being
+#    caught, i.e. if the check itself became incapable of failing.
 # -----------------------------------------------------------------------------
-echo "=== 11 Capability characterization theorem (brute-force companion) ==="
-THEOREM_OUT="$SCRATCH/theorem.txt"
+echo "=== 11 Recovery rule agrees with the per-class model (Proposition 3) ==="
+MODEL_OUT="$SCRATCH/capability-model.txt"
 if "${RUNNER[@]}" scripts/check_capability_tightness.py --self-test \
-   > "$THEOREM_OUT" 2>&1; then
-  pass "11 per-class theorem agrees with aep_core's rule" \
-       "$(tail -n 1 "$THEOREM_OUT")"
+   > "$MODEL_OUT" 2>&1; then
+  pass "11 aep_core's recovery rule agrees with the per-class model" \
+       "$(tail -n 1 "$MODEL_OUT")"
 else
-  fail "11 per-class theorem agrees with aep_core's rule" "see $THEOREM_OUT"
+  fail "11 aep_core's recovery rule agrees with the per-class model" "see $MODEL_OUT"
 fi
 echo
 

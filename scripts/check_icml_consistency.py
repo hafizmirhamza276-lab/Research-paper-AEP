@@ -355,13 +355,13 @@ def check_tightness(src: Sources) -> None:
 
 
 def check_theorem_class_list(src: Sources) -> None:
-    """Phase 89: the per-class theorem names every capability tab:capabilities
-    lists, and no others.  The theorem's four classes are the enum values
+    """Phase 89: the per-class characterization names every capability
+    tab:capabilities lists, and no others.  Its four classes are the enum values
     ``scripts/check_capability_tightness.CLASS_NAMES`` exports, which the
     runtime also enforces; here we hold the paper's prose to the same set.
     """
     bad = src.problems.append
-    # Resolve the class list the way the brute-force gate does, so the theorem
+    # Resolve the class list the way the brute-force gate does, so the paper
     # cannot drift from the enum.  Add scripts/ to sys.path so a plain import
     # picks up the sibling module; the inline import keeps the dependency
     # local to this check rather than at module import time.
@@ -400,10 +400,10 @@ def check_theorem_class_list(src: Sources) -> None:
         bad(f"tab:capabilities lists {sorted(normalised)}; "
             f"scripts/check_capability_tightness exports {sorted(expected)}")
 
-    # Theorem block: it must name each of the four classes.
+    # Characterization block: it must name each of the four classes.
     theorem = block(src, "supp:theorem") or ""
     if not theorem:
-        bad("supp:theorem: the capability characterization theorem block is missing")
+        bad("supp:theorem: the capability characterization block is missing")
         return
     theorem_flat = flat(theorem).upper()
     wanted_mentions = {
@@ -414,8 +414,104 @@ def check_theorem_class_list(src: Sources) -> None:
     }
     for enum_name, display in wanted_mentions.items():
         if display not in theorem_flat:
-            bad(f"supp:theorem: the theorem does not mention the "
+            bad(f"supp:theorem: the characterization does not mention the "
                 f"{enum_name} class (looked for {display!r})")
+
+
+#: Phase 90. Wordings of the phase-89 text that claimed more than is proved.
+#: (pattern, why it is wrong); matched on flattened text, any case.
+REMOVED_OVERCLAIMS: tuple[tuple[str, str], ...] = (
+    (r"characteri[sz]ation\W+theorem|theorem\W+(?:per-class|capability)"
+     r"|per-class\W+theorem|(?:textbf|paragraph)\{theorem",
+     "the per-class characterization is a proposition, not a theorem"),
+    (r"main theoretical contribution",
+     "the characterization is not the main theoretical contribution"),
+    (r"corollar(?:y|ies)",
+     "the other three classes follow from the class definitions, not from "
+     "Propositions 1 and 2"),
+    (r"inclusion of (?:their )?decidable regions|by decidable region",
+     "the classes read different evidence; order them by the verdicts each "
+     "can soundly reach"),
+    (r"corroboration failure",
+     "the connector contract does not say which executions return CONFLICT"),
+    (r"never a copy|imports the production classification function directly",
+     "the classification function raises for NO-READBACK; say what is run"),
+)
+#: What the characterization block must say: (pattern, complaint).
+CHARACTERIZATION_MUST_SAY: tuple[tuple[str, str], ...] = (
+    (r"\\paragraph\{Proposition 3 ",
+     "the statement is not headed 'Proposition 3'"),
+    (r"every \\emph\{reachable\} observation",
+     "part (b) does not quantify over reachable observations"),
+    (r"follows largely from the class definitions",
+     "it does not say that three classes follow from their definitions"),
+    (r"\\paragraph\{Unreachable and unspecified observations\}",
+     "the fail-closed cases have no paragraph of their own"),
+    (r"design property[^.]*not part of (?:the )?maximality",
+     "fail-closed handling is not separated from maximality"),
+    (r"\\textsc\{conflict\} means", "CONFLICT is used without a definition"),
+    (r"set of verdicts", "the ordering is not defined by sets of verdicts"),
+    (r"no independent evidence for the proposition",
+     "it does not say the brute force is no independent evidence"),
+    (r"classification function raises",
+     "it does not say the classification function raises for NO-READBACK"),
+)
+
+
+def check_characterization(src: Sources) -> None:
+    """Phase 90: the characterization claims what is proved and no more."""
+    bad = src.problems.append
+    for name, text in src.files.items():
+        prose = flat(text)
+        for pattern, why in REMOVED_OVERCLAIMS:
+            for m in re.finditer(pattern, prose, re.I):
+                bad(f"{name}: {m.group(0)!r}: {why}")
+        # Maximality holds over reachable observations, wherever it is stated.
+        for sentence in sentences(text):
+            if re.search(r"region is maximal", sentence) \
+                    and "reachable" not in sentence:
+                bad(f"{name}: maximality without 'reachable': "
+                    f"{sentence[:90]!r}")
+
+    body = flat(block(src, "supp:theorem") or "")
+    if not body:
+        bad("supp:theorem: the characterization block is missing")
+        return
+    for pattern, complaint in CHARACTERIZATION_MUST_SAY:
+        if not re.search(pattern, body):
+            bad(f"supp:theorem: {complaint}")
+    # The maximality proof may not lean on an execution that breaks an
+    # assumption: those observations belong to the fail-closed paragraph.
+    proof = re.search(r"\\paragraph\{Proof.*?(?=\\paragraph\{|$)", body)
+    if not proof:
+        bad("supp:theorem: no paragraph headed 'Proof'")
+    else:
+        if m := re.search(r"violates S\d|misrouted|only as a defect|a_1 < a_0",
+                          proof.group(0)):
+            bad(f"supp:theorem: the proof uses an unreachable observation: "
+                f"{m.group(0)!r}")
+        # Both executions for every record recovery runs on, by how it arose.
+        for case in (r"\textsc{about-to-fire}: the worker",
+                     r"\textsc{fired-unconfirmed}, written by the worker",
+                     r"\textsc{fired-unconfirmed}, written by recovery"):
+            if case not in proof.group(0):
+                bad(f"supp:theorem: the proof gives no pair of executions for "
+                    f"the record {case!r}")
+
+    # Both short statements carry the same two qualifications.
+    for name, where in (
+        ("contribution C2", "sections/01-introduction.tex"),
+        ("Section 4.3", "sections/04-protocol.tex"),
+    ):
+        hits = [p for p in paragraphs(src.files[where])
+                if "per-class characterization" in p]
+        if not hits:
+            bad(f"{name}: the per-class characterization is missing")
+        for para in hits:
+            for need in ("reachable", "class definitions", "same evidence"):
+                if need not in para:
+                    bad(f"{name}: the characterization is stated without "
+                        f"{need!r}")
 
 
 # ---------------------------------------------------------------- pointers
@@ -524,8 +620,10 @@ def check_model(src: Sources) -> None:
 CHECKS = (
     ("scoped claims", check_claims),
     ("tightness claims as wide as Proposition 2", check_tightness),
-    ("per-class theorem names every capability the enum declares",
+    ("per-class characterization names every capability the enum declares",
      check_theorem_class_list),
+    ("the characterization claims no more than is proved",
+     check_characterization),
     ("pointers reach what they promise", check_pointers),
     ("counts and tables agree with formal/configs", check_model),
 )

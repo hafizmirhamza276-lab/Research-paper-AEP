@@ -768,164 +768,165 @@ retry, and one that confirms errs on the second, a lost effect. \hfill$\square$
 These are paper proofs. The model checker checks the rule over a bounded state
 space; it does not check the propositions in general.
 
-\subsection{The capability characterization theorem (all four classes)}
+\subsection{The capability characterization (all four classes)}
 \label{supp:theorem}
 
-Propositions~1 and~2 above pin the \textsc{negative-only-readback} class.
-We state the per-class generalization here, as paper proofs. It is the
-paper's main theoretical contribution, and its two parts match the two
-parts of the body statement: part~(a) is the soundness of the recovery
-rule in the lower and upper blocks of \cref{tab:classification}; part~(b)
-is the maximality of that rule's decidable region over the evidence the
-class declares.
+This subsection states, for every capability class, what AEP's recovery rule
+concludes and where no sound rule over the same evidence could. For \textsc{authoritative},
+\textsc{positive-only} and \textsc{no-readback} the result follows largely from
+the class definitions, because the class declares what its endpoint may answer.
+The non-trivial content is Propositions~1 and~2, which are the
+\textsc{negative-only-readback} case.
 
-\paragraph{Observation model} A recovery rule is a total function from an
-intent record $R$ and the class's declared evidence $E$ to one of the three
-terminal verdicts $\{\textsc{confirmed}, \textsc{refuted}, \textsc{ambiguous}\}$;
-non-terminal \textsc{retry} (unknown, budget remaining) is handled here as
-\textsc{ambiguous}, since it draws no conclusion that a maximality argument
-could contradict. $E$ is class-specific:
+\paragraph{Records} Recovery runs only on an \emph{unresolved} intent record
+$R$, one whose status is \textsc{about-to-fire} or \textsc{fired-unconfirmed},
+once it is eligible. The result covers those records and no others: a resolved
+record is never reconsidered, and without a record recovery has nothing to act
+on. $R$ is the intent record alone. The dispatch authorization is a separate
+key that expires, and recovery does not read it.
+
+\paragraph{Observation model} A recovery rule maps $R$ and the class's evidence
+$E$ to \textsc{confirmed}, \textsc{refuted} or \textsc{ambiguous}. A budgeted
+retry draws no conclusion and counts as \textsc{ambiguous} here. The evidence,
+and what each class assumes about it, is:
 \begin{itemize}
-\item \textsc{authoritative}: one read-back result in
-      $\{\textsc{applied}, \textsc{not-applied}, \textsc{unknown},
-      \textsc{conflict}\}$.
-\item \textsc{positive-only}: one read-back result in
-      $\{\textsc{applied}, \textsc{unknown}, \textsc{conflict}\}$;
-      \textsc{not-applied} is a named contract violation.
-\item \textsc{negative-only-readback}: the durable baseline
-      $(\mathit{aggregate\_key}, a_0, d)$ of $R$, and a read $(\mathit{key'},
-      a_1)$ with $a_1 \in \mathbb{N} \cup \{\bot\}$ ($\bot$ meaning an
-      unusable read).
-\item \textsc{no-readback}: $E$ is empty; recovery issues no query.
+\item \textsc{authoritative}: one read-back result, \textsc{applied},
+      \textsc{not-applied} or \textsc{unknown}. The endpoint answers
+      \textsc{applied} only if the call was applied and \textsc{not-applied}
+      only if it was not and will not be.
+\item \textsc{positive-only}: one read-back result, \textsc{applied} or
+      \textsc{unknown}. The endpoint answers \textsc{applied} only if the call
+      was applied; absence is reported as \textsc{unknown}.
+\item \textsc{negative-only-readback}: the baseline
+      $(\mathit{aggregate\_key}, a_0, d)$ in $R$ and one read of the aggregate,
+      which returns its key and $a_1 \in \mathbb{N} \cup \{\bot\}$, where
+      $\bot$ is an unusable read. S0--S5 hold, and foreign writers may raise
+      the aggregate by any positive amount.
+\item \textsc{no-readback}: $E$ is empty, because recovery issues no query.
 \end{itemize}
-A rule is \emph{sound} on a class iff, whenever it returns \textsc{confirmed}
-on $E$ there is no execution of the protocol consistent with $(R, E)$ in
-which the call was not applied, and whenever it returns \textsc{refuted}
-there is no execution consistent with $(R, E)$ in which the call was
-applied. The protocol's model of execution is the one used throughout the
-paper (\cref{app:model-failure,app:protocol-ordering}); the
-\textsc{negative-only-readback} class adds S0--S5 and lets foreign writers
-raise the aggregate by any positive amount.
+In every class that is queried, a query may also fail, whether or not the call
+was applied. The result is then \textsc{unknown}, or $a_1 = \bot$; S0--S5
+constrain the value a read returns, and $\bot$ returns none.
 
-\paragraph{Theorem (per-class characterization)} \emph{For each capability
-class $C$, let $R_C$ be AEP's recovery rule on class $C$
-(\cref{tab:classification}, in full the rule of \cref{sec:p2} together with
-\cref{sec:protocol-negonly} for \textsc{negative-only-readback}). Then:}
+An observation $(R, E)$ is \emph{reachable} for a class if some execution of the
+protocol that satisfies that class's assumptions produces it. A rule is
+\emph{sound} on a class if, whenever it returns \textsc{confirmed} on a
+reachable observation, the call was applied in every such execution that
+produces the observation, and whenever it returns \textsc{refuted}, in none.
+
+\paragraph{Proposition 3 (per-class characterization)} \emph{For each capability
+class $C$, let $\mathcal{A}_C$ be AEP's recovery rule on $C$
+(\cref{tab:classification}). Then:}
 \begin{itemize}
-\item[\textbf{(a)}] \emph{$R_C$ is sound.}
-\item[\textbf{(b)}] \emph{For every $(R, E)$ outside the region where $R_C$
-      returns \textsc{confirmed} or \textsc{refuted}, there are two
-      executions of the protocol satisfying the class's stated assumptions,
-      one with the call applied and one not, that produce the same
-      $(R, E)$. Hence no sound rule over the same evidence can conclude
-      \textsc{confirmed} or \textsc{refuted} on $(R, E)$, and the
-      declared-ambiguity residual of $R_C$ is exactly that region.}
+\item[\textbf{(a)}] \emph{$\mathcal{A}_C$ is sound.}
+\item[\textbf{(b)}] \emph{For every \emph{reachable} observation $(R, E)$ on
+      which $\mathcal{A}_C$ returns \textsc{ambiguous}, two executions that
+      satisfy the assumptions of $C$ produce $(R, E)$, one with the call applied
+      and one not. Hence no sound rule over the same evidence concludes on
+      $(R, E)$.}
 \end{itemize}
 
-\paragraph{Proof, class by class}
+\paragraph{Proof} \emph{Step 1: the record.} Every unresolved record is written
+identically by an execution in which the call is applied and by one in which it
+is not. There are three ways such a record arises.
+\begin{itemize}
+\item \textsc{about-to-fire}: the worker stopped before resolving the intent.
+      In one execution it dies before transmitting. In the other it dies after
+      transmitting, and the request is applied before the reconciliation delay
+      ends. Nothing is written to $R$ between those two points
+      (\cref{supp:provable}).
+\item \textsc{fired-unconfirmed}, written by the worker. The record says that
+      the call raised an exception or that the response was not a declared
+      value, and does not keep the response. For an exception, the request is
+      lost before the provider applies it in one execution, and is applied with
+      its response lost in the other. For an undeclared value, the endpoint
+      returns the same value in both, which the model allows because the policy
+      attaches no meaning to it (\cref{sec:model-endpoint}).
+\item \textsc{fired-unconfirmed}, written by recovery, either when it claims an
+      \textsc{about-to-fire} record or when it schedules a retry after a query
+      that settled nothing. Extend the pair of the earlier record by the same
+      recovery write, with the same uninformative result in both executions.
+\end{itemize}
+The proof sketch of Proposition~2 uses the first pair and the exception pair; the
+other two cases complete it for every unresolved record.
 
-\textsc{authoritative}. (a) By the class's defining property
-(\cref{tab:capabilities}): a reachable \textsc{applied} read-back arises
-only when the call was applied, and \textsc{not-applied} only when it was
-not. So $R_C$'s rule (\textsc{applied} $\to$ \textsc{confirmed},
-\textsc{not-applied} $\to$ \textsc{refuted}) is sound by construction.
-\textsc{conflict} and \textsc{unknown} $\to$ \textsc{ambiguous} is vacuously
-sound.
+\emph{Step 2: the evidence.} Take the pair that Step~1 gives for $R$.
 
-(b) The decidable region is $\{\textsc{applied}, \textsc{not-applied}\}$.
-For $E = \textsc{unknown}$ (transport failure) the two executions of
-Proposition~2 (worker died before transmission; worker transmitted,
-applied, response lost) leave the same $R$ and both produce
-\textsc{unknown} when the read-back itself raises or returns an
-unparseable value, so the recovery degrades to \textsc{unknown} and the
-observation is the same. For $E = \textsc{conflict}$, either execution is
-extended by the connector's own corroboration failure (a second read-back
-for the same identifier, a mismatched record) with the same $R$ in both.
-So \textsc{unknown} and \textsc{conflict} are in the ambiguous residual,
-and so is every other non-$\{$\textsc{applied}, \textsc{not-applied}$\}$
-evidence.
+\textsc{authoritative}. (a) Both conclusions are the class's definition.
+(b) The rule is \textsc{ambiguous} only on \textsc{unknown}; let the query fail
+in both executions.
 
-\textsc{positive-only}. (a) \textsc{applied} $\to$ \textsc{confirmed} is
-sound by the class's defining property (presence is proof). The
-\textsc{not-applied} branch of $R_C$ is a named contract violation, mapped
-to \textsc{ambiguous}: vacuously sound. \textsc{conflict} and
-\textsc{unknown} $\to$ \textsc{ambiguous} are vacuously sound.
+\textsc{positive-only}. (a) \textsc{applied} implies applied by the class's
+definition, and the rule never returns \textsc{refuted} for this class. (b) The rule is
+\textsc{ambiguous} only on \textsc{unknown}. In the applied execution the query
+fails; in the other the endpoint reports the absent call as \textsc{unknown}.
 
-(b) The decidable region is $\{\textsc{applied}\}$. For $E = \textsc{unknown}$
-the two executions of Proposition~2 produce the same $R$. The
-positive-only lookup in the applied execution returns \textsc{unknown}
-because of transport failure; in the not-applied execution it returns
-\textsc{unknown} because the class \emph{cannot} prove absence --- the
-defining property makes \textsc{unknown} a legitimate answer for an absent
-call. For $E = \textsc{conflict}$ the same construction applies. For
-$E = \textsc{not-applied}$ the class cannot soundly produce the value, so
-the observation is reached from both ground truths only as a defect, and
-the rule declares ambiguity.
+\textsc{negative-only-readback}. (a) The rule returns \textsc{refuted} only when
+$a_1 - a_0 < d$, which is Proposition~1, and never returns \textsc{confirmed}.
+(b) By S0, S1, S3 and S5 a reachable observation has a baseline, the recorded
+key, and either $a_1 = \bot$ or $a_1 \ge a_0$. For $a_1 = \bot$ let the read fail
+in both executions. For $a_1 \ge a_0 + d$ use Proposition~2, whose foreign
+writes apply to each pair of Step~1.
 
-\textsc{negative-only-readback}. (a) \textbf{Soundness is Proposition~1.}
-The branches of $R_C$ for this class (lower block of \cref{tab:classification})
-exhaust every $(R, E)$: a missing baseline, an aggregate-key mismatch, an
-$a_1 < a_0$ regression and an unusable observation all map to
-\textsc{ambiguous} (or budgeted \textsc{retry}); the only \textsc{refuted}
-branch is $a_1 - a_0 < d$, which Proposition~1 proves sound under S0--S5.
-\textsc{confirmed} is unreachable by construction (an aggregate rise
-cannot be told apart from a foreign write).
+\textsc{no-readback}. (a) The rule never concludes. (b) $E$ is empty, so the
+pair of Step~1 already is the two executions, for every unresolved record.
+\hfill$\square$
 
-(b) \textbf{Maximality is Proposition~2.} For every $(R, (a_0, d, \mathit{key},
-a_1))$ with $a_1 \ge a_0 + d$, Proposition~2 constructs two executions
-satisfying S0--S5 that produce the same observation. For $a_1 = \bot$
-(unusable read) both executions produce the same durable record
-(Proposition~2's construction up to the read-back), and recovery's read
-returning no value is a transport fact independent of the ground truth.
-For $\mathit{key'} \ne \mathit{key}$ in $R$ (the S0 check the rule performs
-on the read) both executions are witnessed by the same durable record plus
-a misrouted read on either side. For $a_1 < a_0$ (an S1/S5 alarm), both
-executions reach the regression by extending Proposition~2's constructions
-with a compaction or rollback that violates S1; the rule declares
-\textsc{ambiguous} rather than reading the regression as a refutation.
+\paragraph{Unreachable and unspecified observations} The rule is total, so it
+also answers observations that Proposition~3 leaves out. It escalates each of
+them to \textsc{permanently-ambiguous}. That is a design property, the
+fail-closed handling of a broken contract, and not part of maximality: we do not
+claim that two executions exist for them, or that no rule could conclude there.
+Unreachable, because a contract or an assumption was broken:
+\begin{itemize}
+\item \textsc{not-applied} from a \textsc{positive-only} endpoint, which the
+      class may not assert;
+\item \textsc{applied} from a \textsc{negative-only-readback} endpoint, for the
+      same reason. Recovery compares raw aggregate values for this class and so
+      never receives the value; the classification function would escalate it;
+\item for \textsc{negative-only-readback}, a record with no baseline (against
+      S3), a read that carries another aggregate's key (against S0), and
+      $a_1 < a_0$ (against S1 or S5).
+\end{itemize}
+Unspecified: \textsc{conflict} means that the connector found evidence about the
+call that contradicts itself, such as more than one matching record. The
+connector contract permits the value and maps it to escalation, but does not say
+in which executions it may be returned. Our mock provider, for one, returns it
+only when more than one applied record matches. We therefore claim nothing about
+what a sound rule could conclude from it.
 
-\textsc{no-readback}. (a) $R_C$ returns \textsc{ambiguous} on every
-$(R, \emptyset)$; vacuously sound.
+\paragraph{Ordering of the classes} The classes read different kinds of
+evidence, so we compare them by what they can conclude. Let $V(C)$ be the set of
+verdicts, out of \textsc{confirmed} and \textsc{refuted}, that a sound rule can
+return on some reachable observation of $C$. By Proposition~3, $V(C)$ is empty
+for \textsc{no-readback}, contains only \textsc{confirmed} for
+\textsc{positive-only} and only \textsc{refuted} for
+\textsc{negative-only-readback}, and contains both for \textsc{authoritative}.
+Ordered by inclusion of these sets, \textsc{no-readback} is below the other three,
+\textsc{authoritative} is above them, and \textsc{positive-only} and
+\textsc{negative-only-readback} are incomparable. This is the order drawn in
+\cref{fig:capability-lattice}. It says which verdicts a class can reach, not how
+often it reaches them.
 
-(b) The decidable region is empty. For any execution with the call applied,
-removing the external effect while leaving the worker's trace up to the
-last durable write identical produces an execution in which the call was
-not applied (the construction of Proposition~2 restricted to the pre-dispatch
-side; the post-dispatch executions of Proposition~2 fall through to
-\textsc{no-readback} because no query is ever made). Both executions
-produce the same $R$ and the same empty $E$. So every observation is in
-the ambiguous residual.
+\paragraph{What the companion check does and does not establish} A companion
+check enumerates a small finite model per class, groups the executions by
+observation, and fails if the production code concludes on an observation that
+both ground truths produce, or does not conclude on one that only one of them
+produces. The enumeration is written by hand from the assumptions above. The
+check therefore tests the implementation against the stated model, and is no
+independent evidence for the proposition.
 
-\paragraph{Ordering of the classes by decidable region} Order the classes
-by inclusion of their decidable regions on a common observation space
-(each class's $E$ embedded into the union). Then
-\textsc{no-readback} $<$ \textsc{positive-only} $<$ \textsc{authoritative}
-and \textsc{no-readback} $<$ \textsc{negative-only-readback} $<$
-\textsc{authoritative}. \textbf{The pair
-$\{\textsc{positive-only}, \textsc{negative-only-readback}\}$ is
-incomparable}: the first can conclude \textsc{confirmed} (on
-\textsc{applied}) but never \textsc{refuted}; the second can conclude
-\textsc{refuted} (on $a_1 - a_0 < d$ under S0--S5) but never
-\textsc{confirmed}. The ordering is partial, and that incomparability is
-where it is partial; it is why no single class dominates the other three.
-
-\paragraph{What the brute force does and does not establish} A companion
-gate imports the production classification function directly (never a
-copy) and enumerates a small finite model per class: a small range of
-baselines, two step sizes, and $a_1$ over a window that exercises every
-transition of the rule for \textsc{negative-only-readback}, with the
-analogous enumeration for the two querying classes and a single
-``no-query'' observation for \textsc{no-readback}. It groups executions
-by observation, computes the brute-forced ambiguous region as the set of
-observations both ground truths reach, and refuses when the rule concludes
-on an ambiguous observation or stays ambiguous on a decidable one. A
-self-test battery of deliberately wrong rules --- \textsc{positive-only}
-answering \textsc{refuted} on absence, \textsc{no-readback} answering
-anything, \textsc{negative-only-readback} refuting on $a_1 - a_0 \le d$,
-and \textsc{authoritative} confirming on \textsc{unknown} --- is each
-caught, which is how we know the gate can fail. The brute force is a
-bounded companion to the paper proofs above; it does not prove the theorem
-for every execution the model admits, and no mechanized proof is claimed.
+What it runs of the production code depends on the class. For
+\textsc{authoritative} and \textsc{positive-only} it calls the production
+classification function, and for \textsc{negative-only-readback} the production
+aggregate comparison. For \textsc{no-readback} the classification function raises,
+because the class must never be queried. There the check runs the production
+recovery method on both unresolved statuses, with in-memory stand-ins for the
+store, the lease, the barrier and the connector, and requires that it escalates
+without a query. The unreachable and unspecified observations are checked
+separately, and only for escalation. Deliberately wrong rules, among them one
+that refutes on $a_1 - a_0 \le d$ and one that reads $a_1 < a_0$ as a refutation,
+must each be caught. The model is bounded, and no mechanized proof is claimed.
 
 \subsection{The class in the model checker}
 
@@ -1301,10 +1302,10 @@ happen''.
 \caption{Endpoint reconciliation capability, the four declared classes. Each
 row's right-hand column is what recovery can conclude \emph{for an endpoint of
 that declared class}, from the evidence that class provides; it is not a
-ceiling across classes. Only for \textsc{negative-only-readback} is it a
-proposition, proved tight under S0--S5 when foreign writers may raise the
-aggregate (\cref{sec:protocol-negonly}); the other three rows restate what the
-class is declared to answer. \Cref{fig:capability-lattice} is the body-side
+ceiling across classes. Only for \textsc{negative-only-readback} does it need
+more than the class definition: it is proved tight under S0--S5 when foreign
+writers may raise the aggregate (Propositions~1 and~2, \cref{supp:negonly}); the
+other three rows restate what the class is declared to answer. \Cref{fig:capability-lattice} is the body-side
 figure of the same mapping.}
 \label{tab:capabilities}
 \small

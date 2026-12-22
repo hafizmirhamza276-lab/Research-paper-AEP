@@ -1277,6 +1277,9 @@ edited before commit.
 
 ## 22 Phase 89 (ICML-theorem): capability characterization and its gate
 
+*Superseded in part by section 23: the result is now a proposition, its scope
+is reachable observations, and the gate below was rewritten.*
+
 Phase 89 turns the paper's per-class claim into a theorem for all four
 capability classes (`AUTHORITATIVE_READBACK`, `POSITIVE_ONLY_READBACK`,
 `NEGATIVE_ONLY_READBACK`, `NO_READBACK`) and pairs it with an executable
@@ -1331,4 +1334,40 @@ abstract was shortened by two words to keep the column wrapping that
 the observation model, the ordering discussion and the brute-force
 paragraph all live in the appendix, which ICML counts as unlimited.
 
+## 23 Phase 90 (theorem-fix): the characterization, corrected
 
+A review found that the phase-89 theorem claimed more than its proof showed.
+Each defect was checked against the source and held. The label `supp:theorem`
+is kept, so old pointers still resolve; the text under it is Proposition 3.
+
+### 23.1 What changed in the claim
+
+- It is a proposition. For `AUTHORITATIVE`, `POSITIVE_ONLY` and `NO_READBACK`
+  it follows largely from the class definitions; the non-trivial content is
+  Propositions 1 and 2.
+- Maximality is stated for *reachable* observations only: those produced by an
+  execution that satisfies the class's assumptions.
+- `NOT_APPLIED` under positive-only, `APPLIED` under negative-only, a missing
+  baseline, a foreign aggregate key and `a1 < a0` are unreachable. `CONFLICT` is
+  unspecified: the connector contract permits it without saying which executions
+  may return it. All of them escalate, as a design property.
+- The proof gives both executions for each way an unresolved record can arise.
+- The classes are ordered by the verdicts each can soundly reach.
+
+### 23.2 The gate
+
+`scripts/check_capability_tightness.py` now enumerates reachable observations
+only and checks the others for escalation (`ESCALATION_CASES`). For
+`NO_READBACK`, `classify_readback` raises, so the script runs the production
+`IntentRecoveryService.recover_intent` with in-memory stand-ins and requires
+escalation without a query. The enumeration is hand-written from the
+proposition's own assumptions: the gate tests the implementation against the
+stated model and is no independent evidence for the proposition.
+
+### 23.3 Keeping the overclaims out
+
+`scripts/check_icml_consistency.py` has a sixth group, `the characterization
+claims no more than is proved`. `REMOVED_OVERCLAIMS` lists wordings that may not
+return; `CHARACTERIZATION_MUST_SAY` lists the qualifications the block must
+carry. `tests/test_check_icml_consistency.py` puts each defect back (the `p90-*`
+entries) and requires the matching complaint.

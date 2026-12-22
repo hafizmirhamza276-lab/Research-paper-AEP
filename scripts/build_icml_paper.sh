@@ -384,17 +384,14 @@ if ! "${RUNNER[@]}" scripts/check_icml_consistency.py \
   failures=$((failures + 1))
 fi
 
-# Phase 89 (ICML-theorem). The per-class characterization theorem is the
-# paper's main theoretical contribution; this gate enumerates a small finite
-# model of executions per capability class, groups by observation, and
-# refuses when the real classification rule concludes outside the brute-forced
-# ambiguous region or stays ambiguous on a decidable one. Also runs the
-# self-test battery of wrong rules -- each one must FAIL, which is how we
-# know the gate can fail (docs/26 section 3). Reads the real
-# ``classify_readback``/``classify_aggregate``, never a copy, so a change to
-# the rule must be re-proved against the theorem.
+# Phase 89, corrected in phase 90. Runs the production recovery rule against
+# the per-class model of the paper's Proposition 3 (a bounded, hand-written
+# enumeration) and requires escalation on every observation outside it. This
+# tests the implementation against the stated model; it is no evidence for the
+# proposition. --self-test also runs deliberately wrong rules, each of which
+# must be caught (docs/26 section 3).
 echo
-echo "=== capability characterization theorem (brute-force companion) ==="
+echo "=== recovery rule agrees with the per-class model (Proposition 3) ==="
 if ! "${RUNNER[@]}" scripts/check_capability_tightness.py --self-test; then
   failures=$((failures + 1))
 fi
