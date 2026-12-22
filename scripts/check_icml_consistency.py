@@ -1,0 +1,499 @@
+r"""Fail when the ICML body, its appendix and the formal model disagree.
+
+Phase 88. The phase-87 scouting report listed sentences a reviewer could quote
+against each other: a claim stated without its scope in one place and with it
+in another, a pointer to a section whose content had moved to the appendix, a
+"per class" result where one class is proved. LaTeX, the number gates and the
+figure gates are all silent about these, because each sentence is well formed
+and each number is right. This gate reads the SOURCES (abstract, sections,
+appendix, the generated macros and ``formal/configs/*.cfg``) and holds each of
+those claims to the thing that decides it.
+
+Three kinds of check:
+
+* **claims** -- a sentence that makes a scoped claim must carry its scope.
+  Where a frozen value or a TLC expectation is what makes the scope necessary,
+  the check reads that value and applies only while it holds.
+* **pointers** -- "X explains Y" must point at a block that contains Y. Each
+  entry of ``POINTERS`` names the sentence and a pattern the target must
+  contain; the target is found by its label.
+* **counts and model** -- the tables of configurations that must fail, and the
+  list of assumptions in contribution C3, against the ``EXPECT`` lines; the
+  number of compared mechanisms against the rows of the comparison table.
+
+What it does not do: it does not decide whether a sentence is true, and it
+does not cover claims that depend on facts outside the repository.
+
+Usage:
+    python scripts/check_icml_consistency.py
+    python scripts/check_icml_consistency.py --paper DIR --generated DIR \
+        --formal DIR        # e.g. a scratch copy, or an extracted old tree
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+#: TLC invariant -> the words the paper's tables use for it.
+INVARIANT_WORDS = {
+    "P1_VersionMonotone": "P1 monotonicity",
+    "NoLostEffect": "no lost effect",
+    "NoUndetectedDuplicate": "no undetected duplicate",
+    "S3_BaselineDurableBeforeDispatch": "baseline durable before dispatch",
+}
+#: The negative-only class's boundary configurations, by assumption removed.
+BOUNDARY_CONFIGS = {
+    "S0": "negative-only-wrong-aggregate",
+    "S1": "negative-only-nonmonotone",
+    "S3": "negative-only-no-barrier",
+    "S5": "negative-only-stale",
+}
+NUMBER_WORDS = {
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+    "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+}
+
+#: (name, pattern of the pointing sentence with the label list as group 1,
+#: pattern at least one target block must contain).
+_REF = r"\\[Cc]ref\{([^}]*)\}"
+POINTERS: tuple[tuple[str, str, str], ...] = (
+    ("Table 1 caption: why the systems pool different crash points",
+     r"crash points, for the reasons in " + _REF,
+     r"excluded from every pooled baseline rate"),
+    ("Table 1 caption: the bound on the zero counts",
+     r"pooled over the three capabilities and is in " + _REF,
+     r"\\AblationZeroUpperRun"),
+    ("RQ1: AEP-full's bound beside the baseline rates",
+     r"\\AblationZeroUpperRun\{\}\\% \(" + _REF,
+     r"\\AblationZeroUpperRun"),
+    ("RQ1: the lost effects under stale reads",
+     r"\\NegOnlyDisagreeUnsound\{\} effects \(" + _REF,
+     r"\\NegOnlyDisagreeUnsound"),
+    ("RQ1: what the rate above the floor depends on",
+     r"the rate above that floor also depends.*?" + _REF,
+     r"depends on how the read-back is keyed"),
+    ("N1 design: why the stale-read knob is safe on a_0",
+     r"\(" + _REF + r" explains why this is safe and inert",
+     r"at \$\\rho=0\$ it is inert"),
+    ("comparison table: the subsections that are its rows in prose",
+     r"three subsections of " + _REF + r" are this table's rows",
+     r"The three subsections below are the three questions"),
+    ("comparison table caption: the three questions",
+     r"organized by the three questions of " + _REF,
+     r"The three subsections below are the three questions"),
+    ("third barrier: where the negative result is stated",
+     _REF + r" reports the negative result",
+     r"unresolvable from the store"),
+    ("crash-point table: what was delivered instead",
+     _REF + r" states what was delivered instead",
+     r"What was delivered at"),
+    ("re-collected crash point: the watchdog delivery",
+     _REF + r" records that the five baselines'",
+     r"watchdog"),
+    ("related work: the engine's rates and bounds",
+     _REF + r" reports the rates, what produced them",
+     r"Four things bound this"),
+    ("threats: the production engine run",
+     _REF + r" reports the production engine run",
+     r"Four things bound this"),
+    ("recovery latency as a cost of the timing gate",
+     _REF + r" records that as a cost of the gate",
+     r"recovery-latency distributions are not reported"),
+    ("the reconciliation delay's counterexample",
+     r"\\TlcStepsNoReconcileDelay\{\} steps \(" + _REF,
+     r"The reconciliation delay"),
+    ("the four-session design that rejects",
+     _REF + r" reports the same design rejecting",
+     r"same design rejects under the \$t\$-analysis"),
+    ("matrix coverage headline",
+     _REF + r" states the headline coverage",
+     r"\\MatrixPlanRuns"),
+    ("measurement incidents, one sentence each",
+     _REF + r" states each of these in one",
+     r"merged stale event shards"),
+    ("the traces reproduced from the harness",
+     _REF + r" reproduces failures in baselines",
+     r"Trace 1"),
+)
+
+#: Followed when present, not required: the IEEE caption's own pointers, which
+#: are right in paper/ and wrong here, so this tree may not carry them back in.
+OPTIONAL_POINTERS: tuple[tuple[str, str, str], ...] = (
+    ("outcomes caption: 'says why' the pooling differs",
+     _REF + r" says why", r"excluded from every pooled baseline rate"),
+    ("outcomes caption: where the zero-event bound is",
+     _REF + r" puts both zero-event rates in", r"\\AblationZeroUpperRun"),
+)
+
+_HEADING = re.compile(r"\\(section|subsection|subsubsection)\*?\{")
+_LEVEL = {"section": 1, "subsection": 2, "subsubsection": 3}
+
+
+def strip_comments(text: str) -> str:
+    """Drop whole-line and trailing comments, keep every other newline."""
+    text = re.sub(r"(?m)^[ \t]*%.*\n?", "", text)
+    return re.sub(r"(?<!\\)%.*", "", text)
+
+
+def flat(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def sentences(text: str) -> list[str]:
+    """Split flattened prose. A bold lead-in ending in '.}' ends a sentence."""
+    return [s for s in re.split(r"(?<=[.;!?])\}?\s+(?=[\\A-Z$`(])", flat(text))
+            if s]
+
+
+def paragraphs(text: str) -> list[str]:
+    return [flat(p) for p in re.split(r"\n\s*\n", text) if p.strip()]
+
+
+def select_branch(text: str, sources: str) -> str:
+    r"""A generated file as THIS tree typesets it.
+
+    ``table-outcomes.tex`` carries an IEEE and an ICML caption and picks by
+    ``\ifdefined\Icml...``; the ICML pointers are macros the sections define.
+    """
+    defined = dict(re.findall(
+        r"(?m)^\\newcommand\{\\(Icml\w+)\}\{(.*)\}\s*$", sources))
+
+    def pick(m: re.Match[str]) -> str:
+        wanted = m.group(2) is None          # no \else: kept when defined
+        return m.group(3) if (m.group(1) in defined) == wanted else ""
+
+    text = re.sub(r"(?s)\\ifdefined\\(Icml\w+)(\\else)?(.*?)\\fi\b", pick, text)
+    for name, value in defined.items():
+        text = text.replace(f"\\{name}{{}}", value)
+    return text
+
+
+@dataclass
+class Sources:
+    files: dict[str, str]                 # comment-free, by display name
+    raw: dict[str, str]                   # with comments
+    macros: dict[str, str]
+    expect: dict[str, tuple[str, str]]    # config -> (pass|fail, property)
+    problems: list[str] = field(default_factory=list)
+
+    def all_text(self) -> str:
+        return "\n\n".join(self.files.values())
+
+
+def load(paper: Path, generated: Path, formal: Path) -> Sources:
+    raw: dict[str, str] = {}
+    main = (paper / "main.tex").read_text(encoding="utf-8")
+    found = re.search(r"(?ms)^\\begin\{abstract\}(.*?)^\\end\{abstract\}", main)
+    if not found:
+        raise SystemExit("check_icml_consistency: no abstract in main.tex")
+    raw["abstract"] = found.group(1)
+    for path in sorted((paper / "sections").glob("*.tex")):
+        raw[f"sections/{path.name}"] = path.read_text(encoding="utf-8")
+    raw["appendix.tex"] = (paper / "appendix.tex").read_text(encoding="utf-8")
+    # The generated tables the paper really inputs, and no others.
+    for text in list(raw.values()):
+        for stem in re.findall(r"\\input\{generated/([\w-]+)\}",
+                               strip_comments(text)):
+            path = generated / f"{stem}.tex"
+            if path.is_file():
+                raw[f"generated/{stem}.tex"] = select_branch(
+                    path.read_text(encoding="utf-8"), "\n".join(raw.values()))
+
+    macros: dict[str, str] = {}
+    for name in ("numbers.tex", "numbers-n1.tex"):
+        macros.update(re.findall(
+            r"(?m)^\\newcommand\{\\([A-Za-z]+)\}\{(.*)\}\s*$",
+            (generated / name).read_text(encoding="utf-8")))
+
+    expect: dict[str, tuple[str, str]] = {}
+    for path in sorted((formal / "configs").glob("*.cfg")):
+        first = path.read_text(encoding="utf-8").splitlines()[0]
+        m = re.match(r"\\\* EXPECT: (pass|fail)\s*(\S*)", first)
+        if not m:
+            raise SystemExit(f"check_icml_consistency: {path} has no EXPECT")
+        expect[path.stem] = (m.group(1), m.group(2))
+    if not expect:
+        raise SystemExit(f"check_icml_consistency: no configs under {formal}")
+    return Sources({k: strip_comments(v) for k, v in raw.items()}, raw, macros,
+                   expect)
+
+
+def block(src: Sources, label: str) -> str | None:
+    """The text a reader finds at ``label``: its float, or its section."""
+    needle = rf"\label{{{label}}}"
+    for text in src.files.values():
+        at = text.find(needle)
+        if at < 0:
+            continue
+        for env in re.finditer(
+            r"\\begin\{((?:table|figure)\*?)\}.*?\\end\{\1\}", text, re.S
+        ):
+            if env.start() <= at < env.end():
+                return env.group(0)
+        heads = [m for m in _HEADING.finditer(text) if m.start() < at]
+        if not heads:
+            return text
+        level = _LEVEL[heads[-1].group(1)]
+        end = next(
+            (m.start() for m in _HEADING.finditer(text)
+             if m.start() > at and _LEVEL[m.group(1)] <= level), len(text))
+        return text[heads[-1].start():end]
+    return None
+
+
+def as_int(src: Sources, macro: str) -> int:
+    if macro not in src.macros:
+        raise SystemExit(f"check_icml_consistency: \\{macro} is not generated")
+    return int(src.macros[macro].replace(r"\,", ""))
+
+
+# ------------------------------------------------------------------ claims
+
+
+def check_claims(src: Sources) -> None:
+    bad = src.problems.append
+
+    # (a) Detection without the barrier fails in the model once a restart
+    # replays a shorter log, so the abstract must say where detection holds.
+    if src.expect.get("b3-no-barrier-restart") == ("fail", "NoLostEffect"):
+        text = flat(src.files["abstract"])
+        m = re.search(r"\\emph\{Detection\}.*?\\emph\{Prevention\}", text)
+        if not m:
+            bad("abstract: the Detection ... Prevention sentences are missing")
+        elif "leaves the record readable" not in m.group(0):
+            bad("abstract: the detection sentence has no scope, but "
+                "b3-no-barrier-restart.cfg expects NoLostEffect to fail "
+                "(want 'for every fault that leaves the record readable')")
+
+    # (b) AEP-full loses effects under stale reads, so no unscoped 'never'.
+    if as_int(src, "NegOnlyDisagreeUnsound") > 0:
+        for name, text in src.files.items():
+            for phrase in (r"everywhere measured",
+                           r"never substitutes a silent failure"):
+                if re.search(phrase, flat(text)):
+                    bad(f"{name}: '{phrase}' contradicts "
+                        r"\NegOnlyDisagreeUnsound > 0")
+        rq1 = [p for p in paragraphs(src.files["sections/06-evaluation.tex"])
+               if "two silent columns" in p]
+        if not any(r"\NegOnlyDisagreeUnsound" in p for p in rq1):
+            bad("RQ1: the 'two silent columns' paragraph does not name the "
+                r"lost effects under stale reads (\NegOnlyDisagreeUnsound)")
+
+    # (c) The residual depends on protocol and keying as well as the endpoint.
+    for name, text in src.files.items():
+        if re.search(r"set by the endpoint, not the protocol", flat(text)):
+            bad(f"{name}: 'set by the endpoint, not the protocol' contradicts "
+                "the read-back keying result")
+
+    # (e) An execution-level p-value is descriptive wherever it is quoted.
+    for name, text in src.files.items():
+        for para in paragraphs(text):
+            if r"\BaselineDupMaxP" not in para:
+                continue
+            if name.startswith("sections/"):
+                bad(f"{name}: \\BaselineDupMaxP is an execution-level test and "
+                    "does not belong in the main text")
+            elif "descriptive" not in para:
+                bad(f"{name}: \\BaselineDupMaxP quoted without 'descriptive'")
+
+    # (f) The two studies described the same way in body and appendix.
+    for name, text in src.files.items():
+        for para in paragraphs(text):
+            for sentence in re.split(r"(?<=[.;])\s", para):
+                if "trofimov2026recovery" in sentence \
+                        and re.search(r"operation identifiers", sentence) \
+                        and "pilot" not in sentence:
+                    bad(f"{name}: the operation-identifier result is quoted "
+                        "without saying it comes from a small pilot")
+            if "li2026exactlyonce" in para and "framing" in para:
+                bad(f"{name}: a result of li2026exactlyonce is called a "
+                    "'framing'")
+
+    # (h) The trilemma holds only for an outcome that cannot be resolved.
+    three = [s for s in sentences(src.files["sections/01-introduction.tex"])
+             if re.search(r"exactly three things can happen", s, re.I)]
+    if not three:
+        bad("introduction: the trilemma sentence is missing")
+    for sentence in three:
+        if "cannot be resolved" not in sentence:
+            bad("introduction: 'exactly three things can happen' omits a "
+                "resolved outcome")
+
+    # Third barrier: it covers every crash point before it, not one.
+    if "one crash point's declared ambiguities" in flat(
+            src.files["appendix.tex"]):
+        bad("appendix: a third barrier is priced as converting one crash "
+            "point's ambiguities; it covers every crash before it")
+
+
+def check_tightness(src: Sources) -> None:
+    """Rank 3, wording only: claims exactly as wide as Proposition 2."""
+    bad = src.problems.append
+    for name, text in src.files.items():
+        for sentence in sentences(text):
+            if re.search(r"\bany protocol\b", sentence):
+                bad(f"{name}: 'any protocol' claim; Proposition 2 covers rules "
+                    f"over one class's evidence: {sentence[:90]!r}")
+            if re.search(r"\btight(ness)?\b", sentence) and not re.search(
+                r"negative-only|Proposition|th(?:is|at) class", sentence
+            ):
+                bad(f"{name}: a tightness claim that does not name the class "
+                    f"it is proved for: {sentence[:90]!r}")
+            if "no sound rule" in sentence and not re.search(
+                r"same evidence|aggregate reads", sentence
+            ):
+                bad(f"{name}: 'no sound rule' without the evidence the rule "
+                    f"may read: {sentence[:90]!r}")
+
+
+# ---------------------------------------------------------------- pointers
+
+
+def check_pointers(src: Sources) -> None:
+    bad = src.problems.append
+    corpus = {k: flat(v) for k, v in src.files.items()}
+    for name, source, anchor in POINTERS + OPTIONAL_POINTERS:
+        hits = [m for text in corpus.values()
+                for m in re.finditer(source, text, re.I)]
+        if not hits and (name, source, anchor) in POINTERS:
+            bad(f"pointer '{name}': the pointing sentence was not found")
+        for m in hits:
+            labels = [s.strip() for s in m.group(1).split(",")]
+            blocks = [flat(b) for b in (block(src, x) for x in labels) if b]
+            if not any(re.search(anchor, b) for b in blocks):
+                bad(f"pointer '{name}': {', '.join(labels)} does not contain "
+                    f"/{anchor}/")
+
+    # One PDF: a pointer is a \cref, which the build resolves, and never a
+    # section named in words, which nothing resolves.
+    for m in re.finditer(
+        r"(?:main )?paper's (?:[\w-]+ ){0,2}(?:sub)?section",
+        corpus["appendix.tex"], re.I,
+    ):
+        bad(f"appendix: a section is pointed to in words: {m.group(0)!r}")
+
+    # Two appendices that say the same thing carry the same title.
+    titles = [flat(t).lower() for t in re.findall(
+        r"\\section\{((?:[^{}]|\{[^{}]*\})*)\}", src.files["appendix.tex"])]
+    for i, first in enumerate(titles):
+        for second in titles[i + 1:]:
+            if first.startswith(second) or second.startswith(first):
+                bad(f"appendix: two sections with one title: {second!r}")
+
+
+# ------------------------------------------------------- counts and model
+
+
+def _rows(env: str) -> list[str]:
+    body = env[env.index(r"\midrule"):env.index(r"\bottomrule")]
+    return [r for r in body.split(r"\\") if "&" in r]
+
+
+def check_model(src: Sources) -> None:
+    bad = src.problems.append
+    raw = src.raw["appendix.tex"]
+
+    # tab:modelchecking: each row names its .cfg in a trailing comment.
+    env = next((e for e in re.findall(
+        r"\\begin\{table\}.*?\\end\{table\}", raw, re.S)
+        if r"\label{tab:modelchecking}" in e), "")
+    rows = re.findall(r"(?m)^([^%\n]*&[^\n]*?\\\\)\s*%\s*([\w-]+)\.cfg", env)
+    if not rows:
+        bad("tab:modelchecking: no row names its configuration")
+    for row, config in rows:
+        verdict, prop = src.expect.get(config, ("missing", ""))
+        words = INVARIANT_WORDS.get(prop, prop)
+        if verdict != "fail" or words not in flat(row):
+            bad(f"tab:modelchecking: {config}.cfg is '{verdict} {prop}', the "
+                f"row says {flat(row)[:80]!r}")
+
+    # tab:negonly-boundary and C3's list of assumptions.
+    env = block(src, "tab:negonly-boundary") or ""
+    listed: dict[str, str] = {}
+    for row in _rows(env) if env else []:
+        m = re.search(r"\((S\d)\)", row)
+        if m:
+            listed[m.group(1)] = flat(row.split("&")[1])
+    if set(listed) != set(BOUNDARY_CONFIGS):
+        bad(f"tab:negonly-boundary lists {sorted(listed)}, formal/configs has "
+            f"{sorted(BOUNDARY_CONFIGS)}")
+    for assumption, words in listed.items():
+        config = BOUNDARY_CONFIGS.get(assumption, "")
+        verdict, prop = src.expect.get(config, ("missing", ""))
+        if verdict != "fail" or words != INVARIANT_WORDS.get(prop):
+            bad(f"tab:negonly-boundary {assumption}: {config}.cfg is "
+                f"'{verdict} {prop}', the row says {words!r}")
+    intro = flat(src.files["sections/01-introduction.tex"])
+    m = re.search(r"boundary configurations for (\w+) of the six assumptions "
+                  r"\(([^)]*)\)", intro)
+    if not m:
+        bad("C3: the sentence on the boundary configurations is missing")
+    else:
+        names = set(re.findall(r"S\d", m.group(2)))
+        if names != set(BOUNDARY_CONFIGS) \
+                or NUMBER_WORDS.get(m.group(1)) != len(BOUNDARY_CONFIGS):
+            bad(f"C3 says {m.group(1)} ({m.group(2)}); formal/configs has "
+                f"{sorted(BOUNDARY_CONFIGS)}")
+
+    # Section 7's count and its 'only AEP', against the table's rows.
+    env = block(src, "supp:tab:related") or ""
+    rows = _rows(env) if env else []
+    m = re.search(r"Of the (\w+) mechanisms",
+                  flat(src.files["sections/07-related.tex"]))
+    if not m or NUMBER_WORDS.get(m.group(1)) != len(rows):
+        bad(f"related work counts {m.group(1) if m else 'nothing'}; "
+            f"supp:tab:related has {len(rows)} rows")
+    both = [r for r in rows if re.search(
+        r"&\s*(?:\\textbf\{)?no\}?\s*&\s*(?:\\textbf\{)?yes\}?\s*&", flat(r))]
+    if len(both) != 1 or "AEP" not in both[0]:
+        bad("supp:tab:related: AEP is not the one row answering no / yes")
+
+
+CHECKS = (
+    ("scoped claims", check_claims),
+    ("tightness claims as wide as Proposition 2", check_tightness),
+    ("pointers reach what they promise", check_pointers),
+    ("counts and tables agree with formal/configs", check_model),
+)
+
+
+def run(paper: Path, generated: Path, formal: Path) -> dict[str, list[str]]:
+    """Problems per check group; empty lists mean the group passes."""
+    src = load(paper, generated, formal)
+    out: dict[str, list[str]] = {}
+    for title, check in CHECKS:
+        src.problems = []
+        check(src)
+        out[title] = src.problems
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--paper", type=Path, default=ROOT / "paper-icml")
+    parser.add_argument("--generated", type=Path,
+                        default=ROOT / "paper" / "generated")
+    parser.add_argument("--formal", type=Path, default=ROOT / "formal")
+    args = parser.parse_args(argv)
+    results = run(args.paper, args.generated, args.formal)
+    total = 0
+    for title, problems in results.items():
+        print(f"  {'FAIL' if problems else 'PASS'}  {title}")
+        for problem in problems:
+            print(f"        {problem}")
+        total += len(problems)
+    print(f"icml consistency: {total} problem(s), {len(POINTERS)} pointer(s) "
+          f"followed")
+    return 1 if total else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

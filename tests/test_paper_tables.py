@@ -696,6 +696,57 @@ def test_the_outcomes_caption_names_every_system_it_claims_is_unique(
     assert "is the only system " not in caption
 
 
+def _pooled_cells(points_by_system: dict[str, tuple[str, ...]]) -> list:
+    return [
+        _cell(metric, system, response, 0, 30, point)
+        for response in RESPONSES
+        for system, points in points_by_system.items()
+        for point in points
+        for metric in ("undetected_duplicate_rate", "lost_effect_rate",
+                       "known_ambiguity_rate")
+    ]
+
+
+def test_the_outcomes_table_has_one_caption_per_tree_over_one_set_of_rows(
+    tmp_path: Path,
+) -> None:
+    """Phase 88. Exactly one caption is live whichever tree inputs the file."""
+    emit_outcomes_table(
+        _pooled_cells({
+            "AEP_FULL": ("before_intent_write", "mid_dispatch"),
+            "B0_NAIVE_RETRY": ("mid_dispatch",),
+        }),
+        tmp_path,
+    )
+    lines = (tmp_path / "table-outcomes.tex").read_text(
+        encoding="utf-8").splitlines()
+    ieee, icml = (i for i, line in enumerate(lines)
+                  if line.startswith("\\caption{"))
+    switch = r"\ifdefined\IcmlOutcomesPoolingRef"
+    assert (lines[ieee - 1], lines[ieee + 1]) == (switch + r"\else", r"\fi")
+    assert (lines[icml - 1], lines[icml + 1]) == (switch, r"\fi")
+    assert lines.count(r"\label{tab:outcomes}") == 1
+    # The counts are read from the rows, not typed: two points and one here.
+    assert "AEP-full and B3 pool two, B0 to B2 one crash points" in lines[icml]
+    # Section 6 of the ICML version holds neither the reasons nor the bound.
+    assert "sec:eval" not in lines[icml]
+    assert r"\IcmlOutcomesPoolingRef{}" in lines[icml]
+    assert r"\IcmlOutcomesBoundRef{}" in lines[icml]
+
+
+def test_the_icml_outcomes_caption_refuses_a_group_with_two_counts(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(SystemExit, match="states one number for the group"):
+        emit_outcomes_table(
+            _pooled_cells({
+                "AEP_FULL": ("before_intent_write", "mid_dispatch"),
+                "B3_INTENT_NO_BARRIER": ("mid_dispatch",),
+            }),
+            tmp_path,
+        )
+
+
 def test_the_outcomes_caption_discloses_the_crash_point_asymmetry(
     tmp_path: Path,
 ) -> None:

@@ -37,31 +37,38 @@ bootstrap intervals, and Fisher's exact tests are reported descriptively
 \Cref{tab:outcomes} is the anchor result; \cref{supp:fig:trade} shows the
 same executions pooled to one bar pair per system.
 
-% The generated caption spells the possessive as \' (an acute accent on the
-% next letter, typeset as a stray accent); the generator lives outside this
-% tree, so the ICML build reads it with \' locally meaning an apostrophe.
+% The generated file holds two captions over one set of rows (phase 88).
+% Defining the two pointer macros below selects the ICML one: the crash-point
+% accounting and the zero-count bound live in the appendix of this version.
+\newcommand{\IcmlOutcomesPoolingRef}{\cref{app:eval-setup}}
+\newcommand{\IcmlOutcomesBoundRef}{\cref{app:eval-zeros}}
+% The IEEE caption spells the possessive as \' (an acute accent on the
+% next letter, typeset as a stray accent); the ICML build reads the file with
+% \' locally meaning an apostrophe, so no branch of it can print one.
 % \@acci too: every float and parbox resets \' to \@acci on entry.
 {\def\'{'}\expandafter\def\csname @acci\endcsname{'}%
 \input{generated/table-outcomes}}
 
 Three readings, in the order they matter.
 
-\paragraph{AEP's two silent columns are empty, everywhere measured} Across
+\paragraph{AEP's two silent columns are empty across the matrix} Across
 \AepExecAuth{}, \AepExecPosOnly{} and \AepExecNoReadback{} crashed executions on
 the matrix's three of the four capability classes, AEP-full recorded an undetected-duplicate rate of
 \AepDupAuth{}, \AepDupPosOnly{} and \AepDupNoReadback{}, and a lost-effect rate
 of \AepLostAuth{}, \AepLostPosOnly{} and \AepLostNoReadback{}. Every one of
 those executions was killed by \texttt{SIGKILL} at a named point around the
-external call.
+external call. That is not every cell we ran: the stale reads of RQ5 break S5,
+and there AEP-full lost \NegOnlyDisagreeUnsound{} effects
+(\cref{app:eval-n1-disagree}).
 The matrix runner's stopping rule is in \cref{app:eval-stopping}.
 
 \paragraph{The baselines without a pre-dispatch record duplicate in most
 crashed executions} B0, B1 and B2 sit between \BaselineDupLow{} and
-\BaselineDupHigh{}, and the weakest of the three comparisons against AEP-full
-is significant at $p = \BaselineDupMaxP{}$ by Fisher's exact test.
+\BaselineDupHigh{}; AEP-full records none, with a run-clustered upper bound of
+\AblationZeroUpperRun{}\% (\cref{app:eval-zeros}).
 % \BaselineDupLow / \BaselineDupHigh: generated/numbers.tex, from
 % per-cell-metrics.csv over {B0,B1,B2} x all collected response classes.
-% p-value source: analysis/comparisons-vs-aep-full.csv, crashed regime.
+% The execution-level Fisher value is descriptive and is in app:eval-stats.
 The gap between B1/B2 and B0 is discussed in \cref{app:eval-gap}.
 
 \paragraph{A durable log is not enough, and the two configurations of one
@@ -79,15 +86,16 @@ The production engine itself, run against the same endpoint in both
 configurations, and the bounds on that comparison are in \cref{app:eval-b5};
 \textbf{B4's rates are our model's, not the product's}.
 
-\subsubsection{The residual is set by the endpoint, not the protocol}
+\subsubsection{The residual's floor is set by the endpoint}
 
 AEP's declared-ambiguity column is \AepAmbAuth{} on \textsc{auth},
 \AepAmbPosOnly{} on \textsc{pos-only} and \AepAmbNoReadback{} on
 \textsc{none}. That ordering is not a defect that better engineering would
 remove; it is \cref{tab:capabilities} showing through (see also \cref{app:eval-ceiling}).
 
-The read-back keying, the residual by crash point, the provably-empty cell and
-what the third corner costs an operator are in \cref{app:eval-residual}.
+The rate above that floor also depends on the protocol and on how the
+read-back is keyed; both, the residual by crash point and what the third corner
+costs an operator are in \cref{app:eval-residual}.
 
 \subsection{RQ2: which mechanism produces which guarantee}
 \label{sec:eval-rq2}

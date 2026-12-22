@@ -73,10 +73,11 @@ advance permanent and re-reading cannot help. An aggregate never yields
 
 \textbf{Proposition 1 (soundness).} Under S0--S5, if recovery observes
 $a_1 - a_0 < d$, the call has not been applied and will not be applied later.
-\textbf{Proposition 2 (tightness).} If foreign writers may raise the aggregate,
-then for every observation with $a_1 - a_0 \ge d$ there are two executions
+\textbf{Proposition 2 (tightness).} If foreign writers may raise the aggregate
+by any positive amount, then for every observation with $a_1 - a_0 \ge d$ there are two executions
 satisfying S0--S5 that produce it, one with the call applied and one without,
-so no sound rule can conclude either way there; the refuted region of
+so no sound rule over the intent record and the aggregate reads can conclude
+either way there; the refuted region of
 Proposition 1 is maximal. Both proofs, and the rule as pseudo-code, are in
 \cref{supp:negonly}. They are paper proofs; the model checker covers the rule
 over a bounded state space (\cref{sec:modelchecking}).

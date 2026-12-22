@@ -34,6 +34,8 @@
 #   08a Working tree clean on paper-icml/, scripts/, formal/, aep_core/
 #   08b HEAD commit hash printed
 #   09  OpenReview metadata equals the PDF abstract
+#   10  Body, appendix and formal model agree
+#                                      -- scripts/check_icml_consistency.py
 #
 # Each FAIL counts once toward a non-zero exit. The script reports the full
 # commit hash it checked so the author can confirm what was tested.
@@ -484,6 +486,21 @@ if "${RUNNER[@]}" scripts/make_openreview_metadata.py \
   pass "09 OpenReview metadata written" "$META_OUT"
 else
   fail "09 OpenReview abstract matches PDF" "see $SCRATCH/metadata-run.txt"
+fi
+echo
+
+# -----------------------------------------------------------------------------
+# 10 Body, appendix and formal model agree (phase 88). The build runs this too;
+#    re-run here so a skipped build cannot hide a contradiction.
+# -----------------------------------------------------------------------------
+echo "=== 10 Body, appendix and formal model agree ==="
+CONSISTENCY_OUT="$SCRATCH/consistency.txt"
+if "${RUNNER[@]}" scripts/check_icml_consistency.py --paper "$PAPER_ICML" \
+   > "$CONSISTENCY_OUT" 2>&1; then
+  pass "10 body, appendix and formal model agree" \
+       "$(tail -n 1 "$CONSISTENCY_OUT")"
+else
+  fail "10 body, appendix and formal model agree" "see $CONSISTENCY_OUT"
 fi
 echo
 

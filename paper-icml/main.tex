@@ -295,17 +295,17 @@ atomic script, and every unresolvable outcome escalates. AEP classifies
 outcomes against a four-class endpoint-capability lattice
 (\textsc{authoritative}, \textsc{positive-only},
 \textsc{negative-only-readback}, \textsc{no-readback}), with a tightness
-result delimiting what any protocol can decide per class. The mechanism is
+result for the negative-only class. The mechanism is
 machine-checked in TLA+ and evaluated on mock endpoints under process kills
 across six crash points.
 
 The headline result separates two claims usually sold as one.
 \emph{Detection} (no undetected duplicate and no lost effect, leaving only
 declared ambiguity) comes from the pre-dispatch record and a transition table
-that forbids re-entry, not from the durability barrier. \emph{Prevention} is
+that forbids re-entry, not from the durability barrier, for every fault that
+leaves the record readable. \emph{Prevention} is
 the barrier's, against a narrower fault than it appears. Detection's cost is
-therefore a deployment choice, not the protocol's price. The evaluation is on
-mock endpoints; no production deployment is claimed.%
+therefore a deployment choice. No production deployment is claimed.%
 \ifagentstudy
 \ A pre-registered agent-in-the-loop evaluation measures how LLM-based callers
 react to the typed ambiguity.

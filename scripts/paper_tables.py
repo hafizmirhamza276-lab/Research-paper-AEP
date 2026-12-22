@@ -210,7 +210,16 @@ def fraction(successes: int, total: int) -> str:
 
 
 def emit_outcomes_table(rows: list[dict[str, str]], out: Path) -> None:
-    """The anchor table: the trilemma, per system and endpoint capability."""
+    """The anchor table: the trilemma, per system and endpoint capability.
+
+    The file carries two captions over one set of rows (phase 88), and the
+    tree that inputs it picks one: the ICML caption where
+    ``\\IcmlOutcomesPoolingRef`` is defined, the IEEE caption otherwise. The
+    ICML port moved the crash-point accounting and the zero-count bound out of
+    the evaluation section, so the IEEE caption's pointers to that section are
+    wrong there. ``paper-icml/sections/06-evaluation.tex`` defines the two
+    pointer macros; the IEEE tree defines neither and renders as before.
+    """
     # Pooled across crash points, so the phase-53 exclusion applies: the
     # baseline rows pool five crash points and AEP-full/B3 pool six. The
     # caption says so.
@@ -240,6 +249,7 @@ def emit_outcomes_table(rows: list[dict[str, str]], out: Path) -> None:
     )
     lines.append(r"\begin{table*}[t]")
     lines.append(r"\centering")
+    lines.append(r"\ifdefined\IcmlOutcomesPoolingRef\else")
     lines.append(
         r"\caption{The trilemma, measured. Every execution in every cell was "
         r"killed at one of the crash points of \cref{tab:crashpoints}; "
@@ -272,6 +282,10 @@ def emit_outcomes_table(rows: list[dict[str, str]], out: Path) -> None:
         r"\cref{sec:eval-detection} is where the claim is quantified. "
         r"Source: the artifact\'s per-cell metrics, crashed regime only.}"
     )
+    lines.append(r"\fi")
+    lines.append(r"\ifdefined\IcmlOutcomesPoolingRef")
+    lines.append(icml_outcomes_caption(grouped))
+    lines.append(r"\fi")
     lines.append(r"\label{tab:outcomes}")
     lines.append(r"\small")
     lines.append(r"\begin{tabular}{@{}l" + "ccc" * 3 + r"@{}}")
@@ -343,6 +357,56 @@ def emit_outcomes_table(rows: list[dict[str, str]], out: Path) -> None:
             )
     (out / "table-outcomes.tex").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
+#: The systems the ICML caption groups by how many crash points they pool.
+OUTCOMES_POOL_GROUPS = (
+    ("AEP-full and B3 pool", ("AEP_FULL", "B3_INTENT_NO_BARRIER")),
+    ("B4 and B4b", ("B4_DURABLE_WORKFLOW",
+                    "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE")),
+    ("B0 to B2", ("B0_NAIVE_RETRY", "B1_LEASE_ONLY", "B2_CAS_ONLY")),
+)
+_COUNT_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five",
+                6: "six"}
+
+
+def icml_outcomes_caption(
+    grouped: dict[tuple[str, str], list[dict[str, str]]]
+) -> str:
+    """The ICML caption, with its crash-point counts read from the rows."""
+    parts: list[str] = []
+    for label, systems in OUTCOMES_POOL_GROUPS:
+        counts = {
+            len({r["crash_point"] for r in grouped[(system, response)]
+                 if r["metric"] == "undetected_duplicate_rate"})
+            for system in systems
+            for response in RESPONSE_ORDER
+            if grouped.get((system, response))
+        }
+        if not counts:
+            continue
+        if len(counts) != 1:
+            raise SystemExit(
+                f"table-outcomes: {systems} pool {sorted(counts)} crash "
+                "points; the caption states one number for the group"
+            )
+        parts.append(f"{label} {_COUNT_WORDS[counts.pop()]}")
+    pooling = ", ".join(parts)
+    return (
+        r"\caption{The trilemma, measured. Every execution was killed at one "
+        r"of the crash points of \cref{tab:crashpoints}; rates are over "
+        r"executions, crashed regime only, pooled across crash points within "
+        r"one endpoint capability of \cref{tab:capabilities} (\textsc{auth}, "
+        r"\textsc{pos-only}, \textsc{none}). "
+        + pooling
+        + r" crash points, for the reasons in \IcmlOutcomesPoolingRef{}. "
+        r"AEP-full and B3, the same protocol with and without the durability "
+        r"barrier, are the only systems that record any declared ambiguity "
+        r"and the only two whose silent columns are zero throughout. The "
+        r"table shows no observed difference per capability; the bound on "
+        r"the zero counts is pooled over the three capabilities and is in "
+        r"\IcmlOutcomesBoundRef{}. Source: the artifact's per-cell metrics.}"
     )
 
 

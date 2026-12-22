@@ -373,6 +373,17 @@ if ! "${RUNNER[@]}" scripts/check_prose_numbers.py \
   failures=$((failures + 1))
 fi
 
+# Phase 88. The body, the appendix and formal/configs held to each other:
+# scoped claims carry their scope, "X explains Y" pointers reach a block that
+# contains Y, and the tables of must-fail configurations match the EXPECT
+# lines. Reads sources, so it runs on both builds.
+echo
+echo "=== body, appendix and formal model agree ==="
+if ! "${RUNNER[@]}" scripts/check_icml_consistency.py \
+  --paper "$PAPER_ICML" --generated "$PAPER_IEEE/generated"; then
+  failures=$((failures + 1))
+fi
+
 # Phase 72 (ICML-6). The ICML page limit: at most 8 pages of main text, that
 # is, of everything typeset before the References heading (docs/41 S1 row F1;
 # references and appendix are uncounted). Measured from the staged PDF by the

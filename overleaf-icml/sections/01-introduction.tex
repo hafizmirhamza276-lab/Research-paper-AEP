@@ -21,8 +21,9 @@ react to AEP's typed ambiguity (Q1--Q3, backed by the N5 results).\fi
 \label{sec:trilemma}
 
 Consider a caller that has sent a mutation and then crashed, and a recovery
-process that must decide what to do. Exactly three things can happen to the
-external world, and a system must choose which it is willing to produce. An
+process that must decide what to do. When the outcome cannot be resolved,
+exactly three things can happen, and a system must choose which it is willing
+to produce. An
 \textbf{\undetdup{}}: the recovery re-sends, and if the first request had been
 applied, a second real effect now exists that no record acknowledges; a naive
 retry produces this outcome. A \textbf{\lostfx{}}: the recovery records the
@@ -57,9 +58,9 @@ non-idempotent call by reading a monotone endpoint aggregate under six stated
 assumptions \textbf{S0--S5} (the same aggregate is read twice, it never
 decreases, an applied call raises it by at least a declared step, its baseline
 is durable before dispatch, the second read waits out the settlement lag, and
-that read is not stale), with a tightness result that
-delimits what any protocol can decide per class and forbids stronger
-inferences.
+that read is not stale). A tightness result for this class shows that, when
+foreign writers may raise the aggregate, no sound rule over the same evidence
+can refute more.
 
 \subsection{Contributions}
 
@@ -71,8 +72,8 @@ inferences.
 
 \item[\textbf{C2}] The protocol and its four-class capability lattice,
       including the new \textsc{negative-only-readback} class whose refutation
-      is sound under S0--S5 (above), with a tightness proposition bounding what
-      any protocol over each class can decide
+      is sound under S0--S5 (above) and, by a tightness proposition for that
+      class, maximal when foreign writers may raise the aggregate
       (\cref{sec:model,sec:protocol}).
 
 \item[\textbf{C3}] A machine-checked model in TLA+ covering the protocol and
