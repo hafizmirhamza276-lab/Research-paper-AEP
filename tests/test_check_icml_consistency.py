@@ -52,6 +52,7 @@ def test_the_tree_as_committed_passes() -> None:
 
 ABSTRACT, INTRO = "paper/main.tex", "paper/sections/01-introduction.tex"
 PROTOCOL = "paper/sections/04-protocol.tex"
+RELATED = "paper/sections/07-related.tex"
 EVAL, APPENDIX = "paper/sections/06-evaluation.tex", "paper/appendix.tex"
 
 #: (file, text there now, text to put in its place, words of the complaint)
@@ -91,8 +92,8 @@ DEFECTS = {
         APPENDIX, "in that descriptive sense only: it is", "and it is",
         None),
     "f-pilot": (
-        "paper/sections/07-related.tex", "in a small pilot, no", "no",
-        "small pilot"),
+        APPENDIX, "did not measurably reduce harm in a small\npilot",
+        "did not measurably reduce harm", "small pilot"),
     "f-framing": (
         APPENDIX, "the study states that", "the paper's framing is that",
         "'framing'"),
@@ -229,9 +230,36 @@ DEFECTS = {
     "expectation-moved": (
         "formal/configs/write-loss.cfg", "EXPECT: fail NoLostEffect",
         "EXPECT: pass", "write-loss.cfg"),
-    "mechanism-count": (
-        "paper/sections/07-related.tex", "Of the fourteen", "Of the fifteen",
-        "supp:tab:related has 14 rows"),
+    # Phase 92: the comparison table, and pointers to the appendix.
+    "p92-only-aep": (
+        RELATED, "AEP is not alone in recording",
+        "Only AEP reports unknown, though others record",
+        "only AEP has a property"),
+    "p92-dash-unexplained": (
+        RELATED, "and claim nothing about it", "",
+        "does not say what a dash means"),
+    "p92-unverified-cell-filled": (
+        RELATED, "retry needs evidence & \\nocell",
+        "retry needs evidence & fault injection",
+        "Execution Broker, evidence: printed 'fault injection'"),
+    "p92-cell-without-source": (
+        RELATED, '% source evidence: "in a simulated fault environment"\n', "",
+        "Verified Tool Calls, evidence: no source"),
+    "p92-source-not-in-the-paper": (
+        RELATED, "reserves certificate nonces before mutation",
+        "never retries", "Execution Broker, does: not in app:related"),
+    "p92-sources-from-another-work": (
+        RELATED, "Rerun harm~\\cite{trofimov2026recovery}",
+        "Rerun harm~\\cite{khan2026resume}",
+        "no source phrase is in a paragraph that cites khan2026resume"),
+    "p92-row-missing": (
+        RELATED, "Rerun harm~\\cite{trofimov2026recovery}",
+        "Rerun harm~\\cite{khan2026resume}",
+        "no row for trofimov2026recovery"),
+    "p92-pointers": (
+        PROTOCOL, "\\subsection{P1: Fenced state}",
+        "See " + "\\cref{app:eval} " * 9 + "\n\\subsection{P1: Fenced state}",
+        "the main text points to the appendix"),
 }
 
 

@@ -313,3 +313,48 @@ def test_fig4_policy_rejects_foreign_stroke_on_spine_label() -> None:
     assert fails, f"foreign LEFT stroke on a spine label must fail: {fails}"
     assert "CAS + barrier" in fails[0]
     assert "LEFT" in fails[0]
+
+
+# -----------------------------------------------------------------------------
+# Phase 92: Figure 2 (protocol path) and the width of Table 2.
+# -----------------------------------------------------------------------------
+def test_fig2_ink_trim_passes_the_real_pitch_and_catches_a_collision() -> None:
+    """Boxes 9.35 pt tall at the figure's 8.5 pt pitch are 2.5 pt apart in ink.
+    At a 6.5 pt pitch the glyphs themselves come within 1 pt."""
+    def pair(pitch: float):
+        return [gate._trim_to_ink(_mk(10, y, 50, y + 9.35, f"line {y}"))
+                for y in (100.0, 100.0 + pitch)]
+
+    assert gate._check_text_overlap(pair(8.5), Path("m.pdf"), "Figure 2") == []
+    assert gate._check_text_overlap(pair(6.5), Path("m.pdf"), "Figure 2")
+
+
+def test_fig2_reports_a_stroke_on_a_box_label_and_a_missing_label() -> None:
+    from PIL import Image, ImageDraw
+
+    lines = [_mk(100, 100 + 20 * i, 160, 108 + 20 * i, text)
+             for i, text in enumerate(
+                 gate.FIG2_CLEAR_LABELS + gate.FIG2_REQUIRED)]
+    image = Image.new("L", (1200, 2200), 255)
+    clean = gate._check_fig2_labels(Path("m.pdf"), lines, image, "Figure 2")
+    assert clean == []
+    draw = ImageDraw.Draw(image)
+    y = int((lines[0].yMax + 0.7) * gate.PX_PER_PT)
+    draw.line([(400, y), (700, y)], fill=0, width=2)
+    struck = gate._check_fig2_labels(Path("m.pdf"), lines, image, "Figure 2")
+    assert any("BOTTOM" in f or "BOT margin" in f for f in struck), struck
+    lost = [x for x in lines if x.text != "PREVENTION:"]
+    assert any("'PREVENTION:' is not in the figure" in f for f in
+               gate._check_fig2_labels(Path("m.pdf"), lost, image, "Figure 2"))
+
+
+def test_text_past_the_right_edge_fails() -> None:
+    """The first draft of Table 2 ended at 572 pt and every gate passed."""
+    pages = {8: [_mk(55, 60, 540, 70, "Table 2. AEP beside the closest works"),
+                 _mk(480, 100, 541, 108, "specification")]}
+    assert gate._check_text_block(Path("m.pdf"), pages, "Table 2.") == []
+    pages[8].append(_mk(480, 110, 572, 118, "TLA+, five frameworks"))
+    fails = gate._check_text_block(Path("m.pdf"), pages, "Table 2.")
+    assert len(fails) == 1 and "TLA+, five frameworks" in fails[0]
+    assert "caption not found" in gate._check_text_block(
+        Path("m.pdf"), {1: []}, "Table 2.")[0]

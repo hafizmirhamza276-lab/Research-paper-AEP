@@ -51,16 +51,11 @@ If the endpoint accepts an idempotency key, or can be enrolled in a
 transaction, or the effect can be made idempotent, then a durable-execution
 engine gives a strictly stronger guarantee at lower cost and AEP is the wrong
 tool. Its cost is real: two fsync barriers, which under \texttt{appendfsync
-everysec} dominate the protocol's latency. We do not put a factor on that
-dominance: the denominator is the protocol's cost apart from the barrier, and
-at fifteen runs per arm that quantity is
-[\ProtocolMinusBarrierFifteenLow{}, \ProtocolMinusBarrierFifteenHigh{}]\,ms,
-an interval containing zero (\cref{sec:eval-rq3}). A ratio whose denominator
-is not distinguishable from zero is not a measurement. AEP is for the case where the precondition those systems
+everysec} dominate the protocol's latency (\cref{sec:eval-rq3}). AEP is for the case where the precondition those systems
 require cannot be obtained, and its value is a declared residual rather than a
 better guarantee. The \textsc{negative-only-readback} declaration, in
 particular, gives no benefit and loses soundness on an endpoint whose aggregate
 is not monotone (S1) or whose reads can be stale (S5): there it refutes calls
 that were applied (\cref{tab:negonly-boundary}, H3 in
-\cref{tab:n1-verdicts}), and such an endpoint should be declared
+\cref{sec:eval-n1}), and such an endpoint should be declared
 \textsc{no-readback}.

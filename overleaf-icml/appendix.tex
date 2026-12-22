@@ -51,8 +51,8 @@ Three floats are placed here, each referenced from the section that uses it.
 
 \subsection{The trade, per system}
 
-Referenced from \cref{sec:eval-rq1}, which states the result in
-prose and points here for the picture.
+The result \cref{sec:eval-rq1} states in prose and in \cref{tab:outcomes}, as a
+picture.
 
 \begin{figure}[h]
 \centering
@@ -86,7 +86,8 @@ the four capability classes.
 \subsection{Selected design assumptions, by the three questions}
 
 Referenced from \cref{sec:related}; the three subsections of
-\cref{app:related} are this table's rows in prose.
+\cref{app:related} are this table's rows in prose. The agent-era works of
+\cref{tab:comparison} are not in it.
 
 % Reproduced verbatim from the manuscript's related-work section. Kept inline
 % rather than \input from a new directory, so nothing about the build staging
@@ -97,7 +98,8 @@ Referenced from \cref{sec:related}; the three subsections of
 \cref{app:related}. ``Endpoint must cooperate'' denotes
 idempotence, an idempotency key, transaction enrollment, or compensation. The
 rows are not ordered by guarantee strength; they expose different residuals when
-their stated assumptions fail.}
+their stated assumptions fail. The column on \emph{unknown} is our reading of
+each design, and supports no claim that AEP alone can report it.}
 \label{supp:tab:related}
 \small
 \renewcommand{\arraystretch}{1.08}
@@ -1648,6 +1650,10 @@ by the caller.}
 
 \subsection{Model checking, in full}
 \label{app:protocol-mc}
+What the specification is transcribed from and which properties are checked are
+in \cref{app:protocol-mc-what}; the counterexamples are in
+\cref{tab:modelchecking,tab:negonly-boundary}.
+
 The endpoint is modeled as \cref{sec:model-endpoint} describes it, and this is
 the modeling decision the result rests on. It is never given an intent
 identifier, so it cannot deduplicate and a second dispatch yields a second
@@ -2730,6 +2736,12 @@ modes, and restricting both arms to their lower mode gives
 which spans zero as well. We report both because they were both pre-registered
 and they disagree, and choosing between them after seeing them is the move this
 paper is arguing against.
+
+% Phase 92: moved from "Where the protocol should not be used" (Section 9).
+We therefore do not put a factor on the barrier's dominance: the denominator is
+the protocol's cost apart from the barrier, and at fifteen runs per arm that is
+the first interval above, which contains zero. A ratio whose denominator is not
+distinguishable from zero is not a measurement.
 % generated/numbers.tex | same CSV and bootstrap: median B3 - median B0,
 % pooled over both modes, and again restricted to each arm's lower mode. The
 % lower-mode boundary is the splitter's own lower_max, fixed before this arm
@@ -2773,6 +2785,27 @@ see, collapses to \ArmASpreadMax{} count per class across the
 \ArmABthreeFloor{} of \AepKillRuns{} in any class in any session, which is what
 rules out the reading that the injector simply disabled both arms.
 
+\subsection{RQ5: the outcomes figure}
+\label{app:eval-n1-figure}
+% Phase 92: moved here unchanged from "H2 and H2'" of Section 6 (RQ5), to make
+% room for fig:protocol. Every value in it is also in that section's text.
+\Cref{fig:n1-outcomes} plots the shares and counts \cref{sec:eval-n1} gives in
+words.
+
+\begin{figure*}[tp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/n1-outcomes}
+\caption{N1 outcomes on the mock endpoint. (a) share of arm~C's declared
+ambiguity removed by \textsc{negative-only-readback} at $\rho=0$ and
+$\rho=\NegOnlyForeignRate{}$ per second (95\% interval per bar), against the
+oracle's removable fraction and the pre-registered clause-(a) bound (dashed).
+(b) UNSOUND refutations by stale-read probability $q$, arm N, $\rho=0$. An
+unsound refutation \emph{would authorise a duplicate}; nothing retries in this
+harness, so none was measured and no duplicate rate is claimed. Mock endpoints
+only. Values from \texttt{numbers-n1.tex}; a gate fails on drift.}
+\label{fig:n1-outcomes}
+\end{figure*}
+
 \subsection{RQ5: the verdicts table}
 \label{app:eval-n1-verdicts}
 % Phase 74 (ICML-7): moved from the body of sections/06-evaluation.tex to
@@ -2783,7 +2816,7 @@ rules out the reading that the injector simply disabled both arms.
 by the pre-registered analysis. \emph{Not refuted} is the outcome of a
 refutation condition fixed before the data, not a proof. Shares are of arm~C's
 declared ambiguity, with run-clustered bootstrap intervals.
-\Cref{fig:n1-outcomes} is the body-side figure of these numbers.}
+\Cref{fig:n1-outcomes} plots them.}
 \label{tab:n1-verdicts}
 \small
 \begin{tabular}{@{}p{0.27\columnwidth}p{0.47\columnwidth}p{0.16\columnwidth}@{}}
@@ -3161,7 +3194,7 @@ evidence~\cite{he2026seb}; its mandatory broker boundary with cryptographic
 certificates is stronger than AEP's trusted-process guard. ACRFence addresses
 semantic rollback during agent checkpoint-restore~\cite{zheng2026acrfence},
 adjacent rather than a basis for ranking which work is ``nearest.'' AEP's
-distinct evidence is the four endpoint-capability classes, terminal declared
+evidence is the four endpoint-capability classes, terminal declared
 ambiguity, real \texttt{SIGKILL} and Redis durability faults, and the B3/AEP
 ablation.
 

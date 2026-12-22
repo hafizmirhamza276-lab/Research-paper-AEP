@@ -1,8 +1,9 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-The five research questions are stated in full in \cref{app:eval-rqs}; each
-subsection below answers one. RQ1--RQ4 use the fault-injection matrix, which exercises three of the four
+Each subsection below answers one of five research questions. \Cref{app:eval}
+states them in full and holds the detail behind each answer, under headings
+that name the question. RQ1--RQ4 use the fault-injection matrix, which exercises three of the four
 capability classes: \textsc{authoritative}, \textsc{positive-only} and
 \textsc{no-readback}, written \textsc{auth}, \textsc{pos-only} and
 \textsc{none} below. RQ5 is a separate, pre-registered experiment on the fourth
@@ -11,7 +12,7 @@ capability classes: \textsc{authoritative}, \textsc{positive-only} and
 \subsection{Setup}
 \label{sec:eval-setup}
 
-\paragraph{Systems} The seven of \cref{tab:trilemma}, implemented as thin
+\paragraph{Systems} The seven of \cref{tab:outcomes}, implemented as thin
 variants over one connector, one workload driver and one oracle, so that only
 the differences differ.
 
@@ -27,15 +28,11 @@ in \cref{app:eval-setup,sec:eval-abd}.
 \paragraph{Oracle} A standalone mock provider records every \emph{actually
 applied} mutation in a SQLite ledger (WAL, \texttt{synchronous=FULL}, one
 transaction per mutation). Duplicates are counted from that ledger, never from
-the system's own opinion of itself (see also \cref{app:eval-oracle}). Intervals are run-clustered
-bootstrap intervals, and Fisher's exact tests are reported descriptively
-(\cref{app:eval-stats}).
+the system's own opinion of itself. Intervals are run-clustered
+bootstrap intervals, and Fisher's exact tests are reported descriptively.
 
 \subsection{RQ1: undetected duplicates and the shape of the residual}
 \label{sec:eval-rq1}
-
-\Cref{tab:outcomes} is the anchor result; \cref{supp:fig:trade} shows the
-same executions pooled to one bar pair per system.
 
 % The generated file holds two captions over one set of rows (phase 88).
 % Defining the two pointer macros below selects the ICML one: the crash-point
@@ -49,7 +46,8 @@ same executions pooled to one bar pair per system.
 {\def\'{'}\expandafter\def\csname @acci\endcsname{'}%
 \input{generated/table-outcomes}}
 
-\paragraph{AEP's two silent columns are empty across the matrix} Across
+\paragraph{AEP's two silent columns are empty across the matrix}
+\Cref{tab:outcomes} is the anchor result. Across
 \AepExecAuth{}, \AepExecPosOnly{} and \AepExecNoReadback{} crashed executions on
 the matrix's three of the four capability classes, AEP-full recorded an undetected-duplicate rate of
 \AepDupAuth{}, \AepDupPosOnly{} and \AepDupNoReadback{}, and a lost-effect rate
@@ -58,7 +56,6 @@ those executions was killed by \texttt{SIGKILL} at a named point around the
 external call. That is not every cell we ran: the stale reads of RQ5 break S5,
 and there AEP-full lost \NegOnlyDisagreeUnsound{} effects
 (\cref{app:eval-n1-disagree}).
-The matrix runner's stopping rule is in \cref{app:eval-stopping}.
 
 \paragraph{The baselines without a pre-dispatch record duplicate in most
 crashed executions} B0, B1 and B2 sit between \BaselineDupLow{} and
@@ -67,7 +64,6 @@ crashed executions} B0, B1 and B2 sit between \BaselineDupLow{} and
 % \BaselineDupLow / \BaselineDupHigh: generated/numbers.tex, from
 % per-cell-metrics.csv over {B0,B1,B2} x all collected response classes.
 % The execution-level Fisher value is descriptive and is in app:eval-stats.
-The gap between B1/B2 and B0 is discussed in \cref{app:eval-gap}.
 
 \paragraph{A durable log is not enough, and the two configurations of one
 engine land on two different corners} B4 has a write-ahead record,
@@ -77,9 +73,9 @@ ablated on durability. It duplicates at \BfourDupPosOnly{} on
 (\BfourExecPosOnly{} and \BfourExecNoReadback{} executions), and it duplicates
 on \textsc{auth} as well, at \BfourDupAuth{} over \BfourExecAuth{}
 executions. The endpoint's
-reconciliation capability does not rescue it (see also \cref{app:eval-b4readback}).
+reconciliation capability does not rescue it.
 B4b, the same engine with Maximum Attempts set to $1$, reaches the other silent
-corner instead (\cref{app:eval-b4b}).
+corner instead.
 The production engine itself, run against the same endpoint in both
 configurations, and the bounds on that comparison are in \cref{app:eval-b5};
 \textbf{B4's rates are our model's, not the product's}.
@@ -89,7 +85,7 @@ configurations, and the bounds on that comparison are in \cref{app:eval-b5};
 AEP's declared-ambiguity column is \AepAmbAuth{} on \textsc{auth},
 \AepAmbPosOnly{} on \textsc{pos-only} and \AepAmbNoReadback{} on
 \textsc{none}. That ordering is not a defect that better engineering would
-remove; it is \cref{tab:capabilities} showing through (see also \cref{app:eval-ceiling}).
+remove; it is \cref{tab:capabilities} showing through.
 
 The rate above that floor also depends on the protocol and on how the
 read-back is keyed; both, the residual by crash point and what the third corner
@@ -121,7 +117,7 @@ undetected-duplicate count of $\BthreeVsAepDupCount{}$ and a lost-effect count
 of $\BthreeVsAepLostCount{}$. Declared ambiguity is
 \BthreeAmbCount{}/\BthreeVsAepN{} for B3 and
 \AepAmbCount{}/\BthreeVsAepN{} for AEP-full, and per capability class the two
-systems track each other (\cref{app:eval-perclass}).
+systems track each other (\cref{tab:outcomes}).
 
 For ambiguity, B3 minus AEP-full is \BthreeVsAepAmbDiffPP{} percentage points.
 The stratified run-cluster \BthreeVsAepAmbDiffConfidence{}\% interval is
@@ -138,10 +134,7 @@ reassigns our own headline claim.} The property that distinguishes AEP from
 B0, B1 and B2, and the property the paper is named for, is produced by
 the pre-dispatch record and by the transition table that refuses to
 re-enter \textsc{about-to-fire}. It is not produced by waiting for
-\texttt{fsync} (see also \cref{app:eval-cheaper}).
-
-What this shows about B4, which holds a durable record and still duplicates,
-is in \cref{app:eval-b4record}.
+\texttt{fsync}.
 
 \textbf{That condition is the scope of this result}: every detection cell either
 left the record readable or never restarted the store, and under a fault that
@@ -155,21 +148,21 @@ If detection does not need the barrier under these faults, what does the
 barrier do? It withholds
 the external call when the durability of the intent can no longer be confirmed.
 The fault is a hard kill of Redis at \texttt{after\_intent\_before\_barrier},
-where AEP-full is inside \texttt{WAITAOF} and B3 is not; the metric and the
-injector are in \cref{app:eval-prevention}. Over \ArmASessions{} sessions and the \ArmAClasses{} capability classes the matrix exercises,
+where AEP-full is inside \texttt{WAITAOF} and B3 is not. Over \ArmASessions{} sessions and the \ArmAClasses{} capability classes the matrix exercises,
 AEP-full's unwanted-applied rate is \ArmAAepRate{} (\ArmAAepApplied{} of
 \ArmAAepN{} executions) and B3's is \ArmABthreeRate{}
 (\ArmABthreeApplied{}/\ArmABthreeN{}), on the same injected fault.
-The between-session spread, and B3's floor, are in \cref{app:eval-prevention}.
+The metric, the injector and the between-session spread are in
+\cref{app:eval-prevention}.
 
 \paragraph{What this does and does not license us to say} We report a rate and
 its mechanism, not a guarantee. \textbf{We do not claim that AEP-full prevents
 the unwanted effect.} The residual is non-zero and is irreducible under this
 fault class:
 see \cref{app:eval-irreducible}. The result fell below its own pre-registered
-bound, and we report that as a surprise rather than a success
-(\cref{app:eval-prereg,app:eval-bound}); the uncontrolled cell replicates the
-direction (\cref{app:eval-uncontrolled}).
+bound, and we report that as a surprise rather than a success; the uncontrolled
+cell replicates the direction
+(\cref{app:eval-prereg,app:eval-bound,app:eval-uncontrolled}).
 
 \paragraph{Durability, and the write-loss cell} A pre-registered cell running
 both arms under a host-level write loss refuted our prediction:
@@ -179,8 +172,7 @@ writes, and neither arm withheld (\cref{sec:eval-durability,sec:eval-writeloss-c
 \subsection{RQ3: cost, and how much of it is optional}
 \label{sec:eval-rq3}
 
-Only crash-free runs on a suspend-disabled host contribute; the provider's
-floor and the per-system medians are in \cref{app:eval-latency}.
+Only crash-free runs on a suspend-disabled host contribute.
 
 \textbf{The overhead is the barrier, and the rest is not separable from
 zero.} A median step costs \AepStepMedian{}\,ms under AEP-full against
@@ -194,8 +186,8 @@ with a 95\% interval of
 % 20260806: median AEP-full - median B3.
 
 The rest is not distinguishable from zero under either pre-registered reading,
-so the decomposition supports an ordering and not a partition; both, and what
-the barrier's cost buys, are in \cref{app:eval-rest,app:eval-ordering,app:eval-rq3}.
+so the decomposition supports an ordering and not a partition; both, why we put
+no factor on the barrier's share, and what its cost buys are in \cref{app:eval-rest,app:eval-ordering,app:eval-rq3}.
 
 \subsection{RQ4: recovery}
 \label{sec:eval-rq4}
@@ -215,9 +207,8 @@ no recovery latency is reported, are in \cref{app:eval-rq4}.
 per-resource aggregate that every applied call raises by one ($d=1$), and every
 execution has its own target. Arm~C runs AEP-full declaring
 \textsc{no-readback}, the control; arm~N runs AEP-full declaring
-\textsc{negative-only-readback}, with seeds shared cell by cell
-(\cref{app:eval-n1-seeds}). The other factors are the
-\NegOnlyCrashPoints{} crash points of \cref{tab:crashpoints}; a stale-read
+\textsc{negative-only-readback}, with seeds shared cell by cell. The other factors are the
+\NegOnlyCrashPoints{} crash points of \cref{fig:protocol}; a stale-read
 probability $q$, at zero and at two positive levels, with which an aggregate
 read returns the value from before the target's most recent increment; and a
 foreign-writer rate $\rho$, at zero and at one positive level, a Poisson
@@ -239,15 +230,14 @@ reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
 \NegOnlyHOneRuns{} runs, with and without the foreign writer; the one-sided
 rule-of-three upper bound is \NegOnlyHOneRuleOfThree{} per execution, computed
 over executions, which are not the unit. In this harness nothing retries after
-a refutation: AEP moves on to the next execution. An unsound refutation is
-therefore recorded as a confirmed failure of a call the oracle shows applied,
-which is a lost effect here and \emph{would authorise a duplicate} on a caller
-that retries; it never becomes an undetected duplicate in this harness, and no
-duplicate was measured. H1's count of \NegOnlyHOneDup{} undetected duplicates is
-therefore vacuous, and the operative criterion is \NegOnlyHOneUnsound{} unsound
+a refutation. An unsound refutation is therefore recorded as a confirmed failure
+of a call the oracle shows applied, which is a lost effect here and \emph{would
+authorise a duplicate} on a caller that retries. H1's count of
+\NegOnlyHOneDup{} undetected duplicates is therefore vacuous, no duplicate was
+measured, and the operative criterion is \NegOnlyHOneUnsound{} unsound
 refutations at $q=0$ (rising to \NegOnlyHThreeUnsoundLow{} and
 \NegOnlyHThreeUnsoundHigh{} at $q=\NegOnlyStaleLow{}$ and
-$q=\NegOnlyStaleHigh{}$: H3's boundary, \cref{fig:n1-outcomes}\,(b)).
+$q=\NegOnlyStaleHigh{}$: H3's boundary).
 
 \paragraph{H2 and H2$'$: the benefit, and what foreign writers take from it}
 With fresh reads and no foreign writer, arm~N removed a share of
@@ -265,28 +255,15 @@ not the soundness. If they are Poisson, the class keeps a share $e^{-\rho W}$ of
 the removable ambiguity, $W$ the time between the reads (\cref{app:benefit-law}).
 Exploratory and post hoc: \NegOnlyLawObserved{} kept, \NegOnlyLawPredicted{}
 predicted; one of \NegOnlyLawCells{} crash points fell short
-(\NegOnlyLawMissObserved{}, not \NegOnlyLawMissPredicted{}). Both removed shares are pooled equally over the crash points with
+(\NegOnlyLawMissObserved{}, not \NegOnlyLawMissPredicted{}). The harness's
+foreign writer is Poisson by construction, so this agreement is no evidence
+about real writers. Both removed shares are pooled equally over the crash points with
 every execution killed. They are design quantities, not the reduction a
-deployment would see (\cref{fig:n1-outcomes}\,(a)).
-
-\begin{figure*}[!tb]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/n1-outcomes}
-\caption{N1 outcomes on the mock endpoint. (a) share of arm~C's declared
-ambiguity removed by \textsc{negative-only-readback} at $\rho=0$ and
-$\rho=\NegOnlyForeignRate{}$ per second (95\% interval per bar), against the
-oracle's removable fraction and the pre-registered clause-(a) bound (dashed).
-(b) UNSOUND refutations by stale-read probability $q$, arm N, $\rho=0$. An
-unsound refutation \emph{would authorise a duplicate}; nothing retries in this
-harness, so none was measured and no duplicate rate is claimed. Mock endpoints
-only. Values from \texttt{numbers-n1.tex}; a gate fails on drift.}
-\label{fig:n1-outcomes}
-\end{figure*}
+deployment would see (\cref{fig:n1-outcomes}).
 
 \paragraph{The control and the collection} Arm~C recorded \NegOnlyArmCDup{}
 undetected duplicates in all \NegOnlyArmCCells{} of its cells, all
 \NegOnlyRunsSettled{} runs settled, and the pre-registered tooling checks found
-no defect (\cref{supp:negonly,app:eval-n1-control}); the runs that disagree
-with the oracle and H3 observed are in
-\cref{app:eval-n1-disagree,app:eval-n1-h3}.
+no defect. The \NegOnlyDisagreeRuns{} runs that disagree with the oracle are all
+at $q>0$ (\cref{app:eval-n1-disagree}).
 

@@ -1,0 +1,106 @@
+{
+  "crash_points": [
+    {
+      "after": "lease",
+      "name": "before_intent_write",
+      "state": "no record, no effect"
+    },
+    {
+      "after": "intent",
+      "name": "after_intent_before_barrier",
+      "state": "record in memory, maybe not on disk; no effect"
+    },
+    {
+      "after": "authorize",
+      "name": "after_barrier_before_dispatch",
+      "state": "record durable; no effect"
+    },
+    {
+      "after": null,
+      "in": "call",
+      "name": "mid_dispatch",
+      "state": "record durable; effect likely"
+    },
+    {
+      "after": "call",
+      "name": "after_response_before_resolution",
+      "state": "record durable; effect known to the dead process only"
+    },
+    {
+      "after": "resolve",
+      "name": "after_resolution_before_barrier",
+      "state": "outcome written, not yet acknowledged"
+    }
+  ],
+  "detection_step": "intent",
+  "detection_text": [
+    "DETECTION:",
+    "the record precedes the call and nothing returns to about-to-fire; no barrier needed while the record stays readable"
+  ],
+  "labels": {
+    "authorize": [
+      "Authorize",
+      "consumes",
+      "the ack"
+    ],
+    "barrier": [
+      "Barrier",
+      "WAITAOF,",
+      "fsync ack"
+    ],
+    "barrier-2": [
+      "Barrier",
+      "WAITAOF,",
+      "fsync ack"
+    ],
+    "call": [
+      "Call",
+      "one mutation,",
+      "never re-sent"
+    ],
+    "intent": [
+      "Intent",
+      "fenced CAS,",
+      "about-to-fire"
+    ],
+    "lease": [
+      "Lease",
+      "ownership",
+      "token"
+    ],
+    "preflight": [
+      "Preflight",
+      "checks lease,",
+      "authorization"
+    ],
+    "resolve": [
+      "Resolve",
+      "fenced CAS,",
+      "outcome"
+    ]
+  },
+  "prevention_steps": [
+    "barrier",
+    "authorize",
+    "preflight"
+  ],
+  "prevention_text": [
+    "PREVENTION:",
+    "no ack, no authorization, no call"
+  ],
+  "recovery_text": [
+    "Recovery",
+    "of an unresolved intent, after the dispatch window: new lease, read back, never re-send. It ends",
+    "confirmed, refuted or permanently ambiguous"
+  ],
+  "steps": [
+    "lease",
+    "intent",
+    "barrier",
+    "authorize",
+    "preflight",
+    "call",
+    "resolve",
+    "barrier-2"
+  ]
+}

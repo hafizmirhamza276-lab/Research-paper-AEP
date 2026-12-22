@@ -5,25 +5,111 @@ AEP composes established mechanisms: leases, fenced compare-and-swap,
 write-ahead logging, and an fsync barrier. The contribution is a
 capability-specific recovery semantics for effects outside the coordinator's
 atomicity domain, and an evaluation that separates detection from prevention.
-Of the fourteen mechanisms of the appendix's \cref{supp:tab:related}, placed against three
-questions in \cref{app:related} --- what each requires of the endpoint,
-whether it can report \emph{unknown}, and its residual when its assumption
-fails --- only AEP answers \emph{no} to the first and \emph{yes} to the second.
+\Cref{tab:comparison} sets it beside the closest works we cite, three
+contemporaneous studies of tool-calling agents among them; \cref{app:related}
+discusses these and the wider literature.
 
-Three contemporaneous studies of tool-calling agents bound the comparison.
-A simulated sandbox grading twelve fault modes against a committed-effects
-ledger reports that, under late commits, only the tool contract --- notably
-idempotency keys --- substantially reduces
-duplicates~\cite{li2026exactlyonce}; AEP addresses the case beneath, where
-no key is available, and declares ambiguity, with a
-\textsc{negative-only-readback} class that \emph{refutes} a call under six
-stated assumptions (S0--S5) checked in TLA+. A replay study of agent code
-that failed partway and was rewritten and rerun reports residual harm and,
-in a small pilot, no measurable reduction from model-supplied operation
-identifiers~\cite{trofimov2026recovery}; AEP intervenes per call, so a typed
-ambiguity forbids further automated action on that execution and a rewrite
-has no retrying path. A six-property conformance contract for workflow
-persistence layers, with a TLA+ reference semantics and a harness across
-five agent frameworks~\cite{khan2026resume}, addresses the persistence
-layer that resumes the caller; AEP addresses the call boundary to a legacy
-endpoint that offers neither prepare nor idempotency.
+% Phase 92. The comparison replaces a sentence that singled AEP out on two of
+% three questions. Rules, checked by scripts/check_icml_consistency.py:
+%   * a printed cell has a "source" comment above its row, quoting the text of
+%     app:related that supports it;
+%   * a cell nothing in the repository supports prints \nocell and has an
+%     "unverified" comment. Do not fill one without reading the cited work.
+\newcommand{\nocell}{---}
+\begin{table*}[t]
+\centering
+\caption{AEP beside the closest works. A dash means that we have not
+established the entry and claim nothing about it; it does not mean that the
+work lacks the property. Rows are not ranked.}
+\label{tab:comparison}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Work & What it does & Endpoint must offer & If still unknown & Evidence \\
+\midrule
+% source does: "respond with the result of the previously completed operation"
+% source needs: "The draft places the burden squarely on the resource"
+% source unknown: "it shrinks to the retention window"
+% source evidence: "These are specifications and vendor documentation rather than research"
+Idempotency key~\cite{jena2025idempotencykey}
+  & replays the result & key support
+  & retry while key is kept & specification \\
+% source does: "setting Maximum Attempts to one selects the opposite retry policy"
+% source needs: "activities should be idempotent because they may execute more than once"
+% source unknown: "Unlimited attempts duplicated and lost nothing, one attempt lost and duplicated nothing"
+% source evidence: "We subsequently ran the production engine itself against the same endpoint"
+Temporal~\citeyearpar{temporal-retry}
+  & retries by policy & idempotent step
+  & duplicate or loss & run in \cref{app:eval-b5} \\
+% source does: "Its locks with intent durably associate code with a lock"
+% source needs: "operations made recoverable within its cloud storage abstraction"
+% source unknown: "provide exactly-once execution despite client failures"
+% unverified evidence
+Olive~\cite{setty2016olive}
+  & logs intent with lock & effect in its storage
+  & exactly-once in scope & \nocell \\
+% source does: "uses postcondition verification, verify-before-retry, and idempotency keys"
+% source needs: "Its verifier requires a queryable postcondition"
+% source unknown: "it characterizes the remaining race as best-effort"
+% source evidence: "in a simulated fault environment"
+Verified Tool Calls~\cite{mansoor2026verified}
+  & verifies, then retries & postcondition query
+  & best effort without key & simulated faults \\
+% source does: "reserves certificate nonces before mutation"
+% unverified needs
+% source unknown: "refuses retry after possible invocation absent durable or target-side evidence"
+% unverified evidence
+Execution Broker~\cite{he2026seb}
+  & reserves a nonce & \nocell
+  & retry needs evidence & \nocell \\
+% source does: "LogAct durably exposes intentions in a shared log before execution"
+% unverified needs
+% unverified unknown
+% unverified evidence
+LogAct~\cite{balakrishnan2026logact}
+  & logs the intention & \nocell & \nocell & \nocell \\
+\midrule
+% source does: "asks where exactly-once can be enforced when agents retry tool calls"
+% unverified needs
+% source unknown: "only the tool contract --- especially idempotency keys --- substantially reduces duplicates"
+% source evidence: "A sandbox graded against a ledger of committed effects"
+Agent retries~\cite{li2026exactlyonce}
+  & studies retries & \nocell
+  & keys reduce duplicates & sandbox with ledger \\
+% source does: "the code is rewritten and rerun"
+% unverified needs
+% source unknown: "harm remained at the end of the run in a non-trivial share of confirmed cases"
+% source evidence: "records runs from AppWorld"
+Rerun harm~\cite{trofimov2026recovery}
+  & studies rerun code & \nocell
+  & harm can remain & recorded runs \\
+% source does: "A machine-checked contract for the checkpoint, interrupt and resume semantics"
+% unverified needs
+% unverified unknown
+% source evidence: "tests five agent frameworks at pinned releases"
+Resume Means Resume~\cite{khan2026resume}
+  & resume contract & \nocell & \nocell
+  & TLA+, test harness \\
+\midrule
+% source does: "capability-specific recovery; a terminal declared-ambiguity outcome"
+% source needs: "endpoints with authoritative, positive-only, or no readback"
+% source unknown: "it terminates in declared ambiguity and prohibits automatic re-dispatch"
+% source evidence: "real process and durability-fault evaluation with an independent ground-truth ledger"
+AEP
+  & intent and barrier & nothing
+  & declared ambiguity & mock endpoint, TLA+ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+AEP is not alone in recording an intention before it acts, as Olive and LogAct
+do, or in refusing to guess afterwards: the Sovereign Execution Broker also
+refuses a retry without evidence. Where an endpoint honors a key, or the effect
+lies in a transactional scope, those designs give the stronger guarantee. Our
+part is narrower: what a read-back can soundly settle for each capability class,
+including a refutation from an aggregate that foreign writers also move, and a
+measurement, under real process and store kills, of which mechanism produces
+which guarantee. The three agent studies measure harm from retries and reruns,
+or specify the layer that resumes the caller; we ask what recovery may conclude
+about one call.

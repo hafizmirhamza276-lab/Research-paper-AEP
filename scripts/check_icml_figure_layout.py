@@ -1,4 +1,4 @@
-"""Layout gate for ICML Figure 1 and Figure 4 (phases 83, 84).
+"""Layout gate for ICML Figures 1, 2 and 4 and Table 2 (phases 83, 84, 92).
 
 Fails when the capability-lattice (Figure 1) or the intent state
 machine (Figure 4) has text that collides with other text, with a
@@ -75,6 +75,16 @@ Checks (per figure):
        trips the 5-pixel strict budget and names the offending
        label.
 
+    4. Figure 2, the protocol figure (phase 92). The text-text check
+       above, and the margin-ring check of item 3 on the text inside its
+       boxes and on its bracket labels. No stroke belongs near any of
+       them, so all four strips use the strict budget.
+
+    5. Text block (phase 92). On the pages of Figure 2 and Table 2, no
+       word may end past the right edge of the text block. An over-wide
+       table is only an "Overfull" line in the log; the first draft of
+       Table 2 ran off the page and every gate passed.
+
 Usage::
 
     python scripts/check_icml_figure_layout.py paper-icml/main-anon.pdf
@@ -91,7 +101,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -210,6 +220,29 @@ FIG4_LABEL_POLICY: dict[str, dict[str, int]] = {
         left=OWN_EDGE_STRIP_PX, right=OWN_EDGE_STRIP_PX,
     ),
 }
+
+
+# Figure 2 (phase 92): text that must have no stroke in its margin ring. One
+# entry per rendered line; box titles that occur twice are matched once.
+FIG2_CLEAR_LABELS: tuple[str, ...] = (
+    "ownership", "token", "about-to-fire", "WAITAOF,", "fsync ack",
+    "consumes", "the ack", "checks lease,", "authorization",
+    "one mutation,", "never re-sent", "outcome",
+    "DETECTION:", "PREVENTION:",
+)
+FIG2_REQUIRED: tuple[str, ...] = (
+    "DETECTION:", "PREVENTION:", "Recovery", "before_intent_write",
+    "mid_dispatch",
+)
+# pdftotext takes a line's height from the font descriptor, and the descriptor
+# matplotlib writes for TeX Gyre Termes is taller than the glyphs: measured at
+# 300 dpi on this figure, ink lies within 0.28..0.92 of the box. Untrimmed, lines
+# 2.5 pt apart are reported as overlapping. The bounds below keep a margin on
+# the measured ones; the 1.0 pt threshold is the same for every figure.
+FIG2_INK: tuple[float, float] = (0.26, 0.94)
+# Right edge of the icml2027 text block: 0.75 in margin on an 8.5 in page is
+# 612 - 54 = 558 at most; the style centres 487.8 pt, which ends at 542.
+TEXT_RIGHT_PT: float = 543.5
 
 
 @dataclass(frozen=True)
@@ -566,6 +599,48 @@ def _check_fig4_label_rings(
     return fails
 
 
+def _trim_to_ink(line: Line) -> Line:
+    """``line`` with its box cut from descriptor height to glyph height."""
+    height = line.yMax - line.yMin
+    return replace(line, yMin=line.yMin + FIG2_INK[0] * height,
+                   yMax=line.yMin + FIG2_INK[1] * height)
+
+
+def _check_fig2_labels(
+    pdf: Path, figure_lines: list[Line], image, figure_name: str
+) -> list[str]:
+    """Figure 2: every required string is there, and no stroke touches text."""
+    words = " ".join(line.text for line in figure_lines)
+    fails = [f"{pdf.name}: {figure_name}: {text!r} is not in the figure"
+             for text in FIG2_REQUIRED + FIG2_CLEAR_LABELS
+             if text not in words]
+    for text in FIG2_CLEAR_LABELS:
+        for line in figure_lines:
+            if line.text.strip() != text:
+                continue
+            for side, dark in _measure_label_ring_strips(image, line).items():
+                if dark > STRICT_STRIP_PX:
+                    fails.append(
+                        f"{pdf.name}: {figure_name}: a stroke is in the "
+                        f"{side.upper()} margin of {text!r}: {dark} dark px "
+                        f"> {STRICT_STRIP_PX}")
+    return fails
+
+
+def _check_text_block(
+    pdf: Path, pages: dict[int, list[Line]], caption: str
+) -> list[str]:
+    """No word on ``caption``'s page ends past the right edge of the text."""
+    for page_num, lines in pages.items():
+        if any(x.text.lstrip().startswith(caption) for x in lines):
+            return [
+                f"{pdf.name}: page {page_num} ({caption[:-1]}): {x.text!r} "
+                f"ends at {x.xMax:.1f} pt, past the text block "
+                f"({TEXT_RIGHT_PT} pt)"
+                for x in lines if x.xMax > TEXT_RIGHT_PT]
+    return [f"{pdf.name}: {caption[:-1]} caption not found"]
+
+
 def _check_figure(
     pdf: Path, pages: dict[int, list[Line]], figure_num: int, pixel_check: bool
 ) -> list[str]:
@@ -576,6 +651,8 @@ def _check_figure(
     figure_lines = _figure_region_lines(pages[page_num], caption)
     if not figure_lines:
         return [f"{pdf.name}: Figure {figure_num}: no lines above caption"]
+    if figure_num == 2:
+        figure_lines = [_trim_to_ink(line) for line in figure_lines]
     name = f"Figure {figure_num} (page {page_num})"
     fails = _check_text_overlap(figure_lines, pdf, name)
     if pixel_check:
@@ -600,6 +677,10 @@ def _check_figure(
                 msg = _has_touching_border(image, note, name)
                 if msg is not None:
                     fails.append(f"{pdf.name}: {msg}")
+        if figure_num == 2:
+            fails.extend(
+                _check_fig2_labels(pdf, figure_lines, image, name)
+            )
         if figure_num == 4:
             fails.extend(
                 _check_fig4_label_rings(pdf, figure_lines, image, name)
@@ -625,21 +706,25 @@ def main(argv: list[str] | None = None) -> int:
             any_fail = True
             continue
         pages = _parse_bbox_layout(pdf)
-        # Figure 1 + Figure 4 are the two in the main text with known
-        # layout risk; add more figure numbers here if further figures
+        # Figures 1 and 2 are the main text's; Figure 4 is the appendix's
+        # state machine. Add more figure numbers here if further figures
         # start carrying notes or long-edge labels. Phase 84 turned
         # the pixel check on for Figure 4 too: the text-text phase-83
         # check could not see curves, so the FU self-loop's arc
         # kissing the end of ``read-back applied`` slipped through.
-        fails_1 = _check_figure(pdf, pages, 1, not arguments.no_pixel_check)
-        fails_4 = _check_figure(pdf, pages, 4, not arguments.no_pixel_check)
-        if fails_1 or fails_4:
+        fails = []
+        for number in (1, 2, 4):
+            fails += _check_figure(
+                pdf, pages, number, not arguments.no_pixel_check)
+        for caption in ("Figure 2.", "Table 2."):
+            fails += _check_text_block(pdf, pages, caption)
+        if fails:
             any_fail = True
             print(f"FAIL  {pdf}")
-            for msg in fails_1 + fails_4:
+            for msg in fails:
                 print(f"  {msg}")
         else:
-            print(f"PASS  {pdf}: Figure 1 and Figure 4 layout OK")
+            print(f"PASS  {pdf}: Figures 1, 2 and 4 and Table 2 layout OK")
     return 1 if any_fail else 0
 
 

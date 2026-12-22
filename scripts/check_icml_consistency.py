@@ -18,8 +18,9 @@ Three kinds of check:
   entry of ``POINTERS`` names the sentence and a pattern the target must
   contain; the target is found by its label.
 * **counts and model** -- the tables of configurations that must fail, and the
-  list of assumptions in contribution C3, against the ``EXPECT`` lines; the
-  number of compared mechanisms against the rows of the comparison table.
+  list of assumptions in contribution C3, against the ``EXPECT`` lines.
+* **comparison** -- each printed cell of tab:comparison quotes the text that
+  supports it, and each cell without support says so and prints no claim.
 
 What it does not do: it does not decide whether a sentence is true, and it
 does not cover claims that depend on facts outside the repository.
@@ -641,18 +642,84 @@ def check_model(src: Sources) -> None:
             bad(f"C3 says {m.group(1)} ({m.group(2)}); formal/configs has "
                 f"{sorted(BOUNDARY_CONFIGS)}")
 
-    # Section 7's count and its 'only AEP', against the table's rows.
-    env = block(src, "supp:tab:related") or ""
-    rows = _rows(env) if env else []
-    m = re.search(r"Of the (\w+) mechanisms",
-                  flat(src.files["sections/07-related.tex"]))
-    if not m or NUMBER_WORDS.get(m.group(1)) != len(rows):
-        bad(f"related work counts {m.group(1) if m else 'nothing'}; "
-            f"supp:tab:related has {len(rows)} rows")
-    both = [r for r in rows if re.search(
-        r"&\s*(?:\\textbf\{)?no\}?\s*&\s*(?:\\textbf\{)?yes\}?\s*&", flat(r))]
-    if len(both) != 1 or "AEP" not in both[0]:
-        bad("supp:tab:related: AEP is not the one row answering no / yes")
+
+# ------------------------------------------- comparison table and pointers
+
+COLUMNS = ("does", "needs", "unknown", "evidence")
+#: References from the main text to a label in the appendix. 77 before phase 92.
+POINTER_BUDGET = 48
+
+
+def check_comparison(src: Sources) -> None:
+    r"""Phase 92: every printed cell of tab:comparison quotes its support.
+
+    The support is a phrase of ``app:related``, and one phrase of each row must
+    be in a paragraph that cites the row's work. A cell without support prints
+    \nocell and is declared ``unverified``. The old sentence, which singled AEP
+    out over a table that left out the closest works, may not come back.
+    """
+    bad = src.problems.append
+    for name, text in src.files.items():
+        if re.search(r"\bonly AEP(?!-full)|AEP is the only", flat(text),
+                     re.I):
+            bad(f"{name}: a claim that only AEP has a property; the cited "
+                "works have not all been read for it")
+
+    raw = src.raw["sections/07-related.tex"]
+    m = re.search(r"\\begin\{table\*\}.*?\\end\{table\*\}", raw, re.S)
+    if not m or r"\label{tab:comparison}" not in m.group(0):
+        bad("tab:comparison is missing from Section 7")
+        return
+    if "claim nothing about it" not in flat(m.group(0)):
+        bad("tab:comparison: the caption does not say what a dash means")
+    related = src.files["appendix.tex"]
+    start = related.index(r"\label{app:related}")
+    related = related[start:related.index(r"\section{", start)]
+    support = flat(related)
+    body = m.group(0)[m.group(0).index(r"\midrule"):]
+    keys: set[str] = set()
+    for chunk in re.split(r"\\\\[ \t]*\n", body):
+        if "&" not in strip_comments(chunk):
+            continue
+        cells = [flat(c) for c in strip_comments(chunk).split("&")]
+        work = re.sub(r"~?\\cite.*|\\midrule", "", cells[0]).strip()
+        cited = re.findall(r"\\cite\w*\{([^}]*)\}", cells[0])
+        keys.update(cited)
+        if not cited and work != "AEP":
+            bad(f"tab:comparison {work}: no citation")
+        quotes = dict(re.findall(r'(?m)^% source (\w+): "(.*)"$', chunk))
+        unverified = set(re.findall(r"(?m)^% unverified (\w+)$", chunk))
+        for column, cell in zip(COLUMNS, cells[1:], strict=True):
+            where = f"tab:comparison {work}, {column}"
+            if (cell == r"\nocell") != (column in unverified):
+                bad(f"{where}: printed {cell!r}, but the comments "
+                    f"{'do' if column in unverified else 'do not'} call it "
+                    "unverified")
+            elif column in unverified:
+                continue
+            elif column not in quotes:
+                bad(f"{where}: no source for {cell!r}")
+            elif quotes[column] not in support:
+                bad(f"{where}: not in app:related: {quotes[column]!r}")
+        if cited and not any(
+                q in flat(p) and cited[0] in p
+                for q in quotes.values() for p in paragraphs(related)):
+            bad(f"tab:comparison {work}: no source phrase is in a paragraph "
+                f"that cites {cited[0]}")
+    for key in ("li2026exactlyonce", "trofimov2026recovery", "khan2026resume"):
+        if key not in keys:
+            bad(f"tab:comparison: no row for {key}")
+
+
+def check_pointer_budget(src: Sources) -> None:
+    labels = set(re.findall(r"\\label\{([^}]*)\}", src.files["appendix.tex"]))
+    count = sum(
+        any(x.strip() in labels for x in m.group(1).split(","))
+        for name, text in src.files.items() if name.startswith("sections/")
+        for m in re.finditer(_REF, text))
+    if count > POINTER_BUDGET:
+        src.problems.append(f"the main text points to the appendix {count} "
+                            f"times (budget {POINTER_BUDGET})")
 
 
 CHECKS = (
@@ -666,6 +733,8 @@ CHECKS = (
      check_propositions),
     ("pointers reach what they promise", check_pointers),
     ("counts and tables agree with formal/configs", check_model),
+    ("every cell of the comparison table has its source", check_comparison),
+    ("pointers from the main text stay within budget", check_pointer_budget),
 )
 
 

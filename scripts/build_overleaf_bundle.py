@@ -455,7 +455,8 @@ class Bundle:
 
 
 def build(src_root: Path, tracked_from: Path | None = None,
-          private: bool = False, no_ruler: bool = False) -> Bundle:
+          private: bool = False, no_ruler: bool = False,
+          allow_untracked: tuple[str, ...] = ()) -> Bundle:
     if private and no_ruler:
         raise BundleError("--private and --no-ruler cannot be combined")
     sources = collect(src_root)
@@ -463,6 +464,14 @@ def build(src_root: Path, tracked_from: Path | None = None,
     untracked = sorted(
         src.relative_to(src_root).as_posix() for src in sources.values()
         if src.relative_to(src_root).as_posix() not in tracked)
+    # Phase 92. A new figure is untracked until the author commits it. Each
+    # such file is named by hand; any other untracked input is still refused,
+    # and so is a name that excuses nothing.
+    unused = sorted(set(allow_untracked) - set(untracked))
+    if unused:
+        raise BundleError("--allow-untracked names no untracked build input: "
+                          + ", ".join(unused))
+    untracked = [p for p in untracked if p not in allow_untracked]
     if untracked:
         raise BundleError("untracked build inputs: " + ", ".join(untracked))
     files: dict[str, bytes] = {}
@@ -643,6 +652,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tracked-from", type=Path, default=None,
                     help="repository whose git ls-files defines 'tracked' "
                          "(default: --root)")
+    ap.add_argument("--allow-untracked", action="append", default=[],
+                    metavar="PATH",
+                    help="accept this one untracked build input (repeatable; "
+                         "repository-relative). For a file that is new in the "
+                         "working tree and will be committed with the bundle")
     ap.add_argument("--out", type=Path, default=None,
                     help=f"output folder (default: <root>/{BUNDLE_DIRNAME})")
     ap.add_argument("--zip", type=Path, default=None,
@@ -697,11 +711,14 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         bundle = build(root, args.tracked_from, private=args.private,
-                       no_ruler=args.no_ruler)
+                       no_ruler=args.no_ruler,
+                       allow_untracked=tuple(args.allow_untracked))
     except BundleError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     zdata = bundle.zip_bytes()
+    for path in args.allow_untracked:
+        print(f"NOTE  untracked input accepted by name: {path}")
 
     if args.check:
         problems = diff_dir(bundle, out)

@@ -1,8 +1,24 @@
 \section{The AEP Protocol}
 \label{sec:protocol}
 
-The runner's ordering of its eight steps, and the two refusals that happen
-before any provider bytes exist, are in \cref{app:protocol-ordering}.
+\Cref{fig:protocol} follows one call. The runner's full ordering, with the
+preparation of the request that the figure omits, and the two refusals that happen before any provider bytes exist, are in
+\cref{app:protocol-ordering}.
+
+% Phase 92. Drawn by scripts/gen_icml_protocol_figure.py from the main path of
+% WriteAheadRunner.execute and the rows of tab:crashpoints;
+% scripts/check_icml_protocol_figure.py fails the build when either moves.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/icml-fig-protocol}
+\caption{The path of one call, with the six crash points of
+\cref{tab:crashpoints} and the state each leaves; point~4 falls inside the
+call. \emph{Detection} comes from the record and the transition table (solid
+blue), \emph{prevention}, which is partial, from the barrier whose acknowledgment
+dispatch needs (dashed orange). B3, whose barriers acknowledge without waiting, keeps the
+first and loses the second (\cref{sec:eval-rq2}).}
+\label{fig:protocol}
+\end{figure*}
 
 \subsection{P1: Fenced state}
 \label{sec:p1}
@@ -53,7 +69,7 @@ and re-checked inside the atomic script.
 direction} A crash after a durable intent but before transmission yields
 an intent that recovery must treat as ambiguous even though no effect
 exists. This inflates the declared-ambiguity rate; it can never inflate the
-undetected-duplicate rate (see also \cref{app:protocol-fp}).
+undetected-duplicate rate.
 
 \subsection{Recovery for the negative-only class}
 \label{sec:protocol-negonly}
@@ -101,27 +117,22 @@ budget and duration budget, after which the intent is placed in a terminal
 automated state and the execution is withdrawn from normal scheduling.
 \end{property}
 
-P3's defaults and what exhaustion does (\cref{app:protocol-p3-defaults}), and
-its declared residuals, among them that escalated records expire after a
+P3's declared residuals, among them that escalated records expire after a
 retention floor and that nothing alerts, are in \cref{app:protocol-p3}.
 
-\Cref{fig:statemachine} (\cref{app:protocol-sm}) is the transition set exported
-from the implementation. Nothing returns to \textsc{about-to-fire}: once an
+\Cref{fig:statemachine} is the transition set exported from the implementation. Nothing returns to \textsc{about-to-fire}: once an
 intent leaves the dispatch window it cannot re-enter it, and that absence is
 P2's ``never silently re-dispatched''.
 
 \subsection{Model checking}
 \label{sec:modelchecking}
 
-We specify the protocol in TLA+ and check it with TLC; what the specification
-is transcribed from and which properties are checked are in
-\cref{app:protocol-mc-what}.
+We specify the protocol in TLA+ and check it with TLC.
 \paragraph{\NumTlcMustFail{} configurations exist to fail} Of the
 \NumTlcTotal{} configurations, \NumTlcPassing{} check that the properties hold.
 The other \NumTlcMustFail{} must fail: each either removes one stated
 assumption and must produce the declared counterexample, or is a non-vacuity
 witness.
 How the endpoint is modeled, what is not checked, the counterexample each
-removed assumption produces (\cref{tab:modelchecking}), the negative-only
-class's boundary configurations (\cref{tab:negonly-boundary}), and what model
-checking does and does not establish are in \cref{app:protocol-mc}.
+removed assumption produces, and what model checking does and does not
+establish are in \cref{app:protocol-mc}.

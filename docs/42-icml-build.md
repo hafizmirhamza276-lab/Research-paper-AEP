@@ -1405,3 +1405,45 @@ Do not write that nothing of this kind was pre-registered: the phase-58
 pre-registration has the pooled point prediction, marked "reported, not
 deciding". The comparison by crash point, its intervals and the diagnosis are
 what is post hoc. `app:benefit-law` says both.
+
+## 25 Phase 92 (figure and table): the protocol figure, the comparison table
+
+### 25.1 Figure 2, the path of one call
+
+`scripts/gen_icml_protocol_figure.py` draws `icml-fig-protocol.pdf` and writes
+`icml-fig-protocol.data.json`. It types only labels and layout. The steps, their
+order, the place of each crash point and the state it leaves are read from
+`WriteAheadRunner.execute` and from the rows of `tab:crashpoints`, and it refuses
+to draw when they disagree. `scripts/check_icml_protocol_figure.py` repeats the
+derivation in every build and also requires each word of the JSON in the PDF.
+
+What was Figure 2 (`fig:n1-outcomes`) is now Figure 6, in the appendix
+(`app:eval-n1-figure`). Figures 3 to 5 keep their numbers.
+
+### 25.2 Table 2, the comparison (`tab:comparison`)
+
+It replaces the sentence that said only AEP answers *no* and *yes* to two of
+three questions. In `sections/07-related.tex` each row carries comments:
+
+- `% source <column>: "..."` quotes the sentence of `app:related` that supports
+  the printed cell;
+- `% unverified <column>` goes with a cell that prints `\nocell` (a dash).
+
+To fill a dash: read the cited work, add the finding to `app:related`, then
+replace the `unverified` comment with a `source` comment and the dash with the
+cell. The gate group `every cell of the comparison table has its source` in
+`scripts/check_icml_consistency.py` rejects any other order.
+
+### 25.3 Pointers and layout
+
+- `POINTER_BUDGET` in the same script caps references from the main text to
+  appendix labels at 48 (77 before this phase).
+- `scripts/check_icml_figure_layout.py` now covers Figure 2 and rejects any word
+  past the right edge of the text block on the pages of Figure 2 and Table 2.
+
+### 25.4 The Overleaf bundle and files not committed yet
+
+`scripts/build_overleaf_bundle.sh` still refuses untracked inputs. For a file that
+is new in the working tree, name it:
+`--allow-untracked paper-icml/figures/icml-fig-protocol.pdf`. After the commit the
+flag is an error, because it excuses nothing.

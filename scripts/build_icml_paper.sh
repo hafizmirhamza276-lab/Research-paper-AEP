@@ -361,6 +361,15 @@ if ! "${RUNNER[@]}" scripts/check_icml_crashpoint_figure.py; then
   failures=$((failures + 1))
 fi
 
+# Phase 92. Figure 2 (the path of one call) carries no measured value. Its
+# steps, crash points and mechanism marks are derived again from the runner's
+# source, tab:crashpoints and tab:trilemma, and compared with the figure.
+echo
+echo "=== ICML Figure 2 (protocol path) agrees with the code and the tables ==="
+if ! "${RUNNER[@]}" scripts/check_icml_protocol_figure.py; then
+  failures=$((failures + 1))
+fi
+
 # Phase 69. Hand-typed measured values in the ICML prose. Reads the sources
 # (abstract, sections, appendix), not the PDF, so it runs on both builds.
 # Allowlisted literals (paper-icml/prose-number-allowlist.txt) pass;
@@ -419,7 +428,8 @@ if ! "${RUNNER[@]}" scripts/check_icml_pages.py --sections \
 fi
 
 # Phase 83 (ICML-15). Layout gate for Figure 1 (capability lattice) and
-# Figure 4 (state machine). The phase-81 agreement gates on those two
+# Figure 4 (state machine); since phase 92 also Figure 2 (protocol path) and
+# the width of Table 2. The phase-81 agreement gates on those two
 # figures (lattice vs. tab:capabilities; EDGES vs. LEGAL_INTENT_TRANSITIONS)
 # do not look at the rendered PDF, so a note that sits ON a neighbour's
 # border or an edge that strikes through its own label passed unnoticed.

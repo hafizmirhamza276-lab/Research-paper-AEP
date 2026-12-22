@@ -2,13 +2,10 @@
 \label{sec:motivating}
 
 Four traces of our harness, each replayed from its event log and checked
-against the mock provider's ground-truth ledger, show the failure modes; they
-are in \cref{app:traces}, and \cref{tab:trilemma} (\cref{app:traces-table})
-summarizes what they establish.
+against the mock provider's ground-truth ledger, show the failure modes
+(\cref{app:traces}); \cref{tab:trilemma} summarizes what they establish.
 
-\subsection{What the traces establish}
-
-\Cref{tab:trilemma} is the shape of the argument. At-most-once dispatch is
+That table is the shape of the argument. At-most-once dispatch is
 available off the shelf: B4b buys it with one configuration setting, and so
 does AEP's ablation B3. What is not available off the shelf is knowing which
 of duplicate-or-loss occurred. The fact a system would need for that, whether

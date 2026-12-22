@@ -10,8 +10,7 @@ touches the external API. The store is a single self-hosted Redis~7.2 instance
 with the append-only file enabled and RDB snapshots disabled. There is no
 replica, no Sentinel and no Cluster.
 
-The atomicity primitive, the clocks and the formal model behind this section
-are in \cref{app:model-lua,sec:model-clocks,app:model-formal}.
+Further detail on this section, the clocks included, is in \cref{app:model}.
 
 \subsection{The external endpoint}
 \label{sec:model-endpoint}
@@ -34,7 +33,7 @@ classes of \cref{fig:capability-lattice}: \textsc{authori\-tative},
 unrecognized capability is treated as the weakest, not as the strongest.
 The per-class conclusions in the
 ``\textsc{applied}/\textsc{not-applied}/\textsc{unknown}/\textsc{conflict}''
-vocabulary are in \cref{tab:capabilities} (\cref{app:model-capabilities}).
+vocabulary are in \cref{tab:capabilities}.
 
 \begin{figure}[t]
 \centering
@@ -45,8 +44,7 @@ outcomes recovery can conclude. \textsc{permanently-ambiguous} is
 the fail-closed residual every class can reach;
 \textsc{negative-only-readback} can \textsc{refute} but never confirm
 \textsc{applied}, and its \textsc{refuted} edge needs S0--S5
-(\cref{sec:protocol-negonly}, Proposition~1). \Cref{tab:capabilities} is the
-appendix form of the same mapping.}
+(\cref{sec:protocol-negonly}, Proposition~1).}
 \label{fig:capability-lattice}
 \end{figure}
 
@@ -63,8 +61,8 @@ that authorizes dispatch also acknowledges the baseline; $d>0$ is the declared
 smallest step one applied call adds. After a crash, recovery waits out the
 settlement lag and reads $a_1$ from the same aggregate. The protocol compares
 $a_1$ with $a_0$; the connector returns a raw value and never a conclusion.
-The comparison is sound under six assumptions, S0--S5, stated compactly in
-\cref{app:model-s05} and in full in \cref{supp:negonly}.
+The comparison is sound under six assumptions, S0--S5, stated in full in
+\cref{supp:negonly}.
 % Phase 72: the compact list moved to the appendix; the sentence above was
 % "...stated compactly here and in full in \cref{supp:negonly}:".
 
@@ -78,7 +76,7 @@ scripts atomically
 and honor expiry; the provider is trusted only insofar as its declared
 evidence is truthful.
 The five faults F1--F5, among them a worker \texttt{SIGKILL} at the six crash
-points of \cref{tab:crashpoints}, are in \cref{app:model-failure}.
+points of \cref{fig:protocol}, are in \cref{app:model-failure}.
 
 Out of model: Byzantine Redis; a provider whose declared evidence contradicts
 its own effects; loss of the Redis host once the fsync acknowledgment has been

@@ -132,6 +132,32 @@ def test_untracked_input_is_refused(tmp_path: Path) -> None:
         bob.build(root, tracked_from=REPO)
 
 
+def test_an_untracked_input_is_accepted_only_by_name(tmp_path: Path) -> None:
+    """Phase 92: --allow-untracked excuses the named file and no other."""
+    root = _scratch_root(tmp_path)
+    app = root / "paper-icml" / "appendix.tex"
+    text = app.read_text(encoding="utf-8")
+    names = [f"paper/generated/extra{n}.tex" for n in "ab"]
+    for name in names:
+        (root / name).write_text("x\n", encoding="utf-8")
+        text += f"\n\\input{{{name[len('paper/'):-len('.tex')]}}}\n"
+    app.write_text(text, encoding="utf-8")
+    # Files of this tree that are not committed yet are not what is tested.
+    tracked = bob.tracked_files(REPO)
+    pending = [p.relative_to(root).as_posix()
+               for p in bob.collect(root).values()]
+    pending = [p for p in pending if p not in tracked and p not in names]
+    with pytest.raises(bob.BundleError, match=r"inputs: \S*extrab\.tex$"):
+        bob.build(root, tracked_from=REPO,
+                  allow_untracked=(*pending, names[0]))
+    bundle = bob.build(root, tracked_from=REPO,
+                       allow_untracked=(*pending, *names))
+    assert "generated/extrab.tex" in bundle.files
+    with pytest.raises(bob.BundleError, match="names no untracked"):
+        bob.build(root, tracked_from=REPO, allow_untracked=(
+            *pending, *names, "paper-icml/main.tex"))
+
+
 def test_ambiguous_input_is_refused(tmp_path: Path) -> None:
     root = _scratch_root(tmp_path)
     dup = root / "paper-icml" / "sections" / "generated"
