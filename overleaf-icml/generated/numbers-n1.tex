@@ -6,7 +6,8 @@
 %          reports/raw/e6-matrix-plan-full.txt,
 %          reports/raw/phase11-archive-build.json,
 %          reports/raw/phase11-archive-verify.json,
-%          experiments/results/matrix/analysis/per-execution.csv
+%          experiments/results/matrix/analysis/per-execution.csv,
+%          reports/raw/phase91-n1-benefit-law.json (exploratory)
 % Each macro carries the file, filter and arithmetic behind it, and the
 % docs/41 item (or phase-69/phase-70 bullet) it answers.
 
@@ -240,3 +241,135 @@
 % reports/raw/phase11-archive-verify.json | totals.identical_normalised; equals the per-file 'IDENTICAL (normalised...' verdicts; differs = 0
 % phase-70 report 'Macros requested' (phase 71)
 \newcommand{\ArchiveReanalysisNormalised}{8}
+
+% phase91-n1-benefit-law.json | results.pooled.observed_share
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawObserved}{0.381}
+
+% phase91-n1-benefit-law.json | results.pooled.predicted_share: mean exp(-rho W), nothing fitted
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawPredicted}{0.408}
+
+% phase91-n1-benefit-law.json | results.pooled.difference_ci_low (observed minus predicted, run-clustered)
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawLow}{\ensuremath{-}0.079}
+
+% phase91-n1-benefit-law.json | results.pooled.difference_ci_high
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawHigh}{\ensuremath{+}0.026}
+
+% phase91-n1-benefit-law.json | results.per_crash_point.after_barrier_before_dispatch.observed_share
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawMissObserved}{0.320}
+
+% phase91-n1-benefit-law.json | results.per_crash_point.after_barrier_before_dispatch.predicted_share: mean exp(-rho W), nothing fitted
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawMissPredicted}{0.403}
+
+% phase91-n1-benefit-law.json | results.per_crash_point.after_barrier_before_dispatch.difference_ci_low (observed minus predicted, run-clustered)
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawMissLow}{\ensuremath{-}0.157}
+
+% phase91-n1-benefit-law.json | results.per_crash_point.after_barrier_before_dispatch.difference_ci_high
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawMissHigh}{\ensuremath{-}0.002}
+
+% phase91-n1-benefit-law.json | results.pooled.executions
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawExecs}{320}
+
+% phase91-n1-benefit-law.json | results.pooled.runs
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawRuns}{47}
+
+% phase91-n1-benefit-law.json | results.per_crash_point | count
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawCells}{five}
+
+% phase91-n1-benefit-law.json | results.pooled.window_min_s
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawWindowMin}{25.5}
+
+% phase91-n1-benefit-law.json | results.pooled.window_max_s
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawWindowMax}{29.6}
+
+% phase91-n1-benefit-law.json | results.pooled.predicted_share_ticks
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawTickPredicted}{0.407}
+
+% phase91-n1-benefit-law.json | results.covered_minus_window_s.mean, seconds
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawTickShiftMean}{0.07}
+
+% phase91-n1-benefit-law.json | results.covered_minus_window_s, largest absolute value, seconds
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawTickShiftMax}{0.96}
+
+% phase91-n1-benefit-law.json | results.per_crash_point.after_barrier_before_dispatch.exact_two_sided_p_ticks
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawMissP}{0.045}
+
+% phase91-n1-benefit-law.json | results.windows_all.executions
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawAllWindows}{1\,881}
+
+% phase91-n1-benefit-law.json | results.windows_all.observed: windows with no foreign arrival
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawAllObserved}{710}
+
+% phase91-n1-benefit-law.json | results.windows_all.predicted_share_ticks x executions
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawAllPredicted}{757}
+
+% phase91-n1-benefit-law.json | results.windows_all.difference_ci_low
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawAllLow}{\ensuremath{-}0.046}
+
+% phase91-n1-benefit-law.json | results.windows_all.difference_ci_high
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawAllHigh}{\ensuremath{-}0.004}
+
+% phase91-n1-benefit-law.json | results.windows_per_cell | count
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawAllCells}{15}
+
+% phase91-n1-benefit-law.json | replay.deliveries; replay.mismatches is 0
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawReplayed}{76\,200}
+
+% phase91-n1-benefit-law.json | replay.timing_ties: zero-write ticks whose replayed arrival lies within the timing tolerance of the tick's end
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawReplayTies}{two}
+
+% phase91-n1-benefit-law.json | fresh_seeds['after_barrier_before_dispatch, q=0'].mean_without_arrival
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawFreshMissMean}{60}
+
+% phase91-n1-benefit-law.json | fresh_seeds['after_barrier_before_dispatch, q=0'].share_of_sets_at_or_below_observed, percent
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawFreshMissPct}{2.4}
+
+% phase91-n1-benefit-law.json | fresh_seeds['all windows'].mean_without_arrival
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawFreshAllMean}{758}
+
+% phase91-n1-benefit-law.json | fresh_seeds['all windows'].share_of_sets_at_or_below_observed, percent
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawFreshAllPct}{2.0}
+
+% phase91-n1-benefit-law.json | results.per_crash_point.after_barrier_before_dispatch.observed
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawMissCount}{48}
+
+% phase91-n1-benefit-law.json | fresh_seeds.sets
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawFreshSets}{1\,000}
+
+% n1-analysis.json | mean over the crash points of h2_prime.per_rho[0].predicted_per_crash_point.predicted_removal
+% the pre-registered point prediction, 'reported, not deciding'
+\newcommand{\NegOnlyLawRegisteredPoint}{0.145}
+
+% phase91-n1-benefit-law.json | results.per_crash_point and results.pooled, one row each; an asterisk marks an interval that excludes zero
+% phase 91: EXPLORATORY and POST HOC, decides no hypothesis
+\newcommand{\NegOnlyLawRows}{\texttt{after\_intent\_before\_barrier} & 65/150 & 15 & 26.6 & 0.433 & 0.413 & 0.411 & [\ensuremath{-}0.060, \ensuremath{+}0.094] \\ \texttt{after\_barrier\_before\_dispatch} & 48/150 & 15 & 27.3 & 0.320 & 0.403 & 0.403 & [\ensuremath{-}0.157, \ensuremath{-}0.002]$^{\ast}$ \\ \texttt{mid\_dispatch} & 2/5 & 5 & 29.1 & 0.400 & 0.387 & 0.389 & [\ensuremath{-}0.384, \ensuremath{+}0.416] \\ \texttt{after\_response\_before\_resolution} & 3/8 & 7 & 27.1 & 0.375 & 0.404 & 0.404 & [\ensuremath{-}0.277, \ensuremath{+}0.262] \\ \texttt{after\_resolution\_before\_barrier} & 4/7 & 5 & 26.7 & 0.571 & 0.415 & 0.414 & [\ensuremath{-}0.192, \ensuremath{+}0.585] \\ \midrule Pooled & 122/320 & 47 & 26.8 & 0.381 & 0.408 & 0.407 & [\ensuremath{-}0.079, \ensuremath{+}0.026] \\}

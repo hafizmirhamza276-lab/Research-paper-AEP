@@ -759,9 +759,12 @@ the request landing before the reconciliation delay ends; these leave
 identical durable state (\cref{supp:provable}). If the record is
 \textsc{fired-unconfirmed}, let the request be dropped before the provider
 applied it in one, and applied with its response lost in the other. For the
-aggregate: in the applied execution the call adds $d$ and foreign writers add
-$a_1 - a_0 - d$; in the other, foreign writers add $a_1 - a_0$. Both satisfy
-S0--S5 and both yield $a_1$; later reads are matched by identical foreign
+remaining ways an unresolved record arises, a response with no declared meaning
+and a record written by recovery, Step~1 of the proof of Proposition~3
+(\cref{supp:theorem}) gives the two executions, and that step uses neither this
+proposition nor Proposition~1. For the aggregate: in the applied execution the
+call adds $d$ and foreign writers add $a_1 - a_0 - d$; in the other, foreign
+writers add $a_1 - a_0$. Both satisfy S0--S5 and both yield $a_1$; later reads are matched by identical foreign
 writes. A rule that refutes errs on the first execution, a silent duplicate on
 retry, and one that confirms errs on the second, a lost effect. \hfill$\square$
 
@@ -847,8 +850,10 @@ is not. There are three ways such a record arises.
       that settled nothing. Extend the pair of the earlier record by the same
       recovery write, with the same uninformative result in both executions.
 \end{itemize}
-The proof sketch of Proposition~2 uses the first pair and the exception pair; the
-other two cases complete it for every unresolved record.
+This step argues from the protocol's writes and the endpoint's possible
+responses alone; it uses neither Proposition~1 nor Proposition~2. The proof
+sketch of Proposition~2 states the first pair and the exception pair itself and
+takes the other two cases from here.
 
 \emph{Step 2: the evidence.} Take the pair that Step~1 gives for $R$.
 
@@ -1015,6 +1020,145 @@ delivered agreed with the endpoint's own log, and no foreign-writer call
 failed. Every run with a foreign writer and no delivered increment lies at
 \path{before_intent_write}, the pre-registered exception. No coordinator
 restarted unexpectedly, and all \NegOnlyRunsSettled{} runs settled.
+
+% ---------------------------------------------------------------------
+% Phase 91. Exploratory and post hoc. Numbers: generated/numbers-n1, from the
+% benefit-law analysis of the frozen N1 runs; a gate recomputes them and holds
+% every paragraph that quotes one to the label.
+% ---------------------------------------------------------------------
+\subsection{What foreign writers take from the benefit: a derivation}
+\label{app:benefit-law}
+
+Foreign writes cost the class refutations and never soundness. This subsection
+derives how many refutations are left, and then compares the result with the N1
+data. The derivation is ours and uses no data. The comparison is exploratory and
+post hoc.
+
+\paragraph{Assumptions} Take an execution whose ambiguity is \emph{removable}:
+without the aggregate AEP declares it ambiguous, and its call was not applied.
+Let the two reads observe the aggregate at $\tau_0 < \tau_1$ and let
+$W = \tau_1 - \tau_0$. Beyond S0--S4 we assume:
+\begin{itemize}
+\item[\textbf{B1}] \emph{Exact reads.} Both reads are usable, and
+      $a_0 = A(\tau_0)$, $a_1 = A(\tau_1)$. This is stronger than S5, which
+      bounds $a_1$ from below only.
+\item[\textbf{B2}] \emph{Poisson arrivals.} Foreign increments of this aggregate
+      arrive as a Poisson process of constant rate $\rho$. Every writer other
+      than the call counts as foreign, another AEP execution included.
+\item[\textbf{B3}] \emph{Independence.} The arrivals are independent of the two
+      read times and of whether the call was applied.
+\item[\textbf{B4}] \emph{Step.} Every foreign increment is at least $d$.
+\end{itemize}
+
+\paragraph{Derivation} The call was not applied, so $a_1 - a_0$ is the sum of the
+foreign increments that arrive in $(\tau_0, \tau_1]$. The rule refutes if and
+only if $a_1 - a_0 < d$. By B4 one arrival already reaches $d$, so it refutes if
+and only if there is none. By B2 and B3 the number of arrivals, given $W$, is
+Poisson with mean $\rho W$, and
+\[
+\Pr[\textsc{refuted} \mid W] = e^{-\rho W}.
+\]
+A group of removable executions therefore keeps the share
+$\mathbb{E}[e^{-\rho W}]$, which is at least $e^{-\rho\,\mathbb{E}[W]}$ because
+the exponential is convex. Nothing here is fitted: $\rho$ is a property of the
+aggregate, and $W$ is set by the protocol's delays and the recovery schedule. $W$
+cannot be made shorter than the reconciliation delay that S4 needs, so the class
+keeps most of its benefit only where $\rho$ times that delay is well below one. Two departures
+matter. If foreign increments can be smaller than $d$, some arrivals
+leave the refutation standing and $e^{-\rho W}$ is a lower bound. If arrivals are
+bursty or their rate varies, B2 fails and we claim nothing.
+
+\paragraph{The harness's ticks} The harness does not deliver an arrival when it
+occurs. About once a second it makes visible everything that arrived since the
+previous tick. Let $T_i$ be the last tick at or before $\tau_0$ and $T_j$ the last
+at or before $\tau_1$. The increments between the reads are the arrivals of
+$(T_i, T_j]$, so given the tick times the law holds with the \emph{covered} time
+$C = T_j - T_i$ in place of $W$. An arrival just before the first read can fall
+inside the window, and one just before the second read can fall outside it.
+Since $C - W = (\tau_0 - T_i) - (\tau_1 - T_j)$, the two differ by less than one
+tick period $\Delta$, which changes $e^{-\rho W}$ by a factor between
+$e^{-\rho\Delta}$ and $e^{\rho\Delta}$, and they agree on average if the two reads
+fall at the same phase of a tick on average.
+
+\paragraph{Comparison with N1 (exploratory, post hoc)} We use arm~N at $q=0$ with
+the foreign writer on, and its removable executions: \NegOnlyLawExecs{} in
+\NegOnlyLawRuns{} runs. The rate is the configured one and each $W$ is that
+execution's own pair of read times. No hypothesis, interval or refutation
+condition was registered for this comparison, and it changes none of the four
+verdicts. The pre-registration did contain a pooled point prediction of this form
+for the removed share, marked as reported and not deciding. With the
+measured windows it comes to \NegOnlyLawRegisteredPoint{}, against a measured
+share of \NegOnlyHTwoPrimeShare{}. The
+intervals, the split by crash point as a comparison, the tick correction and the
+diagnosis below were all added after we had seen the data.
+
+\begin{table*}[tp]
+\centering
+\caption{Exploratory and post hoc: the share of removable ambiguity that arm~N
+kept under the foreign writer, against $e^{-\rho W}$ with nothing fitted ($q=0$).
+\emph{Ticks} is the same prediction from the covered time $C$. The last column is
+kept minus $e^{-\rho W}$, the
+95\% interval of a run-clustered bootstrap; an asterisk
+marks one that excludes zero. At \texttt{before\_intent\_write} there is no intent
+and no second read, so nothing is removable.}
+\label{tab:benefit-law}
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Crash point & Refuted & Runs & Median $W$ (s) & Kept & $e^{-\rho W}$ & Ticks
+& Kept $-$ $e^{-\rho W}$ \\
+\midrule
+\NegOnlyLawRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\Cref{tab:benefit-law} has every cell. Pooled, the class kept
+\NegOnlyLawObserved{} of the removable ambiguity and the law predicts
+\NegOnlyLawPredicted{}; the interval of the difference,
+[\NegOnlyLawLow{}, \NegOnlyLawHigh{}], contains zero. The ticks do not matter at
+this rate: $C - W$ averages \NegOnlyLawTickShiftMean{}\,s, is never more than
+\NegOnlyLawTickShiftMax{}\,s, and moves the pooled prediction to
+\NegOnlyLawTickPredicted{}. This exploratory, post hoc agreement is weaker than
+it looks, for two reasons. $W$ lies between \NegOnlyLawWindowMin{} and
+\NegOnlyLawWindowMax{}\,s in all of these executions and there is one positive
+rate, so the data test one point of the curve and not its shape. And the harness's foreign
+writer \emph{is} a Poisson generator, so B2 to B4 hold by construction: the
+comparison checks the rule, the read times and the delivery, and is no evidence
+that real foreign writers are Poisson.
+
+\paragraph{The cell that disagrees (exploratory, post hoc)} At
+\path{after_barrier_before_dispatch} the class kept \NegOnlyLawMissObserved{}
+where the law predicts \NegOnlyLawMissPredicted{}, and the interval
+[\NegOnlyLawMissLow{}, \NegOnlyLawMissHigh{}] excludes zero. The exact two-sided
+probability of a count this far out, with independent executions, is
+\NegOnlyLawMissP{}, not corrected for the \NegOnlyLawCells{} cells compared. We
+looked for the cause in three places.
+\begin{itemize}
+\item \emph{The rule.} In all \NegOnlyLawExecs{} removable executions, recovery
+      refuted exactly when no foreign increment was delivered between the reads.
+      The shortfall is therefore one of arrival-free windows, not of refutations.
+\item \emph{The delivery.} Replaying the provider's seeded generator over the
+      recorded ticks reproduces all \NegOnlyLawReplayed{} deliveries of arm~N, up
+      to \NegOnlyLawReplayTies{} arrivals too close to a tick's end to time. Using
+      $C$ in place of $W$ does not change the cell.
+\item \emph{The seeds.} With the recorded ticks and read times but fresh seeds,
+      \NegOnlyLawFreshSets{} repetitions of this cell average
+      \NegOnlyLawFreshMissMean{} arrival-free windows, which is the law's value;
+      \NegOnlyLawFreshMissPct{}\% have \NegOnlyLawMissCount{} or fewer, as the
+      real seeds do.
+\end{itemize}
+So the shortfall sits in the arrivals that these particular seeds drew. It is not
+confined to this cell. Counting arrival-free windows in every arm-N execution with
+two reads, the stale-read levels and the applied calls included, gives
+\NegOnlyLawAllObserved{} of \NegOnlyLawAllWindows{} where the law expects
+\NegOnlyLawAllPredicted{}. The interval of the difference in shares,
+[\NegOnlyLawAllLow{}, \NegOnlyLawAllHigh{}], also excludes zero, and
+\NegOnlyLawFreshAllPct{}\% of fresh seed sets fall as low. Of the
+\NegOnlyLawAllCells{} single cells behind that total, only the one above has an
+interval that excludes zero. We found no mechanism that would favor arrivals, and
+an unlucky set of seeds is the reading we are left with; one collection with one
+set of seeds cannot confirm it.
 
 % ====================================================================
 % Phase 72 (ICML-6): material MOVED from the main text to meet the 8-page

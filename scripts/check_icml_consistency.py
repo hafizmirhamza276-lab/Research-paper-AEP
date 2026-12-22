@@ -514,6 +514,44 @@ def check_characterization(src: Sources) -> None:
                         f"{need!r}")
 
 
+def _proposition(text: str, number: int) -> str | None:
+    """The emphasized statement of ``Proposition <number>``, flattened."""
+    m = re.search(rf"\\textbf\{{Proposition {number} \([a-z]+\)\.\}} "
+                  r"\\emph\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}", flat(text))
+    return m.group(1) if m else None
+
+
+def check_propositions(src: Sources) -> None:
+    """Phase 91: Propositions 1 and 2 are cited in the body, so the body states
+    them, in the words that are proved; and the proof of Proposition 2 is
+    complete without being circular."""
+    bad = src.problems.append
+    appendix = src.files["appendix.tex"]
+    for number in (1, 2):
+        proved = _proposition(appendix, number)
+        stated = _proposition(src.files["sections/04-protocol.tex"], number)
+        if proved is None:
+            bad(f"appendix: Proposition {number} has no statement")
+        elif stated is None:
+            bad(f"Section 4.3 cites Proposition {number} and does not state it")
+        elif stated != proved:
+            bad(f"Section 4.3 states Proposition {number} in other words than "
+                "the appendix proves it")
+
+    text = flat(appendix)
+    sketch = re.search(r"\\emph\{Proof sketch\.\}.*?\\hfill\$\\square\$", text)
+    if not sketch or not re.search(
+            r"Step~1 of the proof of Proposition~3", sketch.group(0)):
+        bad("appendix: the proof sketch of Proposition 2 covers two ways an "
+            "unresolved record arises and does not say where the others are")
+    step = re.search(r"\\emph\{Step 1: the record\.\}(.*?)\\end\{itemize\}", text)
+    if not step:
+        bad("supp:theorem: Step 1 of the proof was not found")
+    elif "Proposition" in step.group(1):
+        bad("supp:theorem: Step 1 argues from a proposition; the proof of "
+            "Proposition 2 uses Step 1, so that would be circular")
+
+
 # ---------------------------------------------------------------- pointers
 
 
@@ -624,6 +662,8 @@ CHECKS = (
      check_theorem_class_list),
     ("the characterization claims no more than is proved",
      check_characterization),
+    ("Propositions 1 and 2 are stated in the body as they are proved",
+     check_propositions),
     ("pointers reach what they promise", check_pointers),
     ("counts and tables agree with formal/configs", check_model),
 )

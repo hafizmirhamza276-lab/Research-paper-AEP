@@ -1371,3 +1371,37 @@ claims no more than is proved`. `REMOVED_OVERCLAIMS` lists wordings that may not
 return; `CHARACTERIZATION_MUST_SAY` lists the qualifications the block must
 carry. `tests/test_check_icml_consistency.py` puts each defect back (the `p90-*`
 entries) and requires the matching complaint.
+
+## 24 Phase 91 (benefit law): Propositions 1 and 2 restored, exp(-rho W)
+
+### 24.1 Propositions 1 and 2 in Section 4.3
+
+Phase 89 replaced their statements in the body but left the citations. Section
+4.3 states both again, word for word as the appendix proves them. The gate group
+`Propositions 1 and 2 are stated in the body as they are proved` in
+`scripts/check_icml_consistency.py` compares the two texts, requires the proof
+sketch of Proposition 2 to point at Step 1 of the proof of Proposition 3, and
+rejects a Step 1 that argues from a proposition (that would be circular).
+
+### 24.2 The benefit law is exploratory and post hoc
+
+`app:benefit-law` derives the share of removable ambiguity the negative-only
+class keeps under Poisson foreign writers, exp(-rho W), and compares it with the
+frozen N1 runs. Chain of custody:
+
+1. `scripts/analyse_n1_benefit_law.py` reads the frozen run directories and
+   writes `reports/raw/phase91-n1-benefit-law.json` (one row per execution with
+   both reads, plus results). It refuses to write inside the results root.
+2. `scripts/paper_tables.py` turns the JSON into the `\NegOnlyLaw*` macros in
+   `numbers-n1.tex`. The table's rows are one macro, `\NegOnlyLawRows`. It stops
+   if the pooled interval excludes zero or if the set of crash points that
+   disagree changes, because the prose names them.
+3. `scripts/check_n1_benefit_law.py` (run by `scripts/build_icml_paper.sh`)
+   recomputes the results from the rows, the rows from the runs where those are
+   present, and the macros from the JSON. It also requires "exploratory" and
+   "post hoc" in every paragraph that quotes a macro.
+
+Do not write that nothing of this kind was pre-registered: the phase-58
+pre-registration has the pooled point prediction, marked "reported, not
+deciding". The comparison by crash point, its intervals and the diagnosis are
+what is post hoc. `app:benefit-law` says both.

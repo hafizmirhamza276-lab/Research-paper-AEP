@@ -71,14 +71,26 @@ a refutation. Otherwise the intent is \textsc{refuted}
 advance permanent and re-reading cannot help. An aggregate never yields
 \emph{applied}: a rise cannot be told apart from a foreign write.
 
-\textbf{Proposition~3 (per-class characterization, \cref{supp:theorem}).} For
-each capability class, AEP's recovery rule is sound, and no sound rule over the
-same evidence concludes on a reachable observation where AEP declares ambiguity:
-two executions under the class's assumptions produce it, one with the call
-applied and one not. The non-trivial case is \textsc{negative-only-readback}
-(Propositions~1 and~2); for the other three classes the result follows largely
-from the class definitions. Observations that break a contract or an assumption
-are escalated by design, outside this claim.
+The main formal result for this class is two propositions, proved on paper in
+\cref{supp:negonly}.
+
+% Phase 91: the two statements repeat the appendix word for word; the
+% consistency gate compares them.
+\textbf{Proposition 1 (soundness).} \emph{Under S0--S5, if recovery observes
+$a_1 - a_0 < d$, the call has not been applied, and it will not be applied
+later.}
+
+\textbf{Proposition 2 (tightness).} \emph{Assume S0--S5, and that foreign
+writers may raise the aggregate by any positive amount. For every unresolved
+record and all values with $a_1 \ge a_0 + d$, there are two executions
+satisfying S0--S5 that produce the same observation, with the call applied in
+one and not in the other. Hence no sound rule that sees only the intent record
+and the aggregate reads can conclude either way when $a_1 - a_0 \ge d$, and the
+refuted region of Proposition 1 is maximal.}
+
+Proposition~3 (\cref{supp:theorem}) extends this to a per-class characterization
+of reachable observations, on the same evidence; for the other classes it follows
+largely from class definitions.
 
 \subsection{P3: Fail-closed liveness bound}
 \label{sec:p3}

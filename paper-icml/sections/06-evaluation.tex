@@ -49,8 +49,6 @@ same executions pooled to one bar pair per system.
 {\def\'{'}\expandafter\def\csname @acci\endcsname{'}%
 \input{generated/table-outcomes}}
 
-Three readings, in the order they matter.
-
 \paragraph{AEP's two silent columns are empty across the matrix} Across
 \AepExecAuth{}, \AepExecPosOnly{} and \AepExecNoReadback{} crashed executions on
 the matrix's three of the four capability classes, AEP-full recorded an undetected-duplicate rate of
@@ -107,9 +105,8 @@ fenced, that exists before the external call does. The second is the
 durability a checked precondition of dispatch authority (\cref{sec:p2}). B3 is
 the ablation that separates them: AEP-full with the barrier removed and
 nothing else removed. Running it against three different fault classes
-assigns each guarantee to the mechanism that actually produces it.
-The assignment is not the one we expected, and it is the paper's central
-structural result.
+assigns each guarantee to the mechanism that actually produces it, which is the
+paper's central structural result.
 
 \subsubsection{Detection is the record's, where the record survives}
 \label{sec:eval-detection}
@@ -233,9 +230,9 @@ their refutation conditions and the analysis were committed before any N1 data
 existed, and the four verdicts (H1 \NegOnlyHOneVerdict{}, H2
 \NegOnlyHTwoVerdict{}, H2$'$ \NegOnlyHTwoPrimeVerdict{},
 H3 \NegOnlyHThreeVerdict{}) are that analysis's output, reproduced identically
-from the frozen data; \cref{tab:n1-verdicts} in the appendix states them
-row-by-row with the pre-registration conditions. The full design, including
-the deviations declared before collection, is in \cref{supp:negonly}.
+from the frozen data; \cref{tab:n1-verdicts} states them with their results, and
+\cref{supp:negonly} the full design, the refutation conditions and the deviations
+declared before collection.
 
 \paragraph{H1: soundness, and why its duplicate count says nothing} With fresh
 reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
@@ -264,7 +261,11 @@ dispatch. With the foreign writer, the share fell to \NegOnlyHTwoPrimeShare{}
 removable rate, the writer's rate and the shortest settlement window, while H1 held at both rates. A
 foreign increment inside the window raises $a_1$ above $a_0$, and an execution
 the class would have refuted stays ambiguous: foreign writers cut the benefit,
-not the soundness. Both shares are pooled equally over the crash points with
+not the soundness. If they are Poisson, the class keeps a share $e^{-\rho W}$ of
+the removable ambiguity, $W$ the time between the reads (\cref{app:benefit-law}).
+Exploratory and post hoc: \NegOnlyLawObserved{} kept, \NegOnlyLawPredicted{}
+predicted; one of \NegOnlyLawCells{} crash points fell short
+(\NegOnlyLawMissObserved{}, not \NegOnlyLawMissPredicted{}). Both removed shares are pooled equally over the crash points with
 every execution killed. They are design quantities, not the reduction a
 deployment would see (\cref{fig:n1-outcomes}\,(a)).
 

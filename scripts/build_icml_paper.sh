@@ -384,6 +384,16 @@ if ! "${RUNNER[@]}" scripts/check_icml_consistency.py \
   failures=$((failures + 1))
 fi
 
+echo
+echo "=== benefit law: exploratory numbers follow from the frozen runs ==="
+# Phase 91. Recomputes the post hoc exp(-rho W) comparison from its rows (and
+# the rows from the frozen runs, where those are present), and requires every
+# paragraph that quotes it to say exploratory and post hoc.
+if ! "${RUNNER[@]}" scripts/check_n1_benefit_law.py \
+  --paper "$PAPER_ICML" --generated "$PAPER_IEEE/generated"; then
+  failures=$((failures + 1))
+fi
+
 # Phase 89, corrected in phase 90. Runs the production recovery rule against
 # the per-class model of the paper's Proposition 3 (a bounded, hand-written
 # enumeration) and requires escalation on every observation outside it. This

@@ -4499,6 +4499,164 @@ def icml_macros(
     return out
 
 
+# --- Phase 91: the post hoc benefit law -------------------------------------
+#
+# Appended to numbers-n1.tex rather than given a file of its own: it is about
+# N1, and paper-icml/main.tex already inputs that file. The table's ROWS are one
+# macro, so no cell of it is typed in the appendix.
+
+#: Written by scripts/analyse_n1_benefit_law.py from the frozen N1 runs.
+N1_BENEFIT_LAW = ROOT / "reports" / "raw" / "phase91-n1-benefit-law.json"
+#: The crash point the paper names because its interval excludes zero.
+BENEFIT_LAW_MISS = "after_barrier_before_dispatch"
+
+
+def _signed(value: float, decimals: int = 3) -> str:
+    text = tex_fixed(value, decimals)
+    if text.startswith("-"):
+        return "\\ensuremath{-}" + text[1:]
+    return "\\ensuremath{+}" + text
+
+
+def benefit_law_macros(
+    law_path: Path = N1_BENEFIT_LAW, analysis_path: Path = N1_ANALYSIS
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the exploratory benefit-law macros."""
+    law = json.loads(law_path.read_text(encoding="utf-8"))
+    analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+    res = law["results"]
+    tag = "phase 91: EXPLORATORY and POST HOC, decides no hypothesis"
+    src = law_path.name
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(f"paper_tables.py: benefit-law cross-check failed: {why}")
+
+    need(law["schema"] == "aep.n1-benefit-law/1", "unknown schema")
+    need(law["status"] == "EXPLORATORY, POST HOC", "the status label changed")
+    # The frozen analysis holds the same prediction per crash point, computed
+    # from the same read times by different code, and the refutation counts.
+    frozen = analysis["h2_prime"]["per_rho"][0]
+    need(abs(frozen["rho"] - law["rho_per_second"]) < 1e-6, "rho differs")
+    cells = {c["crash_point"]: c for c in analysis["per_cell"]
+             if c["arm"] == N1_ARM_N and float(c["q"]) == 0.0
+             and float(c["rho"]) > 0}
+    points = res["per_crash_point"]
+    for name, got in points.items():
+        want = frozen["predicted_per_crash_point"][name]["mean_exp_neg_rho_W"]
+        need(abs(want - got["predicted_share"]) < 1e-4,
+             f"{name}: mean exp(-rho W) differs from the frozen analysis")
+        need(int(cells[name]["SOUND_refuted"]) == got["observed"],
+             f"{name}: refutations differ from the frozen analysis")
+    need(res["outcomes_not_decided_by_deliveries"] == 0,
+         "a refutation is not explained by the deliveries in its window")
+    need(law["replay"]["mismatches"] == 0, "the replay does not match")
+    misses = res["crash_points_whose_interval_excludes_zero"]
+    need(misses == [BENEFIT_LAW_MISS],
+         f"the prose names {BENEFIT_LAW_MISS} as the one cell that disagrees; "
+         f"the data say {misses}")
+    pooled, miss = res["pooled"], points[BENEFIT_LAW_MISS]
+    need(not pooled["interval_excludes_zero"],
+         "the pooled interval excludes zero; the law may not be stated as "
+         "consistent with the data")
+
+    out: list[tuple[str, ...]] = []
+
+    def add(name: str, value: str, where: str) -> None:
+        out.append((f"NegOnlyLaw{name}", value, f"{src} | results.{where}", tag))
+
+    for prefix, cell, where in (("", pooled, "pooled"),
+                                ("Miss", miss,
+                                 f"per_crash_point.{BENEFIT_LAW_MISS}")):
+        add(f"{prefix}Observed", tex_fixed(cell["observed_share"], 3),
+            f"{where}.observed_share")
+        add(f"{prefix}Predicted", tex_fixed(cell["predicted_share"], 3),
+            f"{where}.predicted_share: mean exp(-rho W), nothing fitted")
+        add(f"{prefix}Low", _signed(cell["difference_ci_low"]),
+            f"{where}.difference_ci_low (observed minus predicted, run-clustered)")
+        add(f"{prefix}High", _signed(cell["difference_ci_high"]),
+            f"{where}.difference_ci_high")
+    add("Execs", tex_int(pooled["executions"]), "pooled.executions")
+    add("Runs", tex_int(pooled["runs"]), "pooled.runs")
+    add("Cells", _COUNT_WORDS[len(points)], "per_crash_point | count")
+    add("WindowMin", tex_fixed(pooled["window_min_s"], 1), "pooled.window_min_s")
+    add("WindowMax", tex_fixed(pooled["window_max_s"], 1), "pooled.window_max_s")
+    add("TickPredicted", tex_fixed(pooled["predicted_share_ticks"], 3),
+        "pooled.predicted_share_ticks")
+    shift = res["covered_minus_window_s"]
+    add("TickShiftMean", tex_fixed(shift["mean"], 2),
+        "covered_minus_window_s.mean, seconds")
+    add("TickShiftMax", tex_fixed(max(abs(shift["min"]), abs(shift["max"])), 2),
+        "covered_minus_window_s, largest absolute value, seconds")
+    add("MissP", tex_fixed(miss["exact_two_sided_p_ticks"], 3),
+        f"per_crash_point.{BENEFIT_LAW_MISS}.exact_two_sided_p_ticks")
+    every = res["windows_all"]
+    add("AllWindows", tex_int(every["executions"]), "windows_all.executions")
+    add("AllObserved", tex_int(every["observed"]),
+        "windows_all.observed: windows with no foreign arrival")
+    add("AllPredicted",
+        tex_int(round(every["predicted_share_ticks"] * every["executions"])),
+        "windows_all.predicted_share_ticks x executions")
+    add("AllLow", _signed(every["difference_ci_low"]),
+        "windows_all.difference_ci_low")
+    add("AllHigh", _signed(every["difference_ci_high"]),
+        "windows_all.difference_ci_high")
+    need(every["interval_excludes_zero"] and every["difference"] < 0,
+         "the prose says the arrival-free windows fall short overall")
+    single = [w for w in res["windows_per_cell"] if w["interval_excludes_zero"]]
+    need([(w["crash_point"], w["q"]) for w in single]
+         == [(BENEFIT_LAW_MISS, 0.0)],
+         "the prose says one single cell of all disagrees")
+    add("AllCells", _COUNT_WORDS.get(len(res["windows_per_cell"]),
+                                     str(len(res["windows_per_cell"]))),
+        "windows_per_cell | count")
+    out.append(("NegOnlyLawReplayed", tex_int(law["replay"]["deliveries"]),
+                f"{src} | replay.deliveries; replay.mismatches is 0", tag))
+    out.append(("NegOnlyLawReplayTies", _COUNT_WORDS[law["replay"]["timing_ties"]],
+                f"{src} | replay.timing_ties: zero-write ticks whose replayed "
+                "arrival lies within the timing tolerance of the tick's end", tag))
+    fresh = law["fresh_seeds"]
+    for name, key in (("Miss", f"{BENEFIT_LAW_MISS}, q=0"),
+                      ("All", "all windows")):
+        f = fresh[key]
+        out.append((f"NegOnlyLawFresh{name}Mean",
+                    tex_int(round(f["mean_without_arrival"])),
+                    f"{src} | fresh_seeds[{key!r}].mean_without_arrival", tag))
+        out.append((f"NegOnlyLawFresh{name}Pct",
+                    tex_fixed(100 * f["share_of_sets_at_or_below_observed"], 1),
+                    f"{src} | fresh_seeds[{key!r}]"
+                    ".share_of_sets_at_or_below_observed, percent", tag))
+    add("MissCount", tex_int(miss["observed"]),
+        f"per_crash_point.{BENEFIT_LAW_MISS}.observed")
+    out.append(("NegOnlyLawFreshSets",
+                tex_int(fresh["all windows"]["sets"]),
+                f"{src} | fresh_seeds.sets", tag))
+    registered = sum(v["predicted_removal"] or 0.0 for v in
+                     frozen["predicted_per_crash_point"].values()
+                     ) / len(frozen["predicted_per_crash_point"])
+    out.append(("NegOnlyLawRegisteredPoint", tex_fixed(registered, 3),
+                "n1-analysis.json | mean over the crash points of h2_prime"
+                ".per_rho[0].predicted_per_crash_point.predicted_removal",
+                "the pre-registered point prediction, 'reported, not deciding'"))
+
+    rows = []
+    for name, c in [*points.items(), ("pooled", pooled)]:
+        label = ("Pooled" if name == "pooled" else
+                 "\\texttt{" + name.replace("_", "\\_") + "}")
+        rows.append(
+            ("\\midrule " if name == "pooled" else "")
+            + f"{label} & {c['observed']}/{c['executions']} & {c['runs']} & "
+            f"{c['window_median_s']:.1f} & {c['observed_share']:.3f} & "
+            f"{c['predicted_share']:.3f} & {c['predicted_share_ticks']:.3f} & "
+            f"[{_signed(c['difference_ci_low'])}, "
+            f"{_signed(c['difference_ci_high'])}]"
+            + ("$^{\\ast}$" if c["interval_excludes_zero"] else "") + r" \\")
+    out.append(("NegOnlyLawRows", " ".join(rows),
+                f"{src} | results.per_crash_point and results.pooled, one row "
+                "each; an asterisk marks an interval that excludes zero", tag))
+    return out
+
+
 def emit_n1_numbers(
     out: Path,
     analysis_path: Path = N1_ANALYSIS,
@@ -4510,6 +4668,7 @@ def emit_n1_numbers(
     archive_build: Path = ARCHIVE_BUILD,
     archive_verify: Path = ARCHIVE_VERIFY,
     matrix_executions: Path = MATRIX_EXECUTIONS,
+    benefit_law: Path = N1_BENEFIT_LAW,
 ) -> None:
     """Write ``numbers-n1.tex``. See the block comments above ``N1_ROOT``
     and above ``MATRIX_PLAN_DUMP`` (phase 71, which appends to this file
@@ -4526,7 +4685,8 @@ def emit_n1_numbers(
         "%          reports/raw/e6-matrix-plan-full.txt,",
         "%          reports/raw/phase11-archive-build.json,",
         "%          reports/raw/phase11-archive-verify.json,",
-        "%          experiments/results/matrix/analysis/per-execution.csv",
+        "%          experiments/results/matrix/analysis/per-execution.csv,",
+        "%          reports/raw/phase91-n1-benefit-law.json (exploratory)",
         "% Each macro carries the file, filter and arithmetic behind it, and the",
         "% docs/41 item (or phase-69/phase-70 bullet) it answers.",
         "",
@@ -4534,7 +4694,8 @@ def emit_n1_numbers(
     for name, value, *provenance in n1_macros(
         analysis_path, progress_path, configs, tla_report, capability_source
     ) + icml_macros(plan_dump, archive_build, archive_verify,
-                    matrix_executions):
+                    matrix_executions) + benefit_law_macros(
+                        benefit_law, analysis_path):
         lines.extend(f"% {line}" for line in provenance)
         lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
         lines.append("")
@@ -4642,6 +4803,8 @@ def main() -> int:
                         help="build_raw_archive.py JSON, 2026-09-03 archive")
     parser.add_argument("--archive-verify", type=Path, default=ARCHIVE_VERIFY,
                         help="verify_raw_archive.py JSON, 2026-09-03 archive")
+    parser.add_argument("--n1-benefit-law", type=Path, default=N1_BENEFIT_LAW,
+                        help="analyse_n1_benefit_law.py JSON (exploratory)")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -4736,6 +4899,7 @@ def main() -> int:
         archive_verify=arguments.archive_verify,
         # B4b's deferred cell comes from the SAME matrix numbers.tex reads.
         matrix_executions=arguments.analysis / "per-execution.csv",
+        benefit_law=arguments.n1_benefit_law,
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")

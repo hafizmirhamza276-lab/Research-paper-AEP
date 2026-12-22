@@ -130,25 +130,25 @@ DEFECTS = {
         ABSTRACT, "characterization proposition.",
         "characterization theorem.", "not a theorem"),
     "p90-theorem-in-body": (
-        PROTOCOL, r"\textbf{Proposition~3 (per-class characterization,",
-        r"\textbf{Theorem (per-class characterization,", "not a theorem"),
+        PROTOCOL, "extends this to a per-class characterization",
+        "extends this to a per-class characterization theorem",
+        "not a theorem"),
     "p90-main-contribution": (
         APPENDIX, "The non-trivial content is Propositions~1 and~2, which",
         "It is the paper's main theoretical contribution. The non-trivial "
         "content is Propositions~1 and~2, which",
         "not the main theoretical contribution"),
     "p90-corollaries": (
-        PROTOCOL, "for the other three classes the result follows largely\n"
-        "from the class definitions",
-        "the other three classes are corollaries",
+        PROTOCOL, "for the other classes it follows\n"
+        "largely from class definitions",
+        "the other classes are corollaries",
         "not from Propositions 1 and 2"),
     "p90-maximal-unqualified": (
         INTRO, "AEP's recovery rule is sound, and no sound",
         "AEP's recovery rule is sound and its decidable region is maximal. "
         "Also, no sound", "maximality without 'reachable'"),
     "p90-body-not-scoped-to-reachable": (
-        PROTOCOL, "concludes on a reachable observation where",
-        "concludes on an observation where",
+        PROTOCOL, "of reachable observations,", "of observations,",
         "Section 4.3: the characterization is stated without 'reachable'"),
     "p90-definitions-unsaid-in-c2": (
         INTRO, "three follow largely from the class definitions",
@@ -197,6 +197,20 @@ DEFECTS = {
     "p90-raises-unsaid": (
         APPENDIX, "the classification function raises,",
         "the classification function is not used,", "raises for NO-READBACK"),
+    # Phase 91: Propositions 1 and 2, stated in the body as they are proved.
+    "p91-proposition-1-not-stated": (
+        PROTOCOL, r"\textbf{Proposition 1 (soundness).}", "",
+        "cites Proposition 1 and does not state it"),
+    "p91-proposition-2-reworded": (
+        PROTOCOL, "For every unresolved\nrecord and all values",
+        "For all values", "states Proposition 2 in other words"),
+    "p91-sketch-incomplete": (
+        APPENDIX, "Step~1 of the proof of Proposition~3\n", "the text\n",
+        "does not say where the others are"),
+    "p91-step-1-circular": (
+        APPENDIX, "Nothing is written to $R$ between those two points",
+        "By Proposition~2, nothing is written to $R$ between those two points",
+        "that would be circular"),
     "p90-brute-force-as-evidence": (
         APPENDIX, "no\nindependent evidence for the proposition",
         "further\nevidence for the proposition", "no independent evidence"),
