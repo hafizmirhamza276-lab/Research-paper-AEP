@@ -1,0 +1,117 @@
+{
+  "aep_withheld_every_exposed_execution": true,
+  "arms": {
+    "AEP_FULL": {
+      "attempted": 300,
+      "barrier_passed": 0,
+      "dispatch_attempts": {
+        "0": 300
+      },
+      "executions_with_an_applied_effect": 0,
+      "exposed": 300,
+      "failed_deliveries": [],
+      "lost_effect_interval_95": [
+        0.0,
+        0.012642971224546029
+      ],
+      "lost_effect_rate": 0.0,
+      "lost_effects": 0,
+      "lost_effects_per_run": {
+        "r00": 0,
+        "r01": 0,
+        "r02": 0,
+        "r03": 0,
+        "r04": 0,
+        "r05": 0,
+        "r06": 0,
+        "r07": 0,
+        "r08": 0,
+        "r09": 0,
+        "r10": 0,
+        "r11": 0,
+        "r12": 0,
+        "r13": 0,
+        "r14": 0,
+        "r15": 0,
+        "r16": 0,
+        "r17": 0,
+        "r18": 0,
+        "r19": 0,
+        "r20": 0,
+        "r21": 0,
+        "r22": 0,
+        "r23": 0,
+        "r24": 0,
+        "r25": 0,
+        "r26": 0,
+        "r27": 0,
+        "r28": 0,
+        "r29": 0
+      },
+      "outcomes": {
+        "NO_RECORD": 300
+      },
+      "undetected_duplicate_rate": 0.0,
+      "undetected_duplicates": 0,
+      "upper_bound_95_if_zero": 0.00893787217512817
+    },
+    "B3_INTENT_NO_BARRIER": {
+      "attempted": 300,
+      "barrier_passed": 300,
+      "dispatch_attempts": {
+        "1": 300
+      },
+      "executions_with_an_applied_effect": 282,
+      "exposed": 300,
+      "failed_deliveries": [],
+      "lost_effect_interval_95": [
+        0.9071605548470915,
+        0.9617136304753079
+      ],
+      "lost_effect_rate": 0.94,
+      "lost_effects": 282,
+      "lost_effects_per_run": {
+        "r00": 8,
+        "r01": 8,
+        "r02": 10,
+        "r03": 10,
+        "r04": 10,
+        "r05": 8,
+        "r06": 9,
+        "r07": 9,
+        "r08": 10,
+        "r09": 10,
+        "r10": 10,
+        "r11": 8,
+        "r12": 9,
+        "r13": 10,
+        "r14": 9,
+        "r15": 10,
+        "r16": 8,
+        "r17": 9,
+        "r18": 10,
+        "r19": 9,
+        "r20": 10,
+        "r21": 10,
+        "r22": 10,
+        "r23": 10,
+        "r24": 10,
+        "r25": 10,
+        "r26": 10,
+        "r27": 9,
+        "r28": 10,
+        "r29": 9
+      },
+      "outcomes": {
+        "NO_RECORD": 300
+      },
+      "undetected_duplicate_rate": 0.0,
+      "undetected_duplicates": 0,
+      "upper_bound_95_if_zero": 0.00893787217512817
+    }
+  },
+  "complete": true,
+  "meaning": "AEP-full lost no effect and B3 lost at least one.",
+  "reading": "PREDICTION_HOLDS",
+  "status": "complete"
+}
