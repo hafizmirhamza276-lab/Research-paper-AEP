@@ -205,6 +205,12 @@ EXPECTED: dict[str, Cell] = {
              "copies of the mount in other mount namespaces. Question, arms, "
              "metrics, prediction, size and seed are those of phase 97.",
     ),
+    "reports/raw/effect-block-2026-12-23": Cell(
+        "reports/phase-101-effect-block-registration-2026-12-23.md",
+        "prompts/phase-101-agent-study-harness-2026-12-23.md",
+        note="The effect-block agent study, pilot and main run. The runner "
+             "refuses to call a model until the registration is committed.",
+    ),
     # Phase 40, the agent-reachability workstream. These four roots were
     # tracked and had no entry here, so this check failed on all four from
     # 2026-09-18 until 2026-09-24 -- correctly: the table did not say where

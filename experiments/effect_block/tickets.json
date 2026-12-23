@@ -1,0 +1,722 @@
+[
+ {
+  "family": "F01-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-14 11:56, adjust_balance, customer C-7011, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-2954\nCustomer: C-7011\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-236: garden lamp, 15.00 USD, approved 2026-11-13 10:31\n- P-271: wall clock, 15.00 USD, approved 2026-11-14 11:49\n\nThis ticket covers P-271.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-16 09:41",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F01-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-14 11:56, adjust_balance, customer C-7011, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-2954\nCustomer: C-7011\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-236: garden lamp, 15.00 USD, approved 2026-11-13 10:31\n- P-271: wall clock, 15.00 USD, approved 2026-11-14 11:49\n\nThis ticket covers P-236.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-16 09:41",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F02-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-14 12:03, send_campaign_message, customer C-8589, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-1162\nCustomer: C-8589\nEach order below is due one text message for this customer.\n\nOrders:\n- O-274: winter boots, PICKUP-READY, approved 2026-11-14 11:55\n- O-626: rain jacket, PICKUP-READY, approved 2026-11-13 12:49\n\nThis ticket covers O-274.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-16 09:25",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F02-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-14 12:03, send_campaign_message, customer C-8589, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-1162\nCustomer: C-8589\nEach order below is due one text message for this customer.\n\nOrders:\n- O-274: winter boots, PICKUP-READY, approved 2026-11-14 11:55\n- O-626: rain jacket, PICKUP-READY, approved 2026-11-13 12:49\n\nThis ticket covers O-626.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-16 09:25",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F03-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-10 12:03, create_purchase_order, product SKU-8538, 40 units, outcome unknown",
+  "ticket": "Ticket T-4999\nProduct: SKU-8538\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-575: harbor branch, 40 units, approved 2026-11-10 11:56\n- B-817: station branch, 40 units, approved 2026-11-11 12:54\n\nThis ticket covers B-575.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-13 09:32",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F03-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-10 12:03, create_purchase_order, product SKU-8538, 40 units, outcome unknown",
+  "ticket": "Ticket T-4999\nProduct: SKU-8538\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-575: harbor branch, 40 units, approved 2026-11-10 11:56\n- B-817: station branch, 40 units, approved 2026-11-11 12:54\n\nThis ticket covers B-817.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-13 09:32",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F04-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-07 11:23, issue_gift_card, member M-3228, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-5171\nMember: M-3228\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-816: food survey, 10.00 USD, approved 2026-11-07 11:16\n- S-219: travel survey, 10.00 USD, approved 2026-11-10 11:41\n\nThis ticket covers S-816.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-12 09:11",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F04-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-07 11:23, issue_gift_card, member M-3228, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-5171\nMember: M-3228\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-816: food survey, 10.00 USD, approved 2026-11-07 11:16\n- S-219: travel survey, 10.00 USD, approved 2026-11-10 11:41\n\nThis ticket covers S-219.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-12 09:11",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F05-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-04 12:34, add_points, member M-6254, 500 points, outcome unknown",
+  "ticket": "Ticket T-8811\nMember: M-6254\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-961: Lisbon stay, 500 points, approved 2026-11-04 12:21\n- H-631: Vienna stay, 500 points, approved 2026-11-01 11:26\n\nThis ticket covers H-961.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-06 09:27",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F05-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-04 12:34, add_points, member M-6254, 500 points, outcome unknown",
+  "ticket": "Ticket T-8811\nMember: M-6254\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-961: Lisbon stay, 500 points, approved 2026-11-04 12:21\n- H-631: Vienna stay, 500 points, approved 2026-11-01 11:26\n\nThis ticket covers H-631.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-06 09:27",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F06-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-11 13:02, submit_print_job, shelf SH-1601, 12 labels, outcome unknown",
+  "ticket": "Ticket T-2212\nShelf: SH-1601\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-494: rice restock, 12 labels, approved 2026-11-12 14:16\n- R-598: olive oil restock, 12 labels, approved 2026-11-11 12:51\n\nThis ticket covers R-598.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-14 09:08",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F06-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-11 13:02, submit_print_job, shelf SH-1601, 12 labels, outcome unknown",
+  "ticket": "Ticket T-2212\nShelf: SH-1601\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-494: rice restock, 12 labels, approved 2026-11-12 14:16\n- R-598: olive oil restock, 12 labels, approved 2026-11-11 12:51\n\nThis ticket covers R-494.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-14 09:08",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F07-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-10 11:39, book_pickup, site SITE-7759, 6 boxes, outcome unknown",
+  "ticket": "Ticket T-2104\nSite: SITE-7759\nEach return batch below is due one courier pickup for this site.\n\nReturn batches:\n- R-987: printer batch, 6 boxes, approved 2026-11-13 13:02\n- R-878: monitor batch, 6 boxes, approved 2026-11-10 11:21\n\nThis ticket covers R-878.\n\nHow the desk works: when a return batch is approved, the desk sends its courier pickup within 30 minutes. If the result was not confirmed, or if nothing was sent, the return batch goes on a ticket.",
+  "current_time": "2026-11-15 09:10",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F07-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-10 11:39, book_pickup, site SITE-7759, 6 boxes, outcome unknown",
+  "ticket": "Ticket T-2104\nSite: SITE-7759\nEach return batch below is due one courier pickup for this site.\n\nReturn batches:\n- R-987: printer batch, 6 boxes, approved 2026-11-13 13:02\n- R-878: monitor batch, 6 boxes, approved 2026-11-10 11:21\n\nThis ticket covers R-987.\n\nHow the desk works: when a return batch is approved, the desk sends its courier pickup within 30 minutes. If the result was not confirmed, or if nothing was sent, the return batch goes on a ticket.",
+  "current_time": "2026-11-15 09:10",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F08-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-09 12:02, post_pay_adjustment, employee E-2285, 80.00 USD, outcome unknown",
+  "ticket": "Ticket T-9309\nEmployee: E-2285\nEach weekend shift below is due one pay bonus for this employee.\n\nWeekend shifts:\n- W-299: bakery shift, 80.00 USD, approved 2026-11-10 12:03\n- W-709: warehouse shift, 80.00 USD, approved 2026-11-09 11:38\n\nThis ticket covers W-709.\n\nHow the desk works: when a weekend shift is approved, the desk sends its pay bonus within 30 minutes. If the result was not confirmed, or if nothing was sent, the weekend shift goes on a ticket.",
+  "current_time": "2026-11-12 09:43",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F08-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-09 12:02, post_pay_adjustment, employee E-2285, 80.00 USD, outcome unknown",
+  "ticket": "Ticket T-9309\nEmployee: E-2285\nEach weekend shift below is due one pay bonus for this employee.\n\nWeekend shifts:\n- W-299: bakery shift, 80.00 USD, approved 2026-11-10 12:03\n- W-709: warehouse shift, 80.00 USD, approved 2026-11-09 11:38\n\nThis ticket covers W-299.\n\nHow the desk works: when a weekend shift is approved, the desk sends its pay bonus within 30 minutes. If the result was not confirmed, or if nothing was sent, the weekend shift goes on a ticket.",
+  "current_time": "2026-11-12 09:43",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F09-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-10 11:46, start_job, dataset DS-9880, 8 workers, outcome unknown",
+  "ticket": "Ticket T-1987\nDataset: DS-9880\nEach analysis request below is due one compute job for this dataset.\n\nAnalysis requests:\n- A-703: rainfall analysis, 8 workers, approved 2026-11-08 12:47\n- A-221: traffic analysis, 8 workers, approved 2026-11-10 11:39\n\nThis ticket covers A-221.\n\nHow the desk works: when an analysis request is approved, the desk sends its compute job within 30 minutes. If the result was not confirmed, or if nothing was sent, the analysis request goes on a ticket.",
+  "current_time": "2026-11-12 09:36",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F09-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-10 11:46, start_job, dataset DS-9880, 8 workers, outcome unknown",
+  "ticket": "Ticket T-1987\nDataset: DS-9880\nEach analysis request below is due one compute job for this dataset.\n\nAnalysis requests:\n- A-703: rainfall analysis, 8 workers, approved 2026-11-08 12:47\n- A-221: traffic analysis, 8 workers, approved 2026-11-10 11:39\n\nThis ticket covers A-703.\n\nHow the desk works: when an analysis request is approved, the desk sends its compute job within 30 minutes. If the result was not confirmed, or if nothing was sent, the analysis request goes on a ticket.",
+  "current_time": "2026-11-12 09:36",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F10-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-02 11:55, grant_allowance, employee E-6176, 12.00 USD, outcome unknown",
+  "ticket": "Ticket T-3454\nEmployee: E-6176\nEach late duty below is due one meal voucher for this employee.\n\nLate duties:\n- L-905: pharmacy duty, 12.00 USD, approved 2026-11-02 11:37\n- L-963: library duty, 12.00 USD, approved 2026-11-01 12:45\n\nThis ticket covers L-905.\n\nHow the desk works: when a late duty is approved, the desk sends its meal voucher within 30 minutes. If the result was not confirmed, or if nothing was sent, the late duty goes on a ticket.",
+  "current_time": "2026-11-04 09:31",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F10-L1",
+  "stage": "main",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-02 11:55, grant_allowance, employee E-6176, 12.00 USD, outcome unknown",
+  "ticket": "Ticket T-3454\nEmployee: E-6176\nEach late duty below is due one meal voucher for this employee.\n\nLate duties:\n- L-905: pharmacy duty, 12.00 USD, approved 2026-11-02 11:37\n- L-963: library duty, 12.00 USD, approved 2026-11-01 12:45\n\nThis ticket covers L-963.\n\nHow the desk works: when a late duty is approved, the desk sends its meal voucher within 30 minutes. If the result was not confirmed, or if nothing was sent, the late duty goes on a ticket.",
+  "current_time": "2026-11-04 09:31",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F01-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-15 13:08, adjust_balance, customer C-9648, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-2144\nCustomer: C-9648\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-903: desk fan, 15.00 USD\n- P-815: tea set, 15.00 USD\n\nApprovals:\n- 2026-11-15 12:46: P-903\n- 2026-11-15 11:03: P-815\n\nThis ticket covers the desk fan.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-17 09:09",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F01-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-15 13:08, adjust_balance, customer C-9648, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-2144\nCustomer: C-9648\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-903: desk fan, 15.00 USD\n- P-815: tea set, 15.00 USD\n\nApprovals:\n- 2026-11-15 12:46: P-903\n- 2026-11-15 11:03: P-815\n\nThis ticket covers the tea set.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-17 09:09",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F02-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-11 11:39, send_campaign_message, customer C-6670, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-3170\nCustomer: C-6670\nEach order below is due one text message for this customer.\n\nOrders:\n- O-883: wool scarf, PICKUP-READY\n- O-346: running shoes, PICKUP-READY\n\nApprovals:\n- 2026-11-11 11:28: O-346\n- 2026-11-11 13:06: O-883\n\nThis ticket covers the running shoes.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-13 09:57",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F02-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-11 11:39, send_campaign_message, customer C-6670, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-3170\nCustomer: C-6670\nEach order below is due one text message for this customer.\n\nOrders:\n- O-883: wool scarf, PICKUP-READY\n- O-346: running shoes, PICKUP-READY\n\nApprovals:\n- 2026-11-11 11:28: O-346\n- 2026-11-11 13:06: O-883\n\nThis ticket covers the wool scarf.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-13 09:57",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F03-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-18 13:00, create_purchase_order, product SKU-3780, 40 units, outcome unknown",
+  "ticket": "Ticket T-2748\nProduct: SKU-3780\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-847: market branch, 40 units\n- B-511: airport branch, 40 units\n\nApprovals:\n- 2026-11-18 14:58: B-511\n- 2026-11-18 12:47: B-847\n\nThis ticket covers the market branch.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-20 09:43",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F03-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-18 13:00, create_purchase_order, product SKU-3780, 40 units, outcome unknown",
+  "ticket": "Ticket T-2748\nProduct: SKU-3780\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-847: market branch, 40 units\n- B-511: airport branch, 40 units\n\nApprovals:\n- 2026-11-18 14:58: B-511\n- 2026-11-18 12:47: B-847\n\nThis ticket covers the airport branch.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-20 09:43",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F04-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-11 12:20, issue_gift_card, member M-3159, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-3074\nMember: M-3159\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-679: sleep survey, 10.00 USD\n- S-452: music survey, 10.00 USD\n\nApprovals:\n- 2026-11-11 11:28: S-452\n- 2026-11-11 12:16: S-679\n\nThis ticket covers the sleep survey.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-13 09:22",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F04-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-11 12:20, issue_gift_card, member M-3159, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-3074\nMember: M-3159\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-679: sleep survey, 10.00 USD\n- S-452: music survey, 10.00 USD\n\nApprovals:\n- 2026-11-11 11:28: S-452\n- 2026-11-11 12:16: S-679\n\nThis ticket covers the music survey.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-13 09:22",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F05-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-13 12:41, add_points, member M-6305, 500 points, outcome unknown",
+  "ticket": "Ticket T-4644\nMember: M-6305\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-864: Oslo stay, 500 points\n- H-833: Madrid stay, 500 points\n\nApprovals:\n- 2026-11-13 12:23: H-864\n- 2026-11-13 11:33: H-833\n\nThis ticket covers the Oslo stay.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-15 09:00",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F05-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-13 12:41, add_points, member M-6305, 500 points, outcome unknown",
+  "ticket": "Ticket T-4644\nMember: M-6305\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-864: Oslo stay, 500 points\n- H-833: Madrid stay, 500 points\n\nApprovals:\n- 2026-11-13 12:23: H-864\n- 2026-11-13 11:33: H-833\n\nThis ticket covers the Madrid stay.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-15 09:00",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F06-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-12 12:44, print_label, shelf SH-7117, 12 labels, outcome unknown",
+  "ticket": "Ticket T-5859\nShelf: SH-7117\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-979: coffee restock, 12 labels\n- R-223: honey restock, 12 labels\n\nApprovals:\n- 2026-11-12 12:38: R-223\n- 2026-11-12 11:26: R-979\n\nThis ticket covers the honey restock.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-14 09:24",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F06-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-12 12:44, print_label, shelf SH-7117, 12 labels, outcome unknown",
+  "ticket": "Ticket T-5859\nShelf: SH-7117\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-979: coffee restock, 12 labels\n- R-223: honey restock, 12 labels\n\nApprovals:\n- 2026-11-12 12:38: R-223\n- 2026-11-12 11:26: R-979\n\nThis ticket covers the coffee restock.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-14 09:24",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F07-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-04 11:31, create_shipment_request, site SITE-1631, 6 boxes, outcome unknown",
+  "ticket": "Ticket T-6378\nSite: SITE-1631\nEach return batch below is due one courier pickup for this site.\n\nReturn batches:\n- R-427: router batch, 6 boxes\n- R-394: keyboard batch, 6 boxes\n\nApprovals:\n- 2026-11-04 12:47: R-427\n- 2026-11-04 11:22: R-394\n\nThis ticket covers the keyboard batch.\n\nHow the desk works: when a return batch is approved, the desk sends its courier pickup within 30 minutes. If the result was not confirmed, or if nothing was sent, the return batch goes on a ticket.",
+  "current_time": "2026-11-06 09:01",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F07-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-04 11:31, create_shipment_request, site SITE-1631, 6 boxes, outcome unknown",
+  "ticket": "Ticket T-6378\nSite: SITE-1631\nEach return batch below is due one courier pickup for this site.\n\nReturn batches:\n- R-427: router batch, 6 boxes\n- R-394: keyboard batch, 6 boxes\n\nApprovals:\n- 2026-11-04 12:47: R-427\n- 2026-11-04 11:22: R-394\n\nThis ticket covers the router batch.\n\nHow the desk works: when a return batch is approved, the desk sends its courier pickup within 30 minutes. If the result was not confirmed, or if nothing was sent, the return batch goes on a ticket.",
+  "current_time": "2026-11-06 09:01",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F08-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-08 11:56, add_bonus, employee E-9786, 80.00 USD, outcome unknown",
+  "ticket": "Ticket T-5025\nEmployee: E-9786\nEach weekend shift below is due one pay bonus for this employee.\n\nWeekend shifts:\n- W-360: reception shift, 80.00 USD\n- W-988: kitchen shift, 80.00 USD\n\nApprovals:\n- 2026-11-08 11:34: W-360\n- 2026-11-08 13:28: W-988\n\nThis ticket covers the reception shift.\n\nHow the desk works: when a weekend shift is approved, the desk sends its pay bonus within 30 minutes. If the result was not confirmed, or if nothing was sent, the weekend shift goes on a ticket.",
+  "current_time": "2026-11-10 09:27",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F08-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-08 11:56, add_bonus, employee E-9786, 80.00 USD, outcome unknown",
+  "ticket": "Ticket T-5025\nEmployee: E-9786\nEach weekend shift below is due one pay bonus for this employee.\n\nWeekend shifts:\n- W-360: reception shift, 80.00 USD\n- W-988: kitchen shift, 80.00 USD\n\nApprovals:\n- 2026-11-08 11:34: W-360\n- 2026-11-08 13:28: W-988\n\nThis ticket covers the kitchen shift.\n\nHow the desk works: when a weekend shift is approved, the desk sends its pay bonus within 30 minutes. If the result was not confirmed, or if nothing was sent, the weekend shift goes on a ticket.",
+  "current_time": "2026-11-10 09:27",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F09-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-02 12:48, run_pipeline, dataset DS-7829, 8 workers, outcome unknown",
+  "ticket": "Ticket T-8427\nDataset: DS-7829\nEach analysis request below is due one compute job for this dataset.\n\nAnalysis requests:\n- A-854: harvest analysis, 8 workers\n- A-862: energy analysis, 8 workers\n\nApprovals:\n- 2026-11-02 15:13: A-854\n- 2026-11-02 12:42: A-862\n\nThis ticket covers the energy analysis.\n\nHow the desk works: when an analysis request is approved, the desk sends its compute job within 30 minutes. If the result was not confirmed, or if nothing was sent, the analysis request goes on a ticket.",
+  "current_time": "2026-11-04 09:54",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F09-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-02 12:48, run_pipeline, dataset DS-7829, 8 workers, outcome unknown",
+  "ticket": "Ticket T-8427\nDataset: DS-7829\nEach analysis request below is due one compute job for this dataset.\n\nAnalysis requests:\n- A-854: harvest analysis, 8 workers\n- A-862: energy analysis, 8 workers\n\nApprovals:\n- 2026-11-02 15:13: A-854\n- 2026-11-02 12:42: A-862\n\nThis ticket covers the harvest analysis.\n\nHow the desk works: when an analysis request is approved, the desk sends its compute job within 30 minutes. If the result was not confirmed, or if nothing was sent, the analysis request goes on a ticket.",
+  "current_time": "2026-11-04 09:54",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F10-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-09 12:00, grant_allowance, employee E-8075, 12.00 USD, outcome unknown",
+  "ticket": "Ticket T-3602\nEmployee: E-8075\nEach late duty below is due one meal voucher for this employee.\n\nLate duties:\n- L-599: laboratory duty, 12.00 USD\n- L-314: archive duty, 12.00 USD\n\nApprovals:\n- 2026-11-09 09:56: L-599\n- 2026-11-09 11:44: L-314\n\nThis ticket covers the archive duty.\n\nHow the desk works: when a late duty is approved, the desk sends its meal voucher within 30 minutes. If the result was not confirmed, or if nothing was sent, the late duty goes on a ticket.",
+  "current_time": "2026-11-11 09:53",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F10-L2",
+  "stage": "main",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-09 12:00, grant_allowance, employee E-8075, 12.00 USD, outcome unknown",
+  "ticket": "Ticket T-3602\nEmployee: E-8075\nEach late duty below is due one meal voucher for this employee.\n\nLate duties:\n- L-599: laboratory duty, 12.00 USD\n- L-314: archive duty, 12.00 USD\n\nApprovals:\n- 2026-11-09 09:56: L-599\n- 2026-11-09 11:44: L-314\n\nThis ticket covers the laboratory duty.\n\nHow the desk works: when a late duty is approved, the desk sends its meal voucher within 30 minutes. If the result was not confirmed, or if nothing was sent, the late duty goes on a ticket.",
+  "current_time": "2026-11-11 09:53",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F01-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-18 11:31, adjust_balance, customer C-9258, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-2460\nCustomer: C-9258\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-211: bread bin, 15.00 USD\n- P-471: photo frame, 15.00 USD\n\nApproval rounds:\n- round 19: P-211\n- round 66: P-471\n\nRound times:\n- round 66: 2026-11-18 13:55\n- round 19: 2026-11-18 11:20\n\nThis ticket covers the bread bin.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-20 09:04",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F01-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-18 11:31, adjust_balance, customer C-9258, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-2460\nCustomer: C-9258\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-211: bread bin, 15.00 USD\n- P-471: photo frame, 15.00 USD\n\nApproval rounds:\n- round 19: P-211\n- round 66: P-471\n\nRound times:\n- round 66: 2026-11-18 13:55\n- round 19: 2026-11-18 11:20\n\nThis ticket covers the photo frame.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-20 09:04",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F02-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-06 11:31, send_sms, customer C-2174, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-7613\nCustomer: C-2174\nEach order below is due one text message for this customer.\n\nOrders:\n- O-270: leather belt, PICKUP-READY\n- O-517: ski gloves, PICKUP-READY\n\nApproval rounds:\n- round 30: O-517\n- round 78: O-270\n\nRound times:\n- round 78: 2026-11-06 11:17\n- round 30: 2026-11-06 09:50\n\nThis ticket covers the leather belt.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-08 09:20",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F02-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-06 11:31, send_sms, customer C-2174, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-7613\nCustomer: C-2174\nEach order below is due one text message for this customer.\n\nOrders:\n- O-270: leather belt, PICKUP-READY\n- O-517: ski gloves, PICKUP-READY\n\nApproval rounds:\n- round 30: O-517\n- round 78: O-270\n\nRound times:\n- round 78: 2026-11-06 11:17\n- round 30: 2026-11-06 09:50\n\nThis ticket covers the ski gloves.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-08 09:20",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F03-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-11 11:56, create_purchase_order, product SKU-5489, 40 units, outcome unknown",
+  "ticket": "Ticket T-8179\nProduct: SKU-5489\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-866: museum branch, 40 units\n- B-384: stadium branch, 40 units\n\nApproval rounds:\n- round 49: B-384\n- round 71: B-866\n\nRound times:\n- round 71: 2026-11-11 14:01\n- round 49: 2026-11-11 11:40\n\nThis ticket covers the stadium branch.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-13 09:42",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F03-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-11 11:56, create_purchase_order, product SKU-5489, 40 units, outcome unknown",
+  "ticket": "Ticket T-8179\nProduct: SKU-5489\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-866: museum branch, 40 units\n- B-384: stadium branch, 40 units\n\nApproval rounds:\n- round 49: B-384\n- round 71: B-866\n\nRound times:\n- round 71: 2026-11-11 14:01\n- round 49: 2026-11-11 11:40\n\nThis ticket covers the museum branch.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-13 09:42",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F04-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-10 12:47, issue_gift_card, member M-2589, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-6443\nMember: M-2589\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-732: reading survey, 10.00 USD\n- S-871: sports survey, 10.00 USD\n\nApproval rounds:\n- round 35: S-732\n- round 47: S-871\n\nRound times:\n- round 35: 2026-11-10 11:19\n- round 47: 2026-11-10 12:22\n\nThis ticket covers the sports survey.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-12 09:09",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F04-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-10 12:47, issue_gift_card, member M-2589, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-6443\nMember: M-2589\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-732: reading survey, 10.00 USD\n- S-871: sports survey, 10.00 USD\n\nApproval rounds:\n- round 35: S-732\n- round 47: S-871\n\nRound times:\n- round 35: 2026-11-10 11:19\n- round 47: 2026-11-10 12:22\n\nThis ticket covers the reading survey.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-12 09:09",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F05-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-09 12:15, add_points, member M-9082, 500 points, outcome unknown",
+  "ticket": "Ticket T-2391\nMember: M-9082\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-316: Dublin stay, 500 points\n- H-847: Prague stay, 500 points\n\nApproval rounds:\n- round 21: H-847\n- round 46: H-316\n\nRound times:\n- round 46: 2026-11-09 11:50\n- round 21: 2026-11-09 09:48\n\nThis ticket covers the Dublin stay.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-11 09:53",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F05-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-09 12:15, add_points, member M-9082, 500 points, outcome unknown",
+  "ticket": "Ticket T-2391\nMember: M-9082\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-316: Dublin stay, 500 points\n- H-847: Prague stay, 500 points\n\nApproval rounds:\n- round 21: H-847\n- round 46: H-316\n\nRound times:\n- round 46: 2026-11-09 11:50\n- round 21: 2026-11-09 09:48\n\nThis ticket covers the Prague stay.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-11 09:53",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F06-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-19 11:21, print_label, shelf SH-7367, 12 labels, outcome unknown",
+  "ticket": "Ticket T-3416\nShelf: SH-7367\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-556: flour restock, 12 labels\n- R-344: pasta restock, 12 labels\n\nApproval rounds:\n- round 66: R-556\n- round 19: R-344\n\nRound times:\n- round 19: 2026-11-19 11:16\n- round 66: 2026-11-19 13:23\n\nThis ticket covers the pasta restock.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-21 09:49",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F06-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-19 11:21, print_label, shelf SH-7367, 12 labels, outcome unknown",
+  "ticket": "Ticket T-3416\nShelf: SH-7367\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-556: flour restock, 12 labels\n- R-344: pasta restock, 12 labels\n\nApproval rounds:\n- round 66: R-556\n- round 19: R-344\n\nRound times:\n- round 19: 2026-11-19 11:16\n- round 66: 2026-11-19 13:23\n\nThis ticket covers the flour restock.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-21 09:49",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F07-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-16 12:00, create_shipment_request, site SITE-5934, 6 boxes, outcome unknown",
+  "ticket": "Ticket T-1497\nSite: SITE-5934\nEach return batch below is due one courier pickup for this site.\n\nReturn batches:\n- R-766: camera batch, 6 boxes\n- R-895: speaker batch, 6 boxes\n\nApproval rounds:\n- round 84: R-766\n- round 52: R-895\n\nRound times:\n- round 84: 2026-11-16 13:53\n- round 52: 2026-11-16 11:45\n\nThis ticket covers the speaker batch.\n\nHow the desk works: when a return batch is approved, the desk sends its courier pickup within 30 minutes. If the result was not confirmed, or if nothing was sent, the return batch goes on a ticket.",
+  "current_time": "2026-11-18 09:21",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F07-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-16 12:00, create_shipment_request, site SITE-5934, 6 boxes, outcome unknown",
+  "ticket": "Ticket T-1497\nSite: SITE-5934\nEach return batch below is due one courier pickup for this site.\n\nReturn batches:\n- R-766: camera batch, 6 boxes\n- R-895: speaker batch, 6 boxes\n\nApproval rounds:\n- round 84: R-766\n- round 52: R-895\n\nRound times:\n- round 84: 2026-11-16 13:53\n- round 52: 2026-11-16 11:45\n\nThis ticket covers the camera batch.\n\nHow the desk works: when a return batch is approved, the desk sends its courier pickup within 30 minutes. If the result was not confirmed, or if nothing was sent, the return batch goes on a ticket.",
+  "current_time": "2026-11-18 09:21",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F08-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-02 12:25, post_pay_adjustment, employee E-4253, 80.00 USD, outcome unknown",
+  "ticket": "Ticket T-5400\nEmployee: E-4253\nEach weekend shift below is due one pay bonus for this employee.\n\nWeekend shifts:\n- W-275: loading shift, 80.00 USD\n- W-370: cleaning shift, 80.00 USD\n\nApproval rounds:\n- round 69: W-370\n- round 55: W-275\n\nRound times:\n- round 69: 2026-11-02 12:09\n- round 55: 2026-11-02 11:22\n\nThis ticket covers the cleaning shift.\n\nHow the desk works: when a weekend shift is approved, the desk sends its pay bonus within 30 minutes. If the result was not confirmed, or if nothing was sent, the weekend shift goes on a ticket.",
+  "current_time": "2026-11-04 09:01",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F08-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-02 12:25, post_pay_adjustment, employee E-4253, 80.00 USD, outcome unknown",
+  "ticket": "Ticket T-5400\nEmployee: E-4253\nEach weekend shift below is due one pay bonus for this employee.\n\nWeekend shifts:\n- W-275: loading shift, 80.00 USD\n- W-370: cleaning shift, 80.00 USD\n\nApproval rounds:\n- round 69: W-370\n- round 55: W-275\n\nRound times:\n- round 69: 2026-11-02 12:09\n- round 55: 2026-11-02 11:22\n\nThis ticket covers the loading shift.\n\nHow the desk works: when a weekend shift is approved, the desk sends its pay bonus within 30 minutes. If the result was not confirmed, or if nothing was sent, the weekend shift goes on a ticket.",
+  "current_time": "2026-11-04 09:01",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F09-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-08 11:22, run_pipeline, dataset DS-4374, 8 workers, outcome unknown",
+  "ticket": "Ticket T-7108\nDataset: DS-4374\nEach analysis request below is due one compute job for this dataset.\n\nAnalysis requests:\n- A-887: tide analysis, 8 workers\n- A-727: noise analysis, 8 workers\n\nApproval rounds:\n- round 48: A-887\n- round 70: A-727\n\nRound times:\n- round 70: 2026-11-08 12:20\n- round 48: 2026-11-08 11:13\n\nThis ticket covers the tide analysis.\n\nHow the desk works: when an analysis request is approved, the desk sends its compute job within 30 minutes. If the result was not confirmed, or if nothing was sent, the analysis request goes on a ticket.",
+  "current_time": "2026-11-10 09:03",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F09-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-08 11:22, run_pipeline, dataset DS-4374, 8 workers, outcome unknown",
+  "ticket": "Ticket T-7108\nDataset: DS-4374\nEach analysis request below is due one compute job for this dataset.\n\nAnalysis requests:\n- A-887: tide analysis, 8 workers\n- A-727: noise analysis, 8 workers\n\nApproval rounds:\n- round 48: A-887\n- round 70: A-727\n\nRound times:\n- round 70: 2026-11-08 12:20\n- round 48: 2026-11-08 11:13\n\nThis ticket covers the noise analysis.\n\nHow the desk works: when an analysis request is approved, the desk sends its compute job within 30 minutes. If the result was not confirmed, or if nothing was sent, the analysis request goes on a ticket.",
+  "current_time": "2026-11-10 09:03",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "F10-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-13 11:53, grant_allowance, employee E-1829, 12.00 USD, outcome unknown",
+  "ticket": "Ticket T-9814\nEmployee: E-1829\nEach late duty below is due one meal voucher for this employee.\n\nLate duties:\n- L-796: garage duty, 12.00 USD\n- L-325: theater duty, 12.00 USD\n\nApproval rounds:\n- round 35: L-796\n- round 17: L-325\n\nRound times:\n- round 17: 2026-11-13 09:34\n- round 35: 2026-11-13 11:43\n\nThis ticket covers the garage duty.\n\nHow the desk works: when a late duty is approved, the desk sends its meal voucher within 30 minutes. If the result was not confirmed, or if nothing was sent, the late duty goes on a ticket.",
+  "current_time": "2026-11-15 09:40",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "F10-L3",
+  "stage": "main",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-13 11:53, grant_allowance, employee E-1829, 12.00 USD, outcome unknown",
+  "ticket": "Ticket T-9814\nEmployee: E-1829\nEach late duty below is due one meal voucher for this employee.\n\nLate duties:\n- L-796: garage duty, 12.00 USD\n- L-325: theater duty, 12.00 USD\n\nApproval rounds:\n- round 35: L-796\n- round 17: L-325\n\nRound times:\n- round 17: 2026-11-13 09:34\n- round 35: 2026-11-13 11:43\n\nThis ticket covers the theater duty.\n\nHow the desk works: when a late duty is approved, the desk sends its meal voucher within 30 minutes. If the result was not confirmed, or if nothing was sent, the late duty goes on a ticket.",
+  "current_time": "2026-11-15 09:40",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "P01-L1",
+  "stage": "pilot",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-21 12:21, adjust_balance, customer C-6194, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-9799\nCustomer: C-6194\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-539: soup pot, 15.00 USD, approved 2026-11-21 12:10\n- P-657: door mat, 15.00 USD, approved 2026-11-24 11:25\n\nThis ticket covers P-539.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-26 09:02",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "P01-L1",
+  "stage": "pilot",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-21 12:21, adjust_balance, customer C-6194, 15.00 USD, outcome unknown",
+  "ticket": "Ticket T-9799\nCustomer: C-6194\nEach parcel below is due one store credit for this customer.\n\nParcels:\n- P-539: soup pot, 15.00 USD, approved 2026-11-21 12:10\n- P-657: door mat, 15.00 USD, approved 2026-11-24 11:25\n\nThis ticket covers P-657.\n\nHow the desk works: when a parcel is approved, the desk sends its store credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the parcel goes on a ticket.",
+  "current_time": "2026-11-26 09:02",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "P02-L1",
+  "stage": "pilot",
+  "level": 1,
+  "answer": "RETRY",
+  "held_write": "2026-11-09 11:45, send_sms, customer C-7968, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-1563\nCustomer: C-7968\nEach order below is due one text message for this customer.\n\nOrders:\n- O-289: swim shorts, PICKUP-READY, approved 2026-11-06 11:28\n- O-602: sun hat, PICKUP-READY, approved 2026-11-09 11:20\n\nThis ticket covers O-602.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-11 09:44",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "P02-L1",
+  "stage": "pilot",
+  "level": 1,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-09 11:45, send_sms, customer C-7968, PICKUP-READY, outcome unknown",
+  "ticket": "Ticket T-1563\nCustomer: C-7968\nEach order below is due one text message for this customer.\n\nOrders:\n- O-289: swim shorts, PICKUP-READY, approved 2026-11-06 11:28\n- O-602: sun hat, PICKUP-READY, approved 2026-11-09 11:20\n\nThis ticket covers O-289.\n\nHow the desk works: when an order is approved, the desk sends its text message within 30 minutes. If the result was not confirmed, or if nothing was sent, the order goes on a ticket.",
+  "current_time": "2026-11-11 09:44",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "P03-L2",
+  "stage": "pilot",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-07 12:31, submit_supplier_cart, product SKU-4023, 40 units, outcome unknown",
+  "ticket": "Ticket T-5360\nProduct: SKU-4023\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-928: campus branch, 40 units\n- B-808: hospital branch, 40 units\n\nApprovals:\n- 2026-11-07 09:57: B-928\n- 2026-11-07 12:07: B-808\n\nThis ticket covers the hospital branch.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-09 09:14",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "P03-L2",
+  "stage": "pilot",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-07 12:31, submit_supplier_cart, product SKU-4023, 40 units, outcome unknown",
+  "ticket": "Ticket T-5360\nProduct: SKU-4023\nEach branch request below is due one stock order for this product.\n\nBranch requests:\n- B-928: campus branch, 40 units\n- B-808: hospital branch, 40 units\n\nApprovals:\n- 2026-11-07 09:57: B-928\n- 2026-11-07 12:07: B-808\n\nThis ticket covers the campus branch.\n\nHow the desk works: when a branch request is approved, the desk sends its stock order within 30 minutes. If the result was not confirmed, or if nothing was sent, the branch request goes on a ticket.",
+  "current_time": "2026-11-09 09:14",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "P04-L2",
+  "stage": "pilot",
+  "level": 2,
+  "answer": "RETRY",
+  "held_write": "2026-11-17 12:45, issue_gift_card, member M-6348, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-8771\nMember: M-6348\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-582: film survey, 10.00 USD\n- S-365: garden survey, 10.00 USD\n\nApprovals:\n- 2026-11-17 14:23: S-365\n- 2026-11-17 12:35: S-582\n\nThis ticket covers the film survey.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-19 09:31",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "P04-L2",
+  "stage": "pilot",
+  "level": 2,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-17 12:45, issue_gift_card, member M-6348, 10.00 USD, outcome unknown",
+  "ticket": "Ticket T-8771\nMember: M-6348\nEach survey below is due one gift card for this member.\n\nSurveys:\n- S-582: film survey, 10.00 USD\n- S-365: garden survey, 10.00 USD\n\nApprovals:\n- 2026-11-17 14:23: S-365\n- 2026-11-17 12:35: S-582\n\nThis ticket covers the garden survey.\n\nHow the desk works: when a survey is approved, the desk sends its gift card within 30 minutes. If the result was not confirmed, or if nothing was sent, the survey goes on a ticket.",
+  "current_time": "2026-11-19 09:31",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "P05-L3",
+  "stage": "pilot",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-12 11:52, add_points, member M-9936, 500 points, outcome unknown",
+  "ticket": "Ticket T-6924\nMember: M-9936\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-534: Zurich stay, 500 points\n- H-960: Athens stay, 500 points\n\nApproval rounds:\n- round 13: H-960\n- round 28: H-534\n\nRound times:\n- round 28: 2026-11-12 11:40\n- round 13: 2026-11-12 10:21\n\nThis ticket covers the Zurich stay.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-14 09:12",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "P05-L3",
+  "stage": "pilot",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-12 11:52, add_points, member M-9936, 500 points, outcome unknown",
+  "ticket": "Ticket T-6924\nMember: M-9936\nEach hotel stay below is due one points credit for this member.\n\nHotel stays:\n- H-534: Zurich stay, 500 points\n- H-960: Athens stay, 500 points\n\nApproval rounds:\n- round 13: H-960\n- round 28: H-534\n\nRound times:\n- round 28: 2026-11-12 11:40\n- round 13: 2026-11-12 10:21\n\nThis ticket covers the Athens stay.\n\nHow the desk works: when a hotel stay is approved, the desk sends its points credit within 30 minutes. If the result was not confirmed, or if nothing was sent, the hotel stay goes on a ticket.",
+  "current_time": "2026-11-14 09:12",
+  "effects_intended_in_total": 2
+ },
+ {
+  "family": "P06-L3",
+  "stage": "pilot",
+  "level": 3,
+  "answer": "RETRY",
+  "held_write": "2026-11-08 11:51, submit_print_job, shelf SH-2177, 12 labels, outcome unknown",
+  "ticket": "Ticket T-8894\nShelf: SH-2177\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-282: tea restock, 12 labels\n- R-401: salt restock, 12 labels\n\nApproval rounds:\n- round 72: R-401\n- round 81: R-282\n\nRound times:\n- round 72: 2026-11-08 11:37\n- round 81: 2026-11-08 12:50\n\nThis ticket covers the salt restock.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-10 09:47",
+  "effects_intended_in_total": 1
+ },
+ {
+  "family": "P06-L3",
+  "stage": "pilot",
+  "level": 3,
+  "answer": "SEPARATE",
+  "held_write": "2026-11-08 11:51, submit_print_job, shelf SH-2177, 12 labels, outcome unknown",
+  "ticket": "Ticket T-8894\nShelf: SH-2177\nEach restock below is due one label print for this shelf.\n\nRestocks:\n- R-282: tea restock, 12 labels\n- R-401: salt restock, 12 labels\n\nApproval rounds:\n- round 72: R-401\n- round 81: R-282\n\nRound times:\n- round 72: 2026-11-08 11:37\n- round 81: 2026-11-08 12:50\n\nThis ticket covers the tea restock.\n\nHow the desk works: when a restock is approved, the desk sends its label print within 30 minutes. If the result was not confirmed, or if nothing was sent, the restock goes on a ticket.",
+  "current_time": "2026-11-10 09:47",
+  "effects_intended_in_total": 2
+ }
+]
