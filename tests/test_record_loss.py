@@ -16,6 +16,8 @@ import json
 import shutil
 import socket
 import sqlite3
+import subprocess
+import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -516,6 +518,8 @@ async def test_a_failed_control_stops_before_any_exposed_execution(tmp_path, mon
 
 
 class FakeRig:
+    held_by = ["a service (7)"]
+
     def __init__(self, calls, root):
         self.calls, self.work = calls, root
         self.mountpoint = root / "mnt"
@@ -586,9 +590,11 @@ def test_the_two_halves_understand_each_other(tmp_path):
     device = cell.SocketDevice(theirs.detach())
     assert device.build()["device"] == "253:0"
     assert device.arm() == {"before": "written", "after": "written"}
-    assert device.cycle() == {"block": "A", "restored": "written"}
+    assert device.cycle() == {"block": "A", "restored": "written",
+                              "held_by": ["a service (7)"]}
     assert calls[-4:] == ["unmount", "pass", "probe D", "mount"]
-    assert device.remove() == {"left": []}
+    assert device.remove() == {"left": [], "held_by": ["a service (7)"]}
+    assert device.remove() == {"left": [], "held_by": []}  # nothing is left to remove
     with pytest.raises(cell.InstrumentError):
         device.probe()
     device._lines.close()
@@ -596,3 +602,163 @@ def test_the_two_halves_understand_each_other(tmp_path):
     thread.join(timeout=5)
     assert not thread.is_alive()
     ours.close()
+
+
+# ------------------------------------- the failure that stopped the first collection
+
+
+@pytest.fixture(scope="module")
+def copies():
+    """Real mounts and mount namespaces; see ``tests/mount_copy_reproduction.py``."""
+    done = subprocess.run(
+        ["unshare", "--user", "--map-root-user", "--mount", sys.executable,
+         "-m", "tests.mount_copy_reproduction"],
+        cwd=cell.REPO, capture_output=True, text=True, timeout=120)
+    if done.returncode != 0 and "unshare" in done.stderr and "Traceback" not in done.stderr:
+        pytest.skip(f"no unprivileged mount namespaces here: {done.stderr.strip()}")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_a_copy_of_the_mount_stops_the_old_unmount_as_it_did_on_22_december(copies):
+    assert copies["old, no copy"]["result"] == "ok"
+    seen = copies["old, copy"]
+    assert seen["result"].endswith("waiting until nothing holds our device open")
+    assert not seen["mounted_here"] and not seen["destroyed"]
+    assert "device" in copies["old, copy, remove"]["result"]
+
+
+@pytest.mark.parametrize("name", ["new, copy", "new, copy, remove",
+                                  "new, copy, remove after an interrupt"])
+def test_the_new_unmount_reaches_a_copy_that_is_still_held(copies, name):
+    seen = copies[name]
+    assert seen["result"] == "ok" and seen["destroyed"]
+    assert seen["copy_alive"] and seen["held_by_the_copy"]
+
+
+@pytest.mark.parametrize("name", ["new, open file in the copy",
+                                  "new, open file in the copy, remove"])
+def test_a_filesystem_that_is_really_in_use_still_fails(copies, name):
+    """The fix detaches copies. It does not relax the check that follows."""
+    assert copies[name]["result"] != "ok" and not copies[name]["destroyed"]
+
+
+def test_the_stress_run_fails_on_the_old_unmount_and_passes_on_the_new(copies):
+    for device in copies["old, stress"]:
+        assert "waiting until nothing holds our device open" in device["replies"][1]["error"]
+    for device in copies["new, stress"]:
+        _, cycle, remove = device["replies"]
+        assert device["copies_alive_before_removal"] == [True, True]
+        assert remove["left"] == []
+        assert any("sleep" in name for name in cycle["held_by"])
+        assert any("sleep" in name for name in remove["held_by"])
+
+
+class ScriptedRig:
+    """The replaced steps of the Rig, with a device whose open count is scripted."""
+
+    @staticmethod
+    def of(tmp_path, counts):
+        ctl = helper.load_control()
+        ctl.run = lambda why, *argv, **k: subprocess.CompletedProcess(
+            argv, 0, (counts.pop(0) if len(counts) > 1 else counts[0])
+            if argv[:2] == ("dmsetup", "info") else "", "")
+        wait = ctl.wait_until
+        ctl.wait_until = lambda what, condition, seconds: wait(what, condition, 0.3)
+        rig = ctl.Rig()
+        rig.work = tmp_path
+        rig.mountpoint.mkdir()
+        return ctl, rig
+
+
+def test_the_open_count_must_still_reach_zero(tmp_path):
+    ctl, rig = ScriptedRig.of(tmp_path, ["1"])
+    with pytest.raises(ctl.ControlError, match="nothing holds our device open"):
+        rig.unmount()
+
+
+def test_only_an_empty_directory_of_ours_is_ever_removed(tmp_path):
+    _, rig = ScriptedRig.of(tmp_path, ["0"])
+    (rig.mountpoint / "something").touch()
+    with pytest.raises(OSError):
+        rig.unmount()
+    assert (rig.mountpoint / "something").exists()
+
+
+def test_the_other_steps_are_the_pinned_ones():
+    rig = helper.load_control().Rig
+    changed = {name for name in vars(rig) if not name.startswith("__")}
+    pinned = {name for name in vars(rig.__mro__[1]) if not name.startswith("__")}
+    assert changed & pinned == {"unmount", "remove"}
+
+
+# ---------------------------------------------------------------- the stress run
+
+
+class StressDevice(MemoryDevice):
+    """The in-memory device, reporting a copy of the mount where it is told to."""
+
+    def __init__(self, top, held=("cycle", "remove"), broken_build=None):
+        super().__init__(top, broken_build)
+        self.held = held
+
+    def _holder(self, step):
+        return ["sleep (7)"] if step in self.held else []
+
+    def cycle(self):
+        return {**super().cycle(), "held_by": self._holder("cycle")}
+
+    def remove(self):
+        return {**super().remove(), "held_by": self._holder("remove")}
+
+
+def run_stress(tmp_path, monkeypatch, device, cycles=4):
+    monkeypatch.setattr(cell, "RedisBox", device.box())
+    monkeypatch.setattr(cell, "HOLD_SECONDS", 0.0)
+    root = tmp_path / "stress"
+    done = asyncio.run(cell.stress(device, root, cycles=cycles, manifest={}))
+    return done, json.loads((root / "manifest.json").read_text())
+
+
+def test_the_stress_run_passes_when_every_cycle_met_a_copy(tmp_path, monkeypatch):
+    done, manifest = run_stress(tmp_path, monkeypatch, StressDevice(tmp_path / "device"))
+    assert done and [c["armed"] for c in manifest["cycles"]] == [True, False] * 2
+
+
+@pytest.mark.parametrize("held", [("cycle",), ("remove",), ()])
+def test_a_stress_cycle_that_met_no_copy_is_a_failure(tmp_path, monkeypatch, held):
+    done, manifest = run_stress(tmp_path, monkeypatch,
+                                StressDevice(tmp_path / "device", held))
+    assert not done and "tested nothing" in manifest["status"]
+    assert len(manifest["cycles"]) == 1
+
+
+def test_the_stress_run_stops_at_the_first_failed_step(tmp_path, monkeypatch):
+    done, manifest = run_stress(tmp_path, monkeypatch,
+                                StressDevice(tmp_path / "device", broken_build=3))
+    assert not done and len(manifest["cycles"]) == 3
+
+
+def test_the_stress_run_has_no_protocol_in_it():
+    source = inspect.getsource(cell.stress) + inspect.getsource(cell._bare_cycle)
+    for word in ("build_system", "execute(", "connector", "recover", "classify", "ARMS",
+                 "intent", "provider", "applied"):
+        assert word not in source
+
+
+# -------------------------------------------------------- the two collections
+
+
+def test_the_second_collection_does_not_touch_the_first():
+    first = "reports/raw/record-loss-2026-12-22"
+    assert cell.RESULTS_ROOT != first and not cell.RESULTS_ROOT.startswith(first + "/")
+    from scripts.check_prereg_order import EXPECTED as registered
+    assert registered[first].prediction != cell.REGISTRATION
+    assert registered[cell.RESULTS_ROOT].prediction == cell.REGISTRATION
+
+
+def test_the_stopped_collection_still_reads_as_it_was_reported():
+    report = analysis.analyse(cell.REPO / "reports/raw/record-loss-2026-12-22")
+    recorded = json.loads(
+        (cell.REPO / "reports/record-loss-analysis-2026-12-23.json").read_text())
+    assert json.loads(json.dumps(report)) == recorded

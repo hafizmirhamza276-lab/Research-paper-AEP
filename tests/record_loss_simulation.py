@@ -9,7 +9,7 @@ append-only files as they were at the switch. **This says nothing about
 dm-flakey or ext4**, and Redis keeps accepting writes, which it does not do for
 long on a failing disk.
 
-CASES: normal, not-armed (the switch does nothing), survives (the device claims
+CASES: stress (PAIRS is then the number of cycles, and no protocol runs), normal, not-armed (the switch does nothing), survives (the device claims
 to fail but keeps the record).
 """
 
@@ -64,22 +64,25 @@ class SimulatedDevice:
                             self.top / "redis" / "appendonlydir")
         self.armed = False
         block = self.block
-        return {"block": block, "restored": self.write("D")}
+        return {"block": block, "restored": self.write("D"), "held_by": ["simulated"]}
 
     def remove(self) -> dict:
         subprocess.run(["docker", "rm", "-f", cell.CONTAINER], capture_output=True)
         if self.top is not None:
             shutil.rmtree(self.top)
             self.top = None
-        return {"left": []}
+        return {"left": [], "held_by": ["simulated"]}
 
 
 def main() -> int:
     case = sys.argv[1] if len(sys.argv) > 1 else "normal"
-    pairs, executions = (int(v) for v in (sys.argv[2:4] or (1, 1)))
-    root = cell.REPO / ".scratch" / "phase-97" / f"rehearsal-{case}-{time.time_ns()}"
-    done = asyncio.run(cell.session(SimulatedDevice(case), root, mode="rehearsal",
-                                    pairs=pairs, executions=executions, manifest={}))
+    pairs, executions = (int(v) for v in (*sys.argv[2:4], 1, 1)[:2])
+    root = cell.REPO / ".scratch" / "phase-99" / f"rehearsal-{case}-{time.time_ns()}"
+    if case == "stress":
+        done = asyncio.run(cell.stress(SimulatedDevice(), root, cycles=pairs, manifest={}))
+    else:
+        done = asyncio.run(cell.session(SimulatedDevice(case), root, mode="rehearsal",
+                                        pairs=pairs, executions=executions, manifest={}))
     print(f"files: {root}")
     return 0 if done else 1
 

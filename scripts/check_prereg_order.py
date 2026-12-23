@@ -192,7 +192,18 @@ EXPECTED: dict[str, Cell] = {
         "prompts/phase-97-record-loss-registration-2026-12-22.md",
         note="Detection when the intent record is destroyed: dm-flakey "
              "error_writes, kill, unmount, remount, restart, once per "
-             "execution. 300 exposed executions per arm.",
+             "execution. 300 exposed executions per arm. STOPPED by the "
+             "instrument after 10 and 4 exposed executions; kept as it is and "
+             "not pooled with the second collection below.",
+    ),
+    # Phase 99, the second collection of the same cell, under its own
+    # registration. Inert until discover() finds the root.
+    "reports/raw/record-loss-v2-2026-12-23": Cell(
+        "reports/phase-report-99-record-loss-v2-prediction-2026-12-23.md",
+        "prompts/phase-99-record-loss-v2-2026-12-23.md",
+        note="The record-loss cell again, with an unmount that also reaches "
+             "copies of the mount in other mount namespaces. Question, arms, "
+             "metrics, prediction, size and seed are those of phase 97.",
     ),
     # Phase 40, the agent-reachability workstream. These four roots were
     # tracked and had no entry here, so this check failed on all four from

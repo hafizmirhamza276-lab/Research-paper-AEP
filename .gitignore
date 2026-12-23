@@ -745,3 +745,4 @@ paper-icml/.*.stage.*
 # Phase 97, the record-loss cell. Its ledgers are the ground truth the analysis
 # reads, so they are tracked with the run logs beside them.
 !reports/raw/record-loss-2026-12-22/**/ground_truth.sqlite3
+!reports/raw/record-loss-v2-2026-12-23/**/ground_truth.sqlite3

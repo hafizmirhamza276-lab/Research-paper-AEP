@@ -1,9 +1,12 @@
 r"""The record-loss cell: every execution loses its intent record.
 
-Registration: ``reports/phase-report-97-record-loss-prediction-2026-12-22.md``.
+Registration: ``reports/phase-report-99-record-loss-v2-prediction-2026-12-23.md``.
 Started by ``scripts/record_loss_device.py``, which holds the only root
 privilege and answers six fixed words (build, arm, sham, probe, cycle, remove).
 Everything in this file runs as an ordinary user.
+
+This is the second collection. The first, ``reports/raw/record-loss-2026-12-22``,
+was stopped by the instrument. It is kept, and it is not pooled with this one.
 
 **One execution, one device, one fault.** Each execution gets a new filesystem
 and a new Redis. The device starts failing writes at the checkpoint just before
@@ -69,8 +72,8 @@ from experiments.mock_api.supervisor import render_config, start_mock_api
 from experiments.run_matrix import FAULTS
 
 REPO = Path(__file__).resolve().parents[1]
-REGISTRATION = "reports/phase-report-97-record-loss-prediction-2026-12-22.md"
-RESULTS_ROOT = "reports/raw/record-loss-2026-12-22"
+REGISTRATION = "reports/phase-report-99-record-loss-v2-prediction-2026-12-23.md"
+RESULTS_ROOT = "reports/raw/record-loss-v2-2026-12-23"
 CONF = REPO / "redis" / "phase2.conf"
 TEMPLATE = REPO / "experiments" / "configs" / "matrix.yaml"
 
@@ -438,6 +441,8 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
 
     after = await asyncio.to_thread(device.cycle)
     evidence["block_after"], evidence["probe_restored"] = after["block"], after["restored"]
+    # For the reader. The device had to close either way, so nothing judges this.
+    evidence["mount_copies_detached"] = after.get("held_by")
     evidence["baseline_on_disk"] = box.on_disk(baseline)
     evidence["canary_on_disk"] = box.on_disk(canary)
     evidence["record_on_disk"] = box.on_disk(RECORD_TOKEN)
@@ -627,6 +632,113 @@ async def session(device, root: Path, *, mode: str, pairs: int, executions: int,
     return manifest["status"] == "complete"
 
 
+# ---------------------------------------------- the stress run: no protocol at all
+
+STRESS_CYCLES = 60
+#: What a cycle without a protocol can show. The rest is about the intent, the
+#: provider's ledger, or settings the smoke run checks.
+STRESS_FIELDS = tuple(name for name in EXPECTED
+                      if not name.startswith("record_")
+                      and name not in ("settings", "ledger_write_ok"))
+
+
+def stress_failures(evidence: dict[str, Any]) -> list[str]:
+    """Why this cycle does not show that the instrument works. Empty means it does."""
+    if evidence.get("error"):
+        return [f"instrument error: {evidence['error']}"]
+    column = 0 if evidence["armed"] else 1
+    problems = [f"{name}: {EXPECTED[name][2]} (saw {evidence.get(name)!r})"
+                for name in STRESS_FIELDS
+                if evidence.get(name) != EXPECTED[name][column]]
+    for step in ("cycle", "remove"):
+        if not evidence.get(f"held_by_at_{step}"):
+            problems.append(f"no copy of the mount held the device at {step}: "
+                            "this cycle tested nothing")
+    if evidence.get("left") != []:
+        problems.append(f"left behind: {evidence.get('left')}")
+    return problems
+
+
+async def _bare_cycle(device, armed: bool, evidence: dict[str, Any]) -> None:
+    """The device and Redis steps of one execution, without the protocol."""
+    built = await asyncio.to_thread(device.build)
+    box = RedisBox(Path(built["mountpoint"]) / "redis")
+    await asyncio.to_thread(box.create)
+    client = await box.start()
+    baseline, canary = secrets.token_hex(12), secrets.token_hex(12)
+    try:
+        async with client.client() as pinned:
+            await pinned.set(BASELINE_KEY, baseline)
+            if (await pinned.execute_command("WAITAOF", 1, 0, 3000))[0] != 1:
+                raise InstrumentError("the baseline did not become durable")
+        reply = await asyncio.to_thread(device.arm if armed else device.sham)
+        switched_at = time.monotonic()
+        evidence["probe_before"] = reply["before"]
+        evidence["probe_after_switch"] = reply["after"]
+        evidence["canary_accepted"] = bool(await client.set(CANARY_KEY, canary))
+        await asyncio.sleep(max(0.0, switched_at + HOLD_SECONDS - time.monotonic()))
+        evidence["canary_in_memory"] = await client.get(CANARY_KEY) == canary
+        evidence["probe_before_kill"] = (await asyncio.to_thread(device.probe))["probe"]
+        first = await asyncio.to_thread(box.state)
+        evidence["exit_code"] = (await asyncio.to_thread(box.kill))["exit_code"]
+    finally:
+        await client.aclose()
+
+    after = await asyncio.to_thread(device.cycle)
+    evidence["block_after"], evidence["probe_restored"] = after["block"], after["restored"]
+    evidence["held_by_at_cycle"] = after["held_by"]
+    evidence["baseline_on_disk"] = box.on_disk(baseline)
+    evidence["canary_on_disk"] = box.on_disk(canary)
+    client = await box.start()
+    try:
+        second = await asyncio.to_thread(box.state)
+        evidence["same_container"] = second["id"] == first["id"]
+        evidence["restarted"] = second["started_at"] != first["started_at"]
+        evidence["baseline_after"] = await client.get(BASELINE_KEY) == baseline
+        evidence["canary_after"] = await client.get(CANARY_KEY) == canary
+    finally:
+        await client.aclose()
+
+
+async def stress(device, root: Path, *, cycles: int, manifest: dict[str, Any]) -> bool:
+    """Repeat the device steps, with and without the fault. Stop at the first failure."""
+    root.mkdir(parents=True)
+    manifest.update(mode="stress", cycles=[], status="running")
+    try:
+        for number in range(cycles):
+            evidence: dict[str, Any] = {"armed": number % 2 == 0}
+            began = time.monotonic()
+            try:
+                await _bare_cycle(device, evidence["armed"], evidence)
+            except Stopped:
+                raise
+            except Exception as error:  # noqa: BLE001 -- reported, and the run stops
+                evidence["error"] = f"{type(error).__name__}: {error}"
+            removed = await asyncio.to_thread(device.remove)
+            evidence.update(left=removed["left"], held_by_at_remove=removed["held_by"],
+                            seconds=round(time.monotonic() - began, 3))
+            manifest["cycles"].append(evidence)
+            problems = stress_failures(evidence)
+            print(f"  cycle {number + 1:>3}/{cycles} "
+                  f"{'fault   ' if evidence['armed'] else 'no fault'} "
+                  f"{evidence['seconds']:5.1f}s "
+                  + ("ok" if not problems else "FAILED: " + "; ".join(problems)),
+                  flush=True)
+            if problems:
+                raise Stopped(f"cycle {number + 1}: {'; '.join(problems)}")
+        manifest["status"] = "complete"
+    except Stopped as error:
+        manifest["status"] = f"stopped: {error}"
+    finally:
+        (root / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"status: {manifest['status']}")
+    return manifest["status"] == "complete"
+
+
+# --------------------------------------------------------------------- starting
+
+
 def git(*argv: str) -> str:
     return subprocess.run(["git", "-C", str(REPO), *argv], capture_output=True,
                           text=True, check=True).stdout.strip()
@@ -650,7 +762,7 @@ def refuse_unless_registered(root: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("mode", choices=("smoke", "collect"))
+    parser.add_argument("mode", choices=("stress", "smoke", "collect"))
     parser.add_argument("--device-fd", type=int, required=True)
     parser.add_argument("--device-log", type=Path, required=True)
     arguments = parser.parse_args(argv)
@@ -662,22 +774,30 @@ def main(argv: list[str] | None = None) -> int:
         refuse_unless_registered(root)
     else:
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        root, size = REPO / ".scratch" / "phase-97" / f"smoke-{stamp}", (1, 1)
+        root, size = REPO / ".scratch" / "phase-99" / f"{arguments.mode}-{stamp}", (1, 1)
+    # The stress run may come before the registration exists or is committed.
+    registered = (REPO / REGISTRATION).is_file()
     manifest = {"commit": git("rev-parse", "HEAD"), "registration": REGISTRATION,
-                "registration_blob": git("hash-object", REGISTRATION),
+                "registration_blob": git("hash-object", REGISTRATION) if registered else None,
                 "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "kernel": platform.release(), "image": IMAGE,
                 "docker": docker("version", "-f", "{{.Server.Version}}"),
                 "hold_seconds": HOLD_SECONDS, "seed": SEED}
     try:
-        done = asyncio.run(session(SocketDevice(arguments.device_fd), root,
-                                   mode=arguments.mode, pairs=size[0],
-                                   executions=size[1], manifest=manifest))
+        device = SocketDevice(arguments.device_fd)
+        if arguments.mode == "stress":
+            done = asyncio.run(stress(device, root, cycles=STRESS_CYCLES,
+                                      manifest=manifest))
+        else:
+            done = asyncio.run(session(device, root, mode=arguments.mode, pairs=size[0],
+                                       executions=size[1], manifest=manifest))
     except KeyboardInterrupt:
         done = False
     if arguments.device_log.is_file() and root.is_dir():
         (root / "device-log.txt").write_bytes(arguments.device_log.read_bytes())
     print(f"files: {root}")
+    if arguments.mode == "stress":
+        print("No protocol was run.\nRESULT: " + ("PASS" if done else "FAIL"))
     if arguments.mode == "smoke":
         print("Outcomes are in the files and are not shown: this run tests the "
               "instrument only.\nRESULT: " + ("PASS" if done else "FAIL"))

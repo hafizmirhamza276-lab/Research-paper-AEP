@@ -1,8 +1,10 @@
 r"""Analysis of the record-loss cell, fixed before any data exists.
 
-    .venv/bin/python scripts/analyse_record_loss.py reports/raw/record-loss-2026-12-22
+    .venv/bin/python scripts/analyse_record_loss.py reports/raw/record-loss-v2-2026-12-23
 
-Registration: ``reports/phase-report-97-record-loss-prediction-2026-12-22.md``.
+Registration: ``reports/phase-report-99-record-loss-v2-prediction-2026-12-23.md``.
+It reads one collection at a time. The stopped collection of 2026-12-22 reads the
+same as before and is never pooled with the second.
 
 Lost effects and undetected duplicates are the paper's own metrics, computed by
 ``experiments/analyze.py`` and unchanged. This file adds three things: which
