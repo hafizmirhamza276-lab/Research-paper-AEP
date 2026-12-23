@@ -41,6 +41,10 @@
       "edited": "Two amendments appended in-file on 2026-08-21 at 19:55 and 20:09, SIX DAYS before the first data commit (2026-08-27). Ordering is sound; the deviation is that they were written into the original rather than as separate files, which is the convention rule 5 settled on later. 135 insertions, 0 deletions.",
       "first": "1196e8fc2eb993db491ff86b94f316c883c4f1ac"
     },
+    "reports/phase-report-97-record-loss-prediction-2026-12-22.md": {
+      "current": "d4551f042880fee4065e41a0814b42c2173255e6",
+      "first": "d4551f042880fee4065e41a0814b42c2173255e6"
+    },
     "reports/phase-report-9c-prediction-2026-08-21.md": {
       "current": "f9287dffddd25f30d339cc77c28ec7ec15ddb617",
       "first": "f9287dffddd25f30d339cc77c28ec7ec15ddb617"

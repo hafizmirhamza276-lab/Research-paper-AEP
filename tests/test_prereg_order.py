@@ -312,3 +312,70 @@ def test_n1_root_is_registered_against_the_phase58_prediction():
     assert not cell.predates_rule, "the N1 cell must not be exempt"
     # And the prediction is one check_blobs pins, so a later edit is visible.
     assert N1_PRED in audit.prediction_paths(audit.EXPECTED)
+
+
+# --------------------------------------------------------------------------
+# Retired pre-registrations (phase 97). Retiring one must not open a way to
+# hide data, to edit the old file, or to drop a registration without a word.
+# --------------------------------------------------------------------------
+
+OLD = "prompts/phase-old-2026-01-01.md"
+OLD_ROOT = "experiments/results/old-cell-"
+RETIRE = {OLD: audit.Retired(PRED, OLD_ROOT, "never collected")}
+
+
+def retired_repo(tmp_path, *extra):
+    repo = make_repo(tmp_path, [(OLD, "2026-01-01T08:00:00"),
+                                (PRED, "2026-01-01T09:00:00"), *extra])
+    table = {CELL: audit.Cell(PRED, None)}
+    record_blobs(repo, {**table, "old": audit.Cell(OLD, None)})
+    return repo, table
+
+
+def test_an_honest_retirement_passes_and_is_printed(tmp_path, capsys):
+    repo, table = retired_repo(tmp_path)
+    assert audit.audit(repo, table, RETIRE) == 0
+    assert f"RETIRED: {OLD}" in capsys.readouterr().out
+
+
+def test_dropping_a_registration_without_retiring_it_still_fails(tmp_path, capsys):
+    repo, table = retired_repo(tmp_path)
+    assert audit.audit(repo, table, {}) == 1
+    assert "no longer pre-registers any cell" in capsys.readouterr().out
+
+
+def test_a_retired_registration_that_was_edited_fails(tmp_path):
+    repo, table = retired_repo(tmp_path)
+    commit(repo, OLD, "rewritten\n", "2026-01-03T09:00:00")
+    assert any("EDITED" in p for p in audit.check_blobs(repo, table, retired=RETIRE))
+
+
+def test_data_under_a_retired_root_fails_even_after_deletion(tmp_path):
+    data = OLD_ROOT + "2026-01-02/run/events.jsonl"
+    repo, table = retired_repo(tmp_path, (data, "2026-01-02T09:00:00"))
+    assert any("never collected" in p for p in audit.check_retired(repo, table, RETIRE))
+    run(repo, "rm", "-q", data)
+    run(repo, "commit", "-q", "-m", "remove", "--no-gpg-sign")
+    assert any("never collected" in p for p in audit.check_retired(repo, table, RETIRE))
+
+
+def test_a_retired_registration_cannot_be_deleted_or_still_in_use(tmp_path):
+    repo, table = retired_repo(tmp_path)
+    in_use = {**table, "experiments/results/x": audit.Cell(PRED, OLD)}
+    assert any("still names it" in p for p in audit.check_retired(repo, in_use, RETIRE))
+    run(repo, "rm", "-q", OLD)
+    run(repo, "commit", "-q", "-m", "remove", "--no-gpg-sign")
+    assert any("is gone" in p for p in audit.check_retired(repo, table, RETIRE))
+
+
+def test_a_retirement_needs_a_registered_successor(tmp_path):
+    repo, table = retired_repo(tmp_path)
+    alone = {OLD: audit.Retired("reports/nothing.md", OLD_ROOT, "x")}
+    assert any("pre-registers no cell" in p
+               for p in audit.check_retired(repo, table, alone))
+
+
+def test_phase_54_is_retired_and_phase_97_took_its_place():
+    entry = audit.RETIRED["prompts/phase-54-record-loss-restart-2026-09-24.md"]
+    cell = audit.EXPECTED["reports/raw/record-loss-2026-12-22"]
+    assert cell.prediction == entry.superseded_by and not cell.predates_rule

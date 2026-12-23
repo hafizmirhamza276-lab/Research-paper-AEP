@@ -183,20 +183,16 @@ EXPECTED: dict[str, Cell] = {
         note="NOT a collection. Quarantined debris from a failed run, "
              "retained as incident evidence (phase 20 §6).",
     ),
-    # Phase 54, B1's missing cell. The root does not exist yet -- the entry is
-    # added WITH the pre-registration so the gate sees it the moment data
-    # lands, which is the shape phase 53 used. An EXPECTED entry naming a root
-    # that ``discover()`` cannot find is inert; one MISSING when the root
-    # appears is a failure, and that asymmetry is the point.
-    "experiments/results/b1-record-loss-2026-XX-XX": Cell(
-        "prompts/phase-54-record-loss-restart-2026-09-24.md",
-        "prompts/phase-54-record-loss-restart-2026-09-24.md",
-        note="Detection under record loss: dm-flakey error_writes, then a "
-             "Redis restart. Tests whether the barrier is what separates "
-             "b3-no-barrier-restart.cfg (EXPECT: fail NoLostEffect) from "
-             "aof-rewind.cfg (NoLostEffect holds). NOT drop_writes, which "
-             "makes both arms lose and separates nothing. Rename the key to "
-             "the real date when the cell is collected.",
+    # Phase 97, the record-loss cell. It replaces phase 54, which is in RETIRED
+    # below. Registered before any data exists: inert until discover() finds the
+    # root, then order-checked. The date is the registration's, so this key never
+    # has to change once data exists.
+    "reports/raw/record-loss-2026-12-22": Cell(
+        "reports/phase-report-97-record-loss-prediction-2026-12-22.md",
+        "prompts/phase-97-record-loss-registration-2026-12-22.md",
+        note="Detection when the intent record is destroyed: dm-flakey "
+             "error_writes, kill, unmount, remount, restart, once per "
+             "execution. 300 exposed executions per arm.",
     ),
     # Phase 40, the agent-reachability workstream. These four roots were
     # tracked and had no entry here, so this check failed on all four from
@@ -268,6 +264,31 @@ EXPECTED: dict[str, Cell] = {
 
 
 
+@dataclass(frozen=True)
+class Retired:
+    """A pre-registration that was withdrawn before any data existed."""
+    superseded_by: str
+    #: Path prefix of the collection root it named. Nothing may EVER have been
+    #: committed under it: "never collected" is checked, not taken on trust.
+    root_prefix: str
+    reason: str
+
+
+#: Withdrawn pre-registrations. An entry is NOT an exemption. The file stays
+#: pinned to its recorded blob like every other one, and ``check_retired`` adds
+#: conditions that a registration in use does not have to meet.
+RETIRED: dict[str, Retired] = {
+    "prompts/phase-54-record-loss-restart-2026-09-24.md": Retired(
+        superseded_by="reports/phase-report-97-record-loss-prediction-2026-12-22.md",
+        root_prefix="experiments/results/b1-record-loss-",
+        reason="Never collected. As written, its restart does not lose the "
+               "record, two of its four delivery checks cannot work, and about "
+               "one execution in ten meets the fault (phase 95 report, "
+               "section 4).",
+    ),
+}
+
+
 #: Tracked record of each prediction's blob at its FIRST commit.
 #:
 #: Phase 37 stated the audit's largest blind spot: it reads commit ORDER, never
@@ -324,7 +345,36 @@ def prediction_paths(table: dict[str, Cell]) -> list[str]:
     return sorted(seen)
 
 
+def pinned_paths(table: dict[str, Cell], retired: dict[str, Retired]) -> list[str]:
+    """Every file whose blob is recorded: registrations in use, and retired ones."""
+    return sorted({*prediction_paths(table), *retired})
+
+
+def check_retired(repo: Path, table: dict[str, Cell],
+                  retired: dict[str, Retired]) -> list[str]:
+    """A retirement is honest only if nothing was collected under it."""
+    problems: list[str] = []
+    in_use = {p for c in table.values() for p in (c.prediction, c.prompt) if p}
+    for rel, entry in sorted(retired.items()):
+        if not git("ls-tree", "HEAD", "--", rel, repo=repo):
+            problems.append(f"{rel}: retired, but the file is gone. A retired "
+                            "pre-registration stays readable")
+        if rel in in_use:
+            problems.append(f"{rel}: retired, but a cell still names it")
+        if entry.superseded_by not in prediction_paths(table):
+            problems.append(f"{rel}: retired in favor of {entry.superseded_by}, "
+                            "which pre-registers no cell")
+        # All of history, not only today's tree: data that was committed and
+        # deleted was still collected.
+        if git("log", "--all", "--format=%H", "--", f"{entry.root_prefix}*",
+               repo=repo):
+            problems.append(f"{rel}: retired as never collected, but the history "
+                            f"has files under {entry.root_prefix}*")
+    return problems
+
+
 def write_blobs(repo: Path = ROOT, table: dict[str, Cell] | None = None) -> int:
+    retired = RETIRED if table is None else {}
     table = EXPECTED if table is None else table
     payload = {
         "note": (
@@ -340,7 +390,7 @@ def write_blobs(repo: Path = ROOT, table: dict[str, Cell] | None = None) -> int:
                 "current": head_blob(rel, repo),
                 **({"edited": EDITED[rel]} if rel in EDITED else {}),
             }
-            for rel in prediction_paths(table)
+            for rel in pinned_paths(table, retired)
         },
     }
     # newline="\n" explicitly: the measurement host is Windows, and
@@ -356,8 +406,11 @@ def write_blobs(repo: Path = ROOT, table: dict[str, Cell] | None = None) -> int:
 
 
 def check_blobs(repo: Path = ROOT, table: dict[str, Cell] | None = None,
-                blobs_path: Path | None = None) -> list[str]:
-    """Every pre-registration is byte-identical to its first commit."""
+                blobs_path: Path | None = None,
+                retired: dict[str, Retired] | None = None) -> list[str]:
+    """Every pre-registration, in use or retired, is as first committed."""
+    if retired is None:
+        retired = RETIRED if table is None else {}
     table = EXPECTED if table is None else table
     # Repo-relative: the record lives in the repository being audited, not in
     # whichever checkout this module happens to be imported from. Using the
@@ -369,7 +422,7 @@ def check_blobs(repo: Path = ROOT, table: dict[str, Cell] | None = None,
     recorded = json.loads(path.read_text(encoding="utf-8")).get("blobs", {})
     problems: list[str] = []
 
-    for rel in prediction_paths(table):
+    for rel in pinned_paths(table, retired):
         if rel not in recorded:
             problems.append(
                 f"{rel}: pre-registered but has no recorded blob -- a new "
@@ -405,7 +458,7 @@ def check_blobs(repo: Path = ROOT, table: dict[str, Cell] | None = None,
                 "ruling in EDITED -- it was edited after pre-registration and "
                 "nobody has said why"
             )
-    for rel in sorted(set(recorded) - set(prediction_paths(table))):
+    for rel in sorted(set(recorded) - set(pinned_paths(table, retired))):
         problems.append(f"{rel}: recorded but no longer pre-registers any cell")
     return problems
 
@@ -453,7 +506,10 @@ def discover(repo: Path = ROOT) -> set[str]:
     return roots
 
 
-def audit(repo: Path = ROOT, expected: dict[str, Cell] | None = None) -> int:
+def audit(repo: Path = ROOT, expected: dict[str, Cell] | None = None,
+          retired: dict[str, Retired] | None = None) -> int:
+    if retired is None:
+        retired = RETIRED if expected is None else {}
     table = EXPECTED if expected is None else expected
     found = discover(repo)
     failures: list[str] = []
@@ -518,8 +574,11 @@ def audit(repo: Path = ROOT, expected: dict[str, Cell] | None = None) -> int:
     for row in rows:
         print("%-52s %-9s %-11s %-9s %-11s %s" % row)
     print()
-    blob_problems = check_blobs(repo, table)
+    blob_problems = check_blobs(repo, table, retired=retired)
     failures.extend(blob_problems)
+    failures.extend(check_retired(repo, table, retired))
+    for rel, entry in sorted(retired.items()):
+        print(f"RETIRED: {rel}\n  replaced by {entry.superseded_by}\n  {entry.reason}")
     print(f"pre-registrations byte-identical to their first commit: "
           f"{'yes' if not blob_problems else 'NO'}")
     print()
