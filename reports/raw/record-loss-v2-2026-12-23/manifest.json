@@ -1,0 +1,472 @@
+{
+  "commit": "0eab7fd12a6629fa986c9168de80ae1af9e4e5ea",
+  "docker": "29.10.2",
+  "exposed": {
+    "AEP_FULL": 300,
+    "B3_INTENT_NO_BARRIER": 300
+  },
+  "failed": {
+    "AEP_FULL": 0,
+    "B3_INTENT_NO_BARRIER": 0
+  },
+  "hold_seconds": 3.0,
+  "image": "redis:7.2.5-alpine@sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "mode": "collect",
+  "registration": "reports/phase-report-99-record-loss-v2-prediction-2026-12-23.md",
+  "registration_blob": "6fe780ae47beca5db0c81ab2a940d52be18c3d20",
+  "runs": [
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/sham-start",
+      "executions": 1,
+      "kind": "sham",
+      "run_id": "sham-start"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/sham-start",
+      "executions": 1,
+      "kind": "sham",
+      "run_id": "sham-start"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r00",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r00"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r00",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r00"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r01",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r01"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r01",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r01"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r02",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r02"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r02",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r02"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r03",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r03"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r03",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r03"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r04",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r04"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r04",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r04"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r05",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r05"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r05",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r05"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r06",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r06"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r06",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r06"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r07",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r07"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r07",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r07"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r08",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r08"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r08",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r08"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r09",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r09"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r09",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r09"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r10",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r10"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r10",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r10"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r11",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r11"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r11",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r11"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r12",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r12"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r12",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r12"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r13",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r13"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r13",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r13"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r14",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r14"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r14",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r14"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r15",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r15"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r15",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r15"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r16",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r16"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r16",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r16"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r17",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r17"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r17",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r17"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r18",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r18"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r18",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r18"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r19",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r19"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r19",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r19"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r20",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r20"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r20",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r20"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r21",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r21"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r21",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r21"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r22",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r22"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r22",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r22"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r23",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r23"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r23",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r23"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r24",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r24"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r24",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r24"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r25",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r25"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r25",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r25"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r26",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r26"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r26",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r26"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r27",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r27"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r27",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r27"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r28",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r28"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r28",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r28"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r29",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r29"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r29",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r29"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/sham-end",
+      "executions": 1,
+      "kind": "sham",
+      "run_id": "sham-end"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/sham-end",
+      "executions": 1,
+      "kind": "sham",
+      "run_id": "sham-end"
+    }
+  ],
+  "seed": 20260806,
+  "started_utc": "2026-12-23T09:08:22Z",
+  "status": "complete",
+  "target_exposed": 300
+}
