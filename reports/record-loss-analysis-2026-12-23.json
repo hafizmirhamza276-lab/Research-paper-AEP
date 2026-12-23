@@ -1,0 +1,108 @@
+{
+  "aep_withheld_every_exposed_execution": true,
+  "arms": {
+    "AEP_FULL": {
+      "attempted": 10,
+      "barrier_passed": 0,
+      "dispatch_attempts": {
+        "0": 10
+      },
+      "executions_with_an_applied_effect": 0,
+      "exposed": 10,
+      "failed_deliveries": [],
+      "lost_effect_interval_95": [
+        0.0,
+        0.27753279986288915
+      ],
+      "lost_effect_rate": 0.0,
+      "lost_effects": 0,
+      "lost_effects_per_run": {
+        "r00": 0
+      },
+      "outcomes": {
+        "NO_RECORD": 10
+      },
+      "undetected_duplicate_rate": 0.0,
+      "undetected_duplicates": 0,
+      "upper_bound_95_if_zero": 0.21294197008340685
+    },
+    "B3_INTENT_NO_BARRIER": {
+      "attempted": 10,
+      "barrier_passed": 4,
+      "dispatch_attempts": {
+        "1": 4
+      },
+      "executions_with_an_applied_effect": 3,
+      "exposed": 4,
+      "failed_deliveries": [
+        {
+          "applied": 1,
+          "execution_id": "75cc07c3-e808-4050-9629-1b154f69b352",
+          "lost": false,
+          "problems": [
+            "instrument error: InstrumentError: cycle: ControlError: timed out after 20s waiting until nothing holds our device open"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "39583a2f-df00-45eb-941d-fd9161b5c808",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "8415c2a4-bd00-4491-9d6e-da836bb6d204",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "30939558-e414-49e2-9961-740564049edb",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "02ff2d7a-cb62-4362-b999-a09b8c1977f9",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "675edc66-09e6-466c-ab9b-c7dea2b03ef2",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        }
+      ],
+      "lost_effect_interval_95": [
+        0.300641842582402,
+        0.9544127391902995
+      ],
+      "lost_effect_rate": 0.75,
+      "lost_effects": 3,
+      "lost_effects_per_run": {
+        "r00": 3
+      },
+      "outcomes": {
+        "NO_RECORD": 4
+      },
+      "undetected_duplicate_rate": 0.0,
+      "undetected_duplicates": 0,
+      "upper_bound_95_if_zero": 0.4034786252027045
+    }
+  },
+  "complete": false,
+  "meaning": "Fewer than the registered executions were exposed. No claim.",
+  "reading": "INCOMPLETE",
+  "status": "stopped: Stopped: the device could not be removed: ['device /dev/mapper/aep-p96-flakey', 'loop device /dev/loop0 still attached', 'directory /var/tmp/aep-p96-ee14kp1o']"
+}
