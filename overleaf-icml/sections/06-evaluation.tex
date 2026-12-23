@@ -1,8 +1,9 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-Each subsection answers one of five research questions, stated in full with the
-detail behind each answer in \cref{app:eval}. RQ1--RQ4 use the fault-injection matrix, which exercises three of the four
+The five research questions and the detail behind each answer are in
+\cref{app:eval}. RQ1--RQ4 use the fault-injection matrix and, for RQ2, separate Redis
+faults. The matrix exercises three of the four
 capability classes: \textsc{authoritative}, \textsc{positive-only} and
 \textsc{no-readback}, written \textsc{auth}, \textsc{pos-only} and
 \textsc{none} below. RQ5 is a separate, pre-registered experiment on the fourth
@@ -47,11 +48,9 @@ bootstrap intervals, and Fisher's exact tests are reported descriptively.
 \input{generated/table-outcomes}}
 
 \paragraph{AEP's two silent columns are empty across the matrix}
-\Cref{tab:outcomes} is the anchor result. Across
-\AepExecAuth{}, \AepExecPosOnly{} and \AepExecNoReadback{} crashed executions on
-the matrix's three of the four capability classes, AEP-full recorded an undetected-duplicate rate of
-\AepDupAuth{}, \AepDupPosOnly{} and \AepDupNoReadback{}, and a lost-effect rate
-of \AepLostAuth{}, \AepLostPosOnly{} and \AepLostNoReadback{}. That is not every cell we ran: the stale reads of RQ5 break S5,
+Across \AepExecAuth{}, \AepExecPosOnly{} and \AepExecNoReadback{} crashed
+executions on the matrix's three capability classes, AEP-full recorded no
+undetected duplicate and no lost effect (\cref{tab:outcomes}). That is not every cell we ran: the stale reads of RQ5 break S5,
 and there AEP-full lost \NegOnlyDisagreeUnsound{} effects
 (\cref{app:eval-n1-disagree}).
 
@@ -65,8 +64,7 @@ crashed executions} B0, B1 and B2 sit between \BaselineDupLow{} and
 
 \paragraph{A durable log is not enough, and the two configurations of one
 engine land on two different corners} B4 has a write-ahead record,
-acknowledged durable by the same \texttt{WAITAOF} barrier AEP uses. It is not
-ablated on durability. It duplicates at \BfourDupPosOnly{} on
+acknowledged durable by the same \texttt{WAITAOF} barrier AEP uses. It duplicates at \BfourDupPosOnly{} on
 \textsc{pos-only} and \BfourDupNoReadback{} on \textsc{none}
 (\BfourExecPosOnly{} and \BfourExecNoReadback{} executions), and it duplicates
 on \textsc{auth} as well, at \BfourDupAuth{} over \BfourExecAuth{}
@@ -77,12 +75,9 @@ The production engine itself, run against the same endpoint in both
 configurations, and the bounds on that comparison are in \cref{app:eval-b5};
 \textbf{B4's rates are our model's, not the product's}.
 
-\subsubsection{The residual's floor is set by the endpoint}
-
-AEP's declared-ambiguity column is \AepAmbAuth{} on \textsc{auth},
+\paragraph{The residual's floor is set by the endpoint} AEP's declared-ambiguity column is \AepAmbAuth{} on \textsc{auth},
 \AepAmbPosOnly{} on \textsc{pos-only} and \AepAmbNoReadback{} on
-\textsc{none}. That ordering is \cref{tab:capabilities} showing through.
-
+\textsc{none}, the order of \cref{tab:capabilities}.
 The rate above that floor also depends on the protocol and on how the
 read-back is keyed; both, the residual by crash point and what the third corner
 costs an operator are in \cref{app:eval-residual}.
@@ -90,12 +85,10 @@ costs an operator are in \cref{app:eval-residual}.
 \subsection{RQ2: which mechanism produces which guarantee}
 \label{sec:eval-rq2}
 
-AEP contains two durability mechanisms: the \emph{pre-dispatch record}, an intent
-written and fenced before the external call, and the
+AEP writes a \emph{pre-dispatch record}, the intent, and then waits for the
 \emph{barrier}, the \texttt{WAITAOF} round trip that makes the record's
-durability a checked precondition of dispatch authority (\cref{sec:p2}). B3 is
-the ablation that separates them: AEP-full with the barrier removed and
-nothing else removed.
+durability a checked precondition of dispatch (\cref{sec:p2}). B3 separates the
+two: it is AEP-full with the barrier removed and nothing else removed.
 
 \subsubsection{Detection is the record's, under four conditions}
 \label{sec:eval-detection}
@@ -106,34 +99,69 @@ and AEP-full record an undetected-duplicate count of
 $\BthreeVsAepDupCount{}$ and a lost-effect count
 of $\BthreeVsAepLostCount{}$. Declared ambiguity is
 \BthreeAmbCount{}/\BthreeVsAepN{} for B3 and
-\AepAmbCount{}/\BthreeVsAepN{} for AEP-full, and per capability class the two
-systems track each other (\cref{tab:outcomes}).
+\AepAmbCount{}/\BthreeVsAepN{} for AEP-full.
 
-For ambiguity, B3 minus AEP-full is \BthreeVsAepAmbDiffPP{} percentage points.
-The stratified run-cluster \BthreeVsAepAmbDiffConfidence{}\% interval is
-[\BthreeVsAepAmbDiffLow{},\,\BthreeVsAepAmbDiffHigh{}] percentage points,
-which lies within a $\pm\BthreeVsAepAmbMargin{}$ percentage-point margin. That
-margin is post hoc: it was not preregistered, and we stipulate it.
-The result supports equivalence under it, and only
-for this fixed design; the rest, and what the two zero counts support, are in
-\cref{app:eval-margin,app:eval-zeros}.
+For ambiguity, B3 minus AEP-full is \BthreeVsAepAmbDiffPP{} percentage points,
+with a stratified run-cluster \BthreeVsAepAmbDiffConfidence{}\% interval of
+[\BthreeVsAepAmbDiffLow{},\,\BthreeVsAepAmbDiffHigh{}]. That supports equivalence
+only for this fixed design and under a $\pm\BthreeVsAepAmbMargin{}$-point margin
+that is post hoc: we stipulate it and did not preregister it
+(\cref{app:eval-margin,app:eval-zeros}).
 
-\textbf{This reassigns our own headline claim.} The property the paper is named
-for comes from the pre-dispatch record and the transition table, not from waiting
-for \texttt{fsync}.
+Under these faults, then, the property the paper is named for comes from the
+pre-dispatch record and the transition table, not from waiting for \texttt{fsync}.
 \textbf{The result holds under four conditions}: the record stays readable, the
 endpoint's evidence is truthful and fresh, calls settle within a known bound, and
-the store keeps a single timeline. Stale reads alone cost AEP-full
-\NegOnlyDisagreeUnsound{} effects (\cref{sec:eval-rq1}). Every detection cell
-left the record readable or never restarted the store; under a fault that
-destroys the record our model predicts that detection without the barrier
-fails, a prediction we have not tested (\cref{app:eval-scope}).
+the store keeps a single timeline (\cref{app:eval-scope}). Stale reads alone cost
+AEP-full \NegOnlyDisagreeUnsound{} effects (\cref{sec:eval-rq1}).
+
+\subsubsection{When the record is destroyed, detection needs the barrier}
+\label{sec:eval-recordloss}
+
+% Phase 100. Version A of the registered text (Section 9 of the registration),
+% with the sentences it requires in every version. scripts/paper_tables.py
+% refuses to write the macros if the analysis stops supporting them.
+\begin{table}[t]
+\centering
+\caption{The intent record destroyed. B3 is AEP-full without the barrier.
+AEP-full loses nothing because it sends nothing.}
+\label{tab:record-loss}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & AEP-full & B3 \\
+\midrule
+\RecordLossRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The matrix never destroys the record. Our model predicts that detection without
+the barrier then fails, and we registered that prediction before testing it. Just
+before the intent is written, every write to the Redis disk starts to fail with an
+I/O error; Redis is then killed and restarted from what the disk holds. An
+execution counts only if the intent is gone from the disk and from Redis. No
+worker is killed, and the endpoint has no read-back.
+
+Under this fault, AEP-full lost no effect in \RecordLossN{} executions and B3 lost
+\RecordLossBthreeLost{} of \RecordLossN{} (\cref{tab:record-loss}).
+\textbf{Under this fault, detection needs the barrier.} AEP-full kept it by
+withholding: the acknowledgment failed and it sent no call. \textbf{It completed
+none of the \RecordLossN{} calls, and the barrier did not save the record.} B3
+sent all \RecordLossN{}; the provider refused \RecordLossBthreeRefused{} with an
+injected server error, and each of the other calls had an effect, which was lost.
+
+This is one machine, one Redis version and a fault placed where it does the most
+harm, so \RecordLossBthreeLost{}/\RecordLossN{} is not a real-world rate. No
+delivery failed in either arm. This is the second collection of this cell. The
+first was stopped by a fault in the test instrument after \RecordLossFirstAepN{}
+exposed AEP-full and \RecordLossFirstBthreeN{} exposed B3 executions, of which
+\RecordLossFirstAepLost{} and \RecordLossFirstBthreeLost{} had lost an effect. Its
+data are not included (\cref{app:eval-recordloss}).
 
 \subsubsection{Prevention is the barrier's, and it needs the right fault}
 \label{sec:eval-prevention}
 
-The barrier withholds the call when the intent's durability can no longer be
-confirmed.
 The fault is a hard kill of Redis at \texttt{after\_intent\_before\_barrier},
 where AEP-full is inside \texttt{WAITAOF} and B3 is not. Over \ArmASessions{} sessions and the \ArmAClasses{} capability classes the matrix exercises,
 AEP-full's unwanted-applied rate is \ArmAAepRate{} (\ArmAAepApplied{} of
@@ -142,25 +170,21 @@ AEP-full's unwanted-applied rate is \ArmAAepRate{} (\ArmAAepApplied{} of
 The metric, the injector and the between-session spread are in
 \cref{app:eval-prevention}.
 
-\paragraph{What this does and does not license us to say} We report a rate and
-its mechanism, not a guarantee. \textbf{We do not claim that AEP-full prevents
-the unwanted effect.} The residual is non-zero and is irreducible under this
-fault class:
-see \cref{app:eval-irreducible}. The result fell below its own pre-registered
-bound, and we report that as a surprise rather than a success; the uncontrolled
-cell replicates the direction
-(\cref{app:eval-prereg,app:eval-bound,app:eval-uncontrolled}).
+\paragraph{A rate, not a guarantee} \textbf{We do not claim that AEP-full prevents
+the unwanted effect.} The residual is non-zero and irreducible under this fault class. The result fell
+below its own pre-registered bound, which we report as a surprise and not a
+success; the uncontrolled cell replicates the direction
+(\cref{app:eval-irreducible,app:eval-prereg,app:eval-bound,app:eval-uncontrolled}).
 
-\paragraph{Durability, and the write-loss cell} A pre-registered cell running
-both arms under a host-level write loss refuted our prediction:
-\texttt{WAITAOF} returned success after the device had stopped accepting
-writes, and neither arm withheld (\cref{sec:eval-durability,sec:eval-writeloss-cell}).
+\paragraph{Storage that hides its failures} The barrier withholds only if the
+failure is reported. In a pre-registered cell where the device discarded writes and
+reported success, \texttt{WAITAOF} returned success too and neither arm withheld,
+which refuted our prediction (\cref{sec:eval-durability,sec:eval-writeloss-cell}).
 
 \subsection{RQ3: cost, and how much of it is optional}
 \label{sec:eval-rq3}
 
 Only crash-free runs on a suspend-disabled host contribute.
-
 \textbf{The overhead is the barrier, and the rest is not separable from
 zero.} A median step costs \AepStepMedian{}\,ms under AEP-full against
 \BzeroStepMedian{}\,ms under B0, which does nothing but call the provider.
@@ -171,15 +195,13 @@ with a 95\% interval of
 % generated/numbers.tex | ws5-2026-09-10/t1-p0-everysec/analysis/
 % per-execution.csv, cluster bootstrap over runs, 10000 resamples, seed
 % 20260806: median AEP-full - median B3.
-
-The rest is not distinguishable from zero under either pre-registered reading,
-so the decomposition supports an ordering and not a partition; both, why we put
-no factor on the barrier's share, and what its cost buys are in \cref{app:eval-rest,app:eval-ordering,app:eval-rq3}.
+The decomposition supports an ordering and not a partition
+(\cref{app:eval-rest,app:eval-ordering,app:eval-rq3}).
 
 \subsection{RQ4: recovery}
 \label{sec:eval-rq4}
 
-Recovery is reported as counts. In the crashed regime, every interrupted
+In the crashed regime, every interrupted
 execution that had written an intent was resolved to a terminal
 classification: \RecoveryAepResolved{} of \RecoveryAepAttempted{} for
 AEP-full and \RecoveryBthreeResolved{} of \RecoveryBthreeAttempted{} for B3,
@@ -214,14 +236,13 @@ declared before collection.
 reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
 \NegOnlyHOneRuns{} runs, with and without the foreign writer; the one-sided
 rule-of-three upper bound is \NegOnlyHOneRuleOfThreeRun{} per run, the unit, and
-\NegOnlyHOneRuleOfThree{} per execution. Nothing retries after a refutation in
-this harness, so an unsound one is a lost effect here and \emph{would
-authorise a duplicate} on a caller that retries. H1's count of
-\NegOnlyHOneDup{} undetected duplicates is therefore vacuous, no duplicate was
-measured, and the operative criterion is \NegOnlyHOneUnsound{} unsound
-refutations at $q=0$ (rising to \NegOnlyHThreeUnsoundLow{} and
-\NegOnlyHThreeUnsoundHigh{} at $q=\NegOnlyStaleLow{}$ and
-$q=\NegOnlyStaleHigh{}$: H3's boundary).
+\NegOnlyHOneRuleOfThree{} per execution. With stale reads the count rises to
+\NegOnlyHThreeUnsoundLow{} at $q=\NegOnlyStaleLow{}$ and
+\NegOnlyHThreeUnsoundHigh{} at $q=\NegOnlyStaleHigh{}$ (H3). Nothing retries after
+a refutation in this harness, so an unsound one is a lost effect here and
+\emph{would authorise a duplicate} on a caller that retries. H1's count of
+\NegOnlyHOneDup{} undetected duplicates is therefore vacuous: no duplicate was
+measured and no duplicate rate is claimed.
 
 \paragraph{H2 and H2$'$: the benefit, and what foreign writers take from it}
 With fresh reads and no foreign writer, arm~N removed a share of
@@ -233,11 +254,8 @@ dispatch. With the foreign writer, the share fell to \NegOnlyHTwoPrimeShare{}
 pre-registered bound of \NegOnlyHTwoPrimeBound{}, while H1 held at both rates. A
 foreign increment inside the window raises $a_1$ above $a_0$, and an execution
 the class would have refuted stays ambiguous: foreign writers cut the benefit,
-not the soundness. If they are Poisson, the share kept falls as $e^{-\rho W}$,
-$W$ the time between the reads; an exploratory, post hoc check of this, in which
-one crash point fell short, is in \cref{app:benefit-law}. The harness's writer is
-Poisson by construction, so the check is no evidence about real writers. Both
-removed shares are pooled equally over the crash points with
+not the soundness. \Cref{app:benefit-law} derives the share kept for Poisson writers.
+Both removed shares are pooled equally over the crash points with
 every execution killed. They are design quantities, not the reduction a
 deployment would see (\cref{fig:n1-outcomes}).
 

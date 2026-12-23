@@ -107,6 +107,24 @@ def test_the_generator_refuses_when_the_disagreeing_cell_changes(
     assert "the one cell that disagrees" in problems[0]
 
 
+#: Phase 100 moved this sentence out of the main text for space; the derivation and
+#: every caveat are in the appendix. The rule still has to hold if it comes back.
+QUOTATION = (
+    "\n\nIf they are Poisson, the share kept falls as $e^{-\\rho W}$,\n"
+    "$W$ the time between the reads; an exploratory, post hoc check of this, in "
+    "which\none crash point fell short, is in \\cref{app:benefit-law}.\n")
+
+
+def _paper_with_quotation(tmp_path: Path) -> Path:
+    shutil.copytree(PAPER / "sections", tmp_path / "sections")
+    for file in ("main.tex", "appendix.tex"):
+        shutil.copy(PAPER / file, tmp_path / file)
+    with (tmp_path / "sections" / "06-evaluation.tex").open(
+            "a", encoding="utf-8") as handle:
+        handle.write(QUOTATION)
+    return tmp_path
+
+
 @needs_paper
 @pytest.mark.parametrize(("name", "old", "new", "complaint"), [
     ("sections/06-evaluation.tex", "an exploratory, post hoc check",
@@ -121,9 +139,7 @@ def test_the_generator_refuses_when_the_disagreeing_cell_changes(
 def test_an_unlabeled_quotation_fails(
     law, tmp_path, name, old, new, complaint
 ) -> None:
-    shutil.copytree(PAPER / "sections", tmp_path / "sections")
-    for file in ("main.tex", "appendix.tex"):
-        shutil.copy(PAPER / file, tmp_path / file)
+    _paper_with_quotation(tmp_path)
     assert gate.check_prose(law, tmp_path) == []
     path = tmp_path / name
     text = path.read_text(encoding="utf-8")
@@ -133,9 +149,10 @@ def test_an_unlabeled_quotation_fails(
 
 
 @needs_paper
-def test_a_pooled_miss_bars_the_main_text(law) -> None:
+def test_a_pooled_miss_bars_the_main_text(law, tmp_path) -> None:
     law["results"]["pooled"]["interval_excludes_zero"] = True
-    assert any("in the main text" in p for p in gate.check_prose(law, PAPER))
+    paper = _paper_with_quotation(tmp_path)
+    assert any("in the main text" in p for p in gate.check_prose(law, paper))
 
 
 # -------------------------------------------------------- the analysis

@@ -361,14 +361,15 @@ def test_text_past_the_right_edge_fails() -> None:
 
 
 def test_a_main_text_float_deferred_past_page_8_fails() -> None:
-    """Phase 93: the first draft put Table 2 on page 9 at "7.84 pages"."""
+    """Phase 93: the first draft put the comparison table on page 9."""
     pages = {n: [] for n in range(1, 11)}
     pages[3] = [_mk(55, 60, 290, 70, "Figure 1. The four classes")]
     pages[4] = [_mk(55, 60, 540, 70, "Figure 2. The path of one call")]
     pages[6] = [_mk(55, 60, 540, 70, "Table 1. The trilemma, measured.")]
-    table = _mk(55, 60, 540, 70, "Table 2. AEP beside the closest works.")
+    pages[6].append(_mk(55, 200, 290, 210, "Table 2. The intent record destroyed."))
+    table = _mk(55, 60, 540, 70, "Table 3. AEP beside the closest works.")
     pages[8] = [table]
     assert gate._check_inside_main_text(Path("m.pdf"), pages) == []
     pages[8], pages[9] = [], [table]
     fails = gate._check_inside_main_text(Path("m.pdf"), pages)
-    assert len(fails) == 1 and "Table 2 is on page 9" in fails[0]
+    assert len(fails) == 1 and "Table 3 is on page 9" in fails[0]

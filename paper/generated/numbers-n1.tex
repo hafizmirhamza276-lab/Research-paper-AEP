@@ -8,7 +8,9 @@
 %          reports/raw/phase11-archive-verify.json,
 %          experiments/results/matrix/analysis/per-execution.csv,
 %          reports/raw/phase91-n1-benefit-law.json (exploratory),
-%          reports/raw/phase94-false-success.json (post hoc count)
+%          reports/raw/phase94-false-success.json (post hoc count),
+%          reports/record-loss-v2-analysis-2026-12-23.json,
+%          reports/record-loss-analysis-2026-12-23.json (stopped)
 % Each macro carries the file, filter and arithmetic behind it, and the
 % docs/41 item (or phase-69/phase-70 bullet) it answers.
 
@@ -407,3 +409,80 @@
 % phase94-false-success.json | matrix (crashed regime, every crash point collected) and engine, one row per system
 % phase 94: a post hoc count over frozen data, decides no hypothesis
 \newcommand{\FalseSuccessRows}{B0 naive retry & 0/150 & 0/150 & 0/150 \\ B1 lease-only & 0/150 & 0/150 & 0/150 \\ B2 CAS-only & 0/150 & 0/150 & 0/150 \\ B4 durable, $\infty$ attempts & 0/180 & 0/180 & 0/180 \\ B4b durable, 1 attempt & 0/180 & 0/180 & 0/180 \\ B3 intent, no barrier & 0/180 & 0/180 & 0/180 \\ \textbf{AEP-full} & 0/180 & 0/180 & 0/180 \\ \midrule Engine, $\infty$ attempts & 10/300 & --- & 10/290 \\ Engine, 1 attempt & 9/300 & --- & 8/290 \\}
+
+% record-loss-v2-analysis-2026-12-23.json | arms.*.exposed, equal in both
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossN}{300}
+
+% record-loss-v2-analysis-2026-12-23.json | len(arms.*.lost_effects_per_run)
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossRuns}{30}
+
+% record-loss-v2-analysis-2026-12-23.json | exposed / runs
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossExecPerRun}{10}
+
+% record-loss-v2-analysis-2026-12-23.json | arms.AEP_FULL.lost_effects
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossAepLost}{0}
+
+% record-loss-v2-analysis-2026-12-23.json | arms.B3_INTENT_NO_BARRIER.lost_effects; equals executions_with_an_applied_effect
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossBthreeLost}{282}
+
+% record-loss-v2-analysis-2026-12-23.json | B3 calls sent (dispatch_attempts) minus executions with an applied effect
+% scripts/recount_record_loss.py finds the provider's injected 503 behind every one
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossBthreeRefused}{18}
+
+% record-loss-v2-analysis-2026-12-23.json | lost_effects / exposed, percent
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossBthreeRate}{94.0}
+
+% record-loss-v2-analysis-2026-12-23.json | lost_effect_interval_95, percent (Wilson, executions)
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossBthreeRateLow}{90.7}
+
+% record-loss-v2-analysis-2026-12-23.json | lost_effect_interval_95, percent (Wilson, executions)
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossBthreeRateHigh}{96.2}
+
+% record-loss-v2-analysis-2026-12-23.json | upper_bound_95_if_zero, percent (one-sided, executions)
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossAepUpper}{0.9}
+
+% record-loss-v2-analysis-2026-12-23.json | wilson_upper_bound(0, runs), percent; the unit of \AblationZeroUpperRun. Not a registered quantity
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossAepUpperRun}{8.3}
+
+% record-loss-v2-analysis-2026-12-23.json | min(lost_effects_per_run)
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossBthreeRunMin}{8}
+
+% record-loss-v2-analysis-2026-12-23.json | max(lost_effects_per_run)
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossBthreeRunMax}{10}
+
+% record-loss-v2-analysis-2026-12-23.json | both arms, one row per count
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossRows}{Record destroyed (executions) & 300 & 300 \\ Calls sent & 0 & 300 \\ Effects applied & 0 & 282 \\ \textbf{Lost effects} & 0 & 282 \\ Undetected duplicates & 0 & 0 \\ Failed deliveries & 0 & 0 \\}
+
+% record-loss-analysis-2026-12-23.json | the stopped first collection, not pooled
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossFirstAepN}{10}
+
+% record-loss-analysis-2026-12-23.json | the stopped first collection, not pooled
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossFirstAepLost}{0}
+
+% record-loss-analysis-2026-12-23.json | the stopped first collection, not pooled
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossFirstBthreeN}{4}
+
+% record-loss-analysis-2026-12-23.json | the stopped first collection, not pooled
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossFirstBthreeLost}{3}
+
+% record-loss-analysis-2026-12-23.json | failed_deliveries: one stopped by the instrument, the rest never started
+% phase 100; registered in phase-report-99-record-loss-v2-prediction
+\newcommand{\RecordLossFirstBthreeFailed}{6}

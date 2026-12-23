@@ -85,6 +85,19 @@ DEFECTS = {
         APPENDIX, "licensed by the detection result where the four",
         "licensed for record-preserving faults by the detection result where "
         "the four", "given as if it were all of them"),
+    "record-loss-scope-dropped": (
+        "paper/main.tex", "one machine, one Redis version and a fault",
+        "a fault", "the record-loss result is stated without"),
+    "record-loss-cost-dropped": (
+        INTRO, "AEP completed none of those calls, and the", "The",
+        "the record-loss result is stated without"),
+    "record-loss-first-collection-dropped": (
+        EVAL, "This is the second collection of this cell.", "",
+        "the record-loss result is stated without"),
+    "record-loss-untested-again": (
+        APPENDIX, "was registered to test that prediction, and it held",
+        "was registered. We have not tested that prediction",
+        "but the record-loss cell was run"),
     "b-everywhere": (
         EVAL, "are empty across the matrix", "are empty, everywhere measured",
         "'everywhere measured'"),
@@ -335,9 +348,9 @@ DEFECTS = {
         "\n\n\\subsection{Setup}",
         "reads as if agents were evaluated here"),
     "p93-result-without-a-subject": (
-        "paper/sections/08-threats.tex", "\\subsection{Where the protocol",
+        "paper/sections/08-threats.tex", "\\paragraph{Where the protocol",
         "The agents caused no duplicate in any run.\n\n"
-        "\\subsection{Where the protocol",
+        "\\paragraph{Where the protocol",
         "reads as if agents were evaluated here"),
     "p93-impact-statement": (
         ABSTRACT, "The evaluation uses only mock endpoints; no",

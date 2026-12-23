@@ -1,4 +1,4 @@
-"""Layout gate for ICML Figures 1, 2 and 4 and Table 2 (phases 83, 84, 92).
+"""Layout gate for ICML Figures 1, 2 and 4 and Table 3 (phases 83, 84, 92).
 
 Fails when the capability-lattice (Figure 1) or the intent state
 machine (Figure 4) has text that collides with other text, with a
@@ -80,10 +80,11 @@ Checks (per figure):
        boxes and on its bracket labels. No stroke belongs near any of
        them, so all four strips use the strict budget.
 
-    5. Text block (phase 92). On the pages of Figure 2 and Table 2, no
-       word may end past the right edge of the text block. An over-wide
-       table is only an "Overfull" line in the log; the first draft of
-       Table 2 ran off the page and every gate passed.
+    5. Text block (phase 92). On the pages of Figure 2 and the comparison
+       table, no word may end past the right edge of the text block. An
+       over-wide table is only an "Overfull" line in the log; the first draft
+       of that table ran off the page and every gate passed. It was Table 2
+       until phase 100, when the record-loss table took that number.
 
 Usage::
 
@@ -645,7 +646,8 @@ def _check_text_block(
 #: past it is body content the page gate does not count, because that gate looks
 #: at the heading after the body and not at the floats (phase 93).
 MAIN_TEXT_PAGES = 8
-MAIN_TEXT_FLOATS = ("Figure 1.", "Figure 2.", "Table 1.", "Table 2.")
+MAIN_TEXT_FLOATS = (
+    "Figure 1.", "Figure 2.", "Table 1.", "Table 2.", "Table 3.")
 
 
 def _check_inside_main_text(
@@ -739,7 +741,7 @@ def main(argv: list[str] | None = None) -> int:
         for number in (1, 2, 4):
             fails += _check_figure(
                 pdf, pages, number, not arguments.no_pixel_check)
-        for caption in ("Figure 2.", "Table 2."):
+        for caption in ("Figure 2.", "Table 3."):
             fails += _check_text_block(pdf, pages, caption)
         fails += _check_inside_main_text(pdf, pages)
         if fails:
@@ -748,7 +750,7 @@ def main(argv: list[str] | None = None) -> int:
             for msg in fails:
                 print(f"  {msg}")
         else:
-            print(f"PASS  {pdf}: Figures 1, 2 and 4 and Table 2 layout OK")
+            print(f"PASS  {pdf}: Figures 1, 2 and 4 and Table 3 layout OK")
     return 1 if any_fail else 0
 
 

@@ -95,9 +95,11 @@ INCLUDE_PREFIXES: tuple[str, ...] = (
     "uv.lock",
     ".python-version",
     "Makefile",
-    # reports/ -- the six specific files `emit_n1_numbers` reads:
+    # reports/ -- the specific files `emit_n1_numbers` reads:
     "reports/raw/phase91-n1-benefit-law.json",
     "reports/raw/phase94-false-success.json",
+    "reports/record-loss-v2-analysis-2026-12-23.json",
+    "reports/record-loss-analysis-2026-12-23.json",
     "reports/raw/phase11-archive-build.json",
     "reports/raw/phase11-archive-verify.json",
     "reports/raw/e6-matrix-plan-full.txt",
@@ -514,7 +516,9 @@ uv run python scripts/paper_tables.py \\
     --archive-build reports/raw/phase11-archive-build.json \\
     --archive-verify reports/raw/phase11-archive-verify.json \\
     --n1-benefit-law reports/raw/phase91-n1-benefit-law.json \\
-    --false-success reports/raw/phase94-false-success.json
+    --false-success reports/raw/phase94-false-success.json \\
+    --record-loss reports/record-loss-v2-analysis-2026-12-23.json \\
+    --record-loss-first reports/record-loss-analysis-2026-12-23.json
 diff -q /tmp/regen/numbers-n1.tex paper/generated/numbers-n1.tex
 # → files identical
 ```

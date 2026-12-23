@@ -112,6 +112,9 @@ PATTERNS: list[tuple[str, str]] = (
 #: Titles of cited works. Exempted by exact substring, lowercased, because a
 #: cited title is the authors' own and altering it would misquote them.
 EXEMPT_CITATIONS = [
+    # Phase 100: cited in Section 7 and app:related.
+    "beyond single-use tokens: durable authorization state for "
+    "replay-resistant llm agent actions",
     # Phase 94: concurrent work cited in app:related.
     "secure ai execution-finality for ios, android, and cross-platform ai "
     "agents, part 8: distributed effect verification, protected recovery, "

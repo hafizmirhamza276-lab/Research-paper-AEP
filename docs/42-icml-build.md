@@ -1515,3 +1515,28 @@ it floats to page 9, and the page gate then reports a main text that is too shor
 `scripts/check_n1_benefit_law.py` now also reads the formula `e^{-\rho W}` in the
 main text as a quotation of the exploratory law, because its numbers are in the
 appendix only.
+
+## 28 Phase 100 (record loss): the registered result in the main text
+
+### 28.1 Where the numbers come from
+
+`reports/record-loss-v2-analysis-2026-12-23.json` (second collection) and
+`reports/record-loss-analysis-2026-12-23.json` (the stopped first one, disclosed and
+never pooled). `record_loss_macros` in `scripts/paper_tables.py` writes the
+`\RecordLoss*` macros to `numbers-n1.tex`, the rows of Table 2 included. It refuses to
+write if the analysis stops supporting a sentence of the text.
+`scripts/recount_record_loss.py` recounts both collections from the raw files and
+imports nothing from this repository. The anonymous supplement ships the two JSON files.
+
+### 28.2 What the text must keep
+
+`check_record_loss` in `scripts/check_icml_consistency.py` holds the abstract, C1 and
+`sec:eval-recordloss` to the registered text: AEP-full completed none of the calls, the
+barrier did not save the record, one machine and one Redis version with a fault placed
+where it does the most harm, and the disclosure of the first collection. It also rejects
+the old statements that the case is untested.
+
+### 28.3 Table numbers
+
+The record-loss table is Table 2. The comparison table is now Table 3, so Sections 25 to
+27 mean Table 3 where they say Table 2. `scripts/check_icml_figure_layout.py` checks both.

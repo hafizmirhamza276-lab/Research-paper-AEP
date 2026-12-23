@@ -1152,7 +1152,7 @@ def emit_deployment_choice(
             b3,
             0.0,
             "no",
-            "detection only",
+            "detection only, while the record stays readable",
         ),
     ]
 
@@ -1172,7 +1172,7 @@ def emit_deployment_choice(
         r"\centering",
         r"\caption{What the barrier costs, which is not a fixed price. All "
         r"three rows run the same pre-dispatch intent ledger and make the "
-        r"same detection claim under the faults measured here; they differ "
+        r"same detection claim while the record stays readable; they differ "
         r"in what they pay to "
         r"also withhold dispatch when durability cannot be confirmed. The "
         r"\emph{prevents} column reports what was measured under each "
@@ -1207,7 +1207,7 @@ def emit_deployment_choice(
         r"classes rather than per class, as its detection subsection sets out: "
         r"it is produced by the pre-dispatch record plus no re-entry, "
         r"which all three rows have, and the ablation table shows it. "
-        r"What the barrier buys is the last "
+        r"While the record stays readable, what the barrier buys is the last "
         # WS-9 move 3 moved tab:killablation -- the uncontrolled cell's
         # per-session table -- into paper/supplementary.tex, which is a
         # separate document whose labels this \cref cannot reach. Point at the
@@ -4766,6 +4766,133 @@ def false_success_macros(
     return out
 
 
+# --- Phase 100: the record-loss cell -----------------------------------------
+#
+# The registered second collection, and the stopped first one that every version
+# of the registered text has to disclose. Appended to numbers-n1.tex because only
+# paper-icml/main.tex inputs that file and the IEEE tree does not report the cell.
+
+#: Written by scripts/analyse_record_loss.py; never pooled with one another.
+RECORD_LOSS = ROOT / "reports" / "record-loss-v2-analysis-2026-12-23.json"
+RECORD_LOSS_FIRST = ROOT / "reports" / "record-loss-analysis-2026-12-23.json"
+
+
+def record_loss_macros(
+    path: Path = RECORD_LOSS, first_path: Path = RECORD_LOSS_FIRST
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the record-loss cell.
+
+    The prose is the registered text for one reading (version A). If the
+    analysis stops supporting a sentence of it, this refuses to write.
+    """
+    report = json.loads(path.read_text(encoding="utf-8"))
+    first = json.loads(first_path.read_text(encoding="utf-8"))
+    aep, b3 = (report["arms"][a] for a in ("AEP_FULL", "B3_INTENT_NO_BARRIER"))
+    aep1, b31 = (first["arms"][a] for a in ("AEP_FULL", "B3_INTENT_NO_BARRIER"))
+    src, src1 = path.name, first_path.name
+    tag = "phase 100; registered in phase-report-99-record-loss-v2-prediction"
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(
+                f"paper_tables.py: record-loss cross-check failed: {why}")
+
+    def sent(arm: dict[str, Any]) -> int:
+        return sum(int(k) * n for k, n in arm["dispatch_attempts"].items())
+
+    need(report["reading"] == "PREDICTION_HOLDS" and report["complete"],
+         "the prose is the registered text for a complete collection whose "
+         "prediction held")
+    need(aep["exposed"] == b3["exposed"], "the prose gives one N for both arms")
+    need(report["aep_withheld_every_exposed_execution"] and sent(aep) == 0
+         and aep["executions_with_an_applied_effect"] == 0,
+         "the prose says AEP-full sent no call and completed none")
+    need(b3["dispatch_attempts"] == {"1": b3["exposed"]},
+         "the prose says B3 sent every call once")
+    need(b3["lost_effects"] == b3["executions_with_an_applied_effect"],
+         "the prose says B3 lost every effect it applied")
+    need(aep["undetected_duplicates"] == b3["undetected_duplicates"] == 0,
+         "the prose says neither arm duplicated")
+    need(not aep["failed_deliveries"] and not b3["failed_deliveries"],
+         "the prose says no delivery failed")
+    need(set(aep["outcomes"]) == set(b3["outcomes"]) == {"NO_RECORD"},
+         "the prose says no execution of either arm kept a record")
+    runs = [list(a["lost_effects_per_run"].values()) for a in (aep, b3)]
+    need(len(runs[0]) == len(runs[1]) and aep["exposed"] % len(runs[0]) == 0,
+         "the arms differ in runs, or the runs in size")
+    need(not first["complete"] and first["reading"] == "INCOMPLETE",
+         "the prose says the first collection was stopped")
+    failed = b31["failed_deliveries"]
+    need(not aep1["failed_deliveries"]
+         and sum(f["applied"] > 0 for f in failed) == 1
+         and not any(f["lost"] for f in failed),
+         "the prose says one failed B3 delivery of the first collection had an "
+         "applied effect, and that none is counted as lost")
+
+    n, lost = b3["exposed"], b3["lost_effects"]
+    low, high = b3["lost_effect_interval_95"]
+    refused = sent(b3) - b3["executions_with_an_applied_effect"]
+    rows = " ".join(
+        f"{label} & {tex_int(a)} & {tex_int(b)} " + r"\\"
+        for label, a, b in (
+            ("Record destroyed (executions)", aep["exposed"], b3["exposed"]),
+            ("Calls sent", sent(aep), sent(b3)),
+            ("Effects applied", aep["executions_with_an_applied_effect"],
+             b3["executions_with_an_applied_effect"]),
+            (r"\textbf{Lost effects}", aep["lost_effects"], lost),
+            ("Undetected duplicates", aep["undetected_duplicates"],
+             b3["undetected_duplicates"]),
+            ("Failed deliveries", len(aep["failed_deliveries"]),
+             len(b3["failed_deliveries"]))))
+
+    def pct(value: float) -> str:
+        return tex_fixed(100 * value, 1)
+
+    return [
+        ("RecordLossN", tex_int(n), f"{src} | arms.*.exposed, equal in both", tag),
+        ("RecordLossRuns", tex_int(len(runs[1])),
+         f"{src} | len(arms.*.lost_effects_per_run)", tag),
+        ("RecordLossExecPerRun", tex_int(n // len(runs[1])),
+         f"{src} | exposed / runs", tag),
+        ("RecordLossAepLost", tex_int(aep["lost_effects"]),
+         f"{src} | arms.AEP_FULL.lost_effects", tag),
+        ("RecordLossBthreeLost", tex_int(lost),
+         f"{src} | arms.B3_INTENT_NO_BARRIER.lost_effects; equals "
+         "executions_with_an_applied_effect", tag),
+        ("RecordLossBthreeRefused", tex_int(refused),
+         f"{src} | B3 calls sent (dispatch_attempts) minus executions with an "
+         "applied effect", "scripts/recount_record_loss.py finds the provider's "
+         "injected 503 behind every one", tag),
+        ("RecordLossBthreeRate", pct(lost / n),
+         f"{src} | lost_effects / exposed, percent", tag),
+        ("RecordLossBthreeRateLow", pct(low),
+         f"{src} | lost_effect_interval_95, percent (Wilson, executions)", tag),
+        ("RecordLossBthreeRateHigh", pct(high),
+         f"{src} | lost_effect_interval_95, percent (Wilson, executions)", tag),
+        ("RecordLossAepUpper", pct(aep["upper_bound_95_if_zero"]),
+         f"{src} | upper_bound_95_if_zero, percent (one-sided, executions)", tag),
+        ("RecordLossAepUpperRun", pct(wilson_upper_bound(0, len(runs[0]))),
+         f"{src} | wilson_upper_bound(0, runs), percent; the unit of "
+         r"\AblationZeroUpperRun. Not a registered quantity", tag),
+        ("RecordLossBthreeRunMin", tex_int(min(runs[1])),
+         f"{src} | min(lost_effects_per_run)", tag),
+        ("RecordLossBthreeRunMax", tex_int(max(runs[1])),
+         f"{src} | max(lost_effects_per_run)", tag),
+        ("RecordLossRows", rows, f"{src} | both arms, one row per count", tag),
+        ("RecordLossFirstAepN", tex_int(aep1["exposed"]),
+         f"{src1} | the stopped first collection, not pooled", tag),
+        ("RecordLossFirstAepLost", tex_int(aep1["lost_effects"]),
+         f"{src1} | the stopped first collection, not pooled", tag),
+        ("RecordLossFirstBthreeN", tex_int(b31["exposed"]),
+         f"{src1} | the stopped first collection, not pooled", tag),
+        ("RecordLossFirstBthreeLost", tex_int(b31["lost_effects"]),
+         f"{src1} | the stopped first collection, not pooled", tag),
+        ("RecordLossFirstBthreeFailed", tex_int(len(failed)),
+         f"{src1} | failed_deliveries: one stopped by the instrument, the rest "
+         "never started", tag),
+    ]
+
+
 def emit_n1_numbers(
     out: Path,
     analysis_path: Path = N1_ANALYSIS,
@@ -4779,6 +4906,8 @@ def emit_n1_numbers(
     matrix_executions: Path = MATRIX_EXECUTIONS,
     benefit_law: Path = N1_BENEFIT_LAW,
     false_success: Path = FALSE_SUCCESS,
+    record_loss: Path = RECORD_LOSS,
+    record_loss_first: Path = RECORD_LOSS_FIRST,
 ) -> None:
     """Write ``numbers-n1.tex``. See the block comments above ``N1_ROOT``
     and above ``MATRIX_PLAN_DUMP`` (phase 71, which appends to this file
@@ -4797,7 +4926,9 @@ def emit_n1_numbers(
         "%          reports/raw/phase11-archive-verify.json,",
         "%          experiments/results/matrix/analysis/per-execution.csv,",
         "%          reports/raw/phase91-n1-benefit-law.json (exploratory),",
-        "%          reports/raw/phase94-false-success.json (post hoc count)",
+        "%          reports/raw/phase94-false-success.json (post hoc count),",
+        "%          reports/record-loss-v2-analysis-2026-12-23.json,",
+        "%          reports/record-loss-analysis-2026-12-23.json (stopped)",
         "% Each macro carries the file, filter and arithmetic behind it, and the",
         "% docs/41 item (or phase-69/phase-70 bullet) it answers.",
         "",
@@ -4807,7 +4938,8 @@ def emit_n1_numbers(
     ) + icml_macros(plan_dump, archive_build, archive_verify,
                     matrix_executions) + benefit_law_macros(
                         benefit_law, analysis_path) + false_success_macros(
-                            false_success, matrix_executions, analysis_path):
+                            false_success, matrix_executions, analysis_path
+                        ) + record_loss_macros(record_loss, record_loss_first):
         lines.extend(f"% {line}" for line in provenance)
         lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
         lines.append("")
@@ -4919,6 +5051,11 @@ def main() -> int:
                         help="analyse_n1_benefit_law.py JSON (exploratory)")
     parser.add_argument("--false-success", type=Path, default=FALSE_SUCCESS,
                         help="count_false_success.py JSON (post hoc count)")
+    parser.add_argument("--record-loss", type=Path, default=RECORD_LOSS,
+                        help="analyse_record_loss.py JSON, second collection")
+    parser.add_argument("--record-loss-first", type=Path,
+                        default=RECORD_LOSS_FIRST,
+                        help="the same, for the stopped first collection")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -5015,6 +5152,8 @@ def main() -> int:
         matrix_executions=arguments.analysis / "per-execution.csv",
         benefit_law=arguments.n1_benefit_law,
         false_success=arguments.false_success,
+        record_loss=arguments.record_loss,
+        record_loss_first=arguments.record_loss_first,
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")

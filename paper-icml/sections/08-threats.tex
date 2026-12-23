@@ -9,8 +9,6 @@
 % main.tex and sections/*.tex, so a macro that moved with that material is still
 % checked for use.
 
-The main limits are below; the full validity discussion is in \cref{app:threats}.
-
 \paragraph{The mock provider's realism} The endpoint is a purpose-built service
 with a transactionally written ground-truth ledger, run at the delay, timeout
 and error rates that \cref{sec:eval-setup} states. It is realistic in the dimension
@@ -18,14 +16,12 @@ the experiment turns on (its reconciliation capability, the independent
 variable of \cref{tab:outcomes}) and unrealistic in most others: no
 authentication, no rate limits, no partial writes, no schema evolution, one
 mutation shape. A real legacy endpoint may also \emph{misdeclare} its
-capability, which the protocol cannot detect (\cref{sec:model-endpoint}); we
-validate the capability's shape, never its truthfulness.
+capability, which the protocol cannot detect (\cref{sec:model-negonly}).
 
 \paragraph{The negative-only class was measured on a mock aggregate}
 \Cref{sec:eval-n1} uses one mock endpoint whose aggregate is per-resource,
 fresh unless the stale-read knob fires, and monotone by construction, so S0, S1
-and S5 hold unless the design breaks them on purpose. There is no production
-deployment, and whether any production API exposes such an aggregate, how long
+and S5 hold unless the design breaks them on purpose. Whether any production API exposes such an aggregate, how long
 its reads take, and how long it takes to reflect an applied call (S4) are
 untested.
 
@@ -39,22 +35,17 @@ claim about failure handling, not a result of this evaluation.
 
 
 \paragraph{Platform, and a development/measurement split} One host; absolute
-latency and throughput are platform-bound and \cref{tab:latency} is incremental
-(\cref{app:threats-platform,app:threats-devsplit}).
+latency and throughput are platform-bound and \cref{tab:latency} is incremental. The full validity
+discussion is in \cref{app:threats}.
 
 
 
-\subsection{Where the protocol should not be used}
-
-If the endpoint accepts an idempotency key, or can be enrolled in a
+\paragraph{Where the protocol should not be used} If the endpoint accepts an idempotency key, or can be enrolled in a
 transaction, or the effect can be made idempotent, then a durable-execution
 engine gives a strictly stronger guarantee at lower cost and AEP is the wrong
-tool. Its cost is real: two fsync barriers, which under \texttt{appendfsync
-everysec} dominate the protocol's latency (\cref{sec:eval-rq3}). AEP is for the case where the precondition those systems
+tool. AEP is for the case where the precondition those systems
 require cannot be obtained, and its value is a declared residual rather than a
-better guarantee. The \textsc{negative-only-readback} declaration, in
-particular, gives no benefit and loses soundness on an endpoint whose aggregate
-is not monotone (S1) or whose reads can be stale (S5): there it refutes calls
-that were applied (\cref{tab:negonly-boundary}, H3 in
-\cref{sec:eval-n1}), and such an endpoint should be declared
-\textsc{no-readback}.
+better guarantee. An endpoint whose aggregate is not monotone (S1) or whose reads can be stale (S5)
+should be declared \textsc{no-readback}: declared
+\textsc{negative-only-readback}, it gives no benefit and refutes calls that were
+applied (\cref{tab:negonly-boundary}, H3 in \cref{sec:eval-n1}).

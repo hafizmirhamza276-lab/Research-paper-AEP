@@ -107,8 +107,7 @@ for a commit whose result they cannot
 determine~\cite{cockroach-ambiguous,foundationdb-unknown}, and XA has a code for
 a branch that may have completed heuristically~\cite{xopen1991xa}. We carry it to
 external calls, as a durable record with no automatic exit.
-\Cref{tab:comparison} sets it beside the closest works we cite, and
-\cref{app:related} discusses them.
+\Cref{tab:comparison} sets it beside the closest works (\cref{app:related}).
 
 AEP is not alone in recording an intention before it acts, as Olive and LogAct
 do, or in refusing to guess afterwards, as the Sovereign Execution Broker does.
@@ -121,6 +120,8 @@ Refuting a call from a saved baseline and a monotone index is also known: XRP
 Ledger clients do so, with a lookup by hash~\cite{xrpl-reliable}. What we have not
 found elsewhere is the refutation from an opaque aggregate that foreign writers
 also move, and the barrier ablation scored against a ledger of external effects.
+CapLease keeps a durable budget per user authorization, across re-issued requests,
+and needs an idempotent endpoint to bound effects~\cite{xu2026caplease}.
 Concurrent work separates duplicate suppression from
 recovery~\cite{xu2026idempotency} and formalizes ambiguity after a
 timeout~\cite{wang2026safe} for tool-calling agents.

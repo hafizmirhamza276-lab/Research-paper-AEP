@@ -310,6 +310,12 @@ _PDF_ABSTRACT_STOP = (
     "Preliminary work",
     "1. Introduction",
 )
+#: Phase 100. An abstract longer than the left column goes on at the top of the
+#: right one, and ``-raw`` puts the first column's footnote between the two parts.
+#: Only the class's own fixed text is cut; the comparison stays strict, so
+#: cutting too much or too little fails it.
+_PDF_FOOTNOTE = re.compile(
+    r"\n\d+\s*\nAnonymous Institution,.*?Do not distribute\.(?=\n)", re.S)
 
 
 def pdf_abstract(pdf: Path) -> str:
@@ -330,6 +336,9 @@ def pdf_abstract(pdf: Path) -> str:
             f"could not find 'Abstract' heading in {pdf}"
         )
     rest = text[idx + len(_PDF_ABSTRACT_START) + 1:]
+    heading = rest.find("\n1. Introduction")
+    if heading >= 0:
+        rest = _PDF_FOOTNOTE.sub("", rest[:heading], count=1) + rest[heading:]
     stops = [rest.find(s) for s in _PDF_ABSTRACT_STOP if rest.find(s) >= 0]
     if not stops:
         raise RuntimeError(

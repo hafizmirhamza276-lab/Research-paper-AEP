@@ -81,13 +81,3 @@ Out of model: Byzantine Redis; a provider whose declared evidence contradicts
 its own effects; loss of the Redis host once the fsync acknowledgment has been
 returned; adversarial writers with direct socket access; compromise of vault
 keys.
-
-\subsection{Non-claims}
-\label{sec:nonclaims}
-
-The non-claims, each with the reason it is out of scope, are in
-\cref{tab:nonclaims}. Among them: the evaluation is on mock endpoints only,
-with no production deployment; foreign writers reduce the
-\textsc{negative-only-readback} benefit; and an unsound refutation
-\emph{would authorise a duplicate} on a retrying caller, but no duplicate was
-measured and no duplicate rate is claimed.

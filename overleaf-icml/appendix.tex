@@ -486,9 +486,9 @@ a measurement error that produces ordinary-looking data.
 \label{supp:deployment}
 
 The $\approx 2$-second barrier cost of \cref{sec:eval-rq3} is the figure a
-reader would carry away as ``AEP's overhead''. It is not: it is the price of one
-of the protocol's two guarantees, under one of the durability settings that
-guarantee can be bought at. \Cref{tab:deployment} is the decision as a deployment actually faces it.
+reader would carry away as ``AEP's overhead''. It is not: it is the price of
+prevention, and of detection when the record is destroyed, under one of the
+durability settings they can be bought at. \Cref{tab:deployment} is the decision as a deployment actually faces it.
 
 \input{generated/table-deployment-choice}
 
@@ -564,24 +564,27 @@ stipulation. \emph{We do not make that claim per capability class, and the
 reason is a number rather than an oversight}: six simultaneous bounds instead of
 two, over a third as many run clusters, puts the Bonferroni width at
 \AblationZeroUpperPerClass{} percentage points, and a band that wide is not a
-detection guarantee. What B3-mode forfeits is the prevention result: under
+detection guarantee. What B3-mode forfeits is the prevention result, and detection when the record is
+destroyed. Under
 a hard Redis kill it will put an effect on the wire that AEP-full withholds, at
-\BthreeUnwantedRate{} against \AepUnwantedRate{}, and its intent record will not
-survive a host-level write loss, as \cref{sec:eval-durability}
-reports. That second
-clause is about the \emph{record}, and it does not license the protocol-level
-inference a reader may draw from it: when we ran both arms under exactly that
-fault, neither withheld, because the storage discarded the writes while
-reporting success and the barrier was handed an acknowledgment that looked
-good (\cref{sec:eval-writeloss-cell}).
+\BthreeUnwantedRate{} against \AepUnwantedRate{}. When the Redis disk fails every
+write with an error, it sends the call and loses the effect:
+\RecordLossBthreeLost{} of \RecordLossN{} executions, against
+\RecordLossAepLost{} for AEP-full, which sent nothing
+(\cref{sec:eval-recordloss}). Its intent record will not
+survive a host-level write loss either, as \cref{sec:eval-durability}
+reports, but there the barrier does not help: when the storage discarded the
+writes while reporting success, neither arm withheld, because the barrier was
+handed an acknowledgment that looked good (\cref{sec:eval-writeloss-cell}).
 
 \textbf{So the question a deployment answers is not ``can we afford AEP'' but
-``do we need prevention, and at which fsync policy''.} If losing Redis is the
+``do we need prevention, or detection when the record is lost, and at which fsync
+policy''.} If losing Redis or its disk is the
 fault to worry about (an instance on the same host as the workers, an
 unreplicated instance, a VM that can vanish), the barrier is the point of the
 protocol, and under \texttt{always} its cost at this workload's shape is not
-distinguishable from zero. We measured that cost under \texttt{always} and not
-the prevention itself: every \texttt{always} run is crash-free. If
+distinguishable from zero. We measured that cost under \texttt{always} and neither
+the prevention nor the record-loss result: every \texttt{always} run is crash-free. If
 Redis is well protected and worker crashes are the concern, B3-mode gives the
 paper's headline result for a cost this evaluation cannot distinguish from zero.
 
@@ -2550,17 +2553,95 @@ was false.
 \paragraph{The bounds, stated narrowly} \textbf{This is not evidence that the
 barrier fails to withhold under write loss}: the condition the experiment exists
 to create, the barrier meeting an acknowledgment that fails or never arrives,
-was never reached, so no run exercised withholding. \textbf{Neither is it
+was never reached, so no run of this cell exercised withholding; the cell of
+\cref{app:eval-recordloss} does. \textbf{Neither is it
 evidence that the barrier works.} What it establishes is that the durability
 guarantee rests on an unstated premise, that a \texttt{WAITAOF} success means
 the record reached the device, and that under storage which discards writes
-\emph{silently} the premise is false and the protocol cannot detect it. Storage
-returning \texttt{EIO} would let the acknowledgment fail and put the barrier
-back on the input its guarantee is defined over, so this result bounds the
-guarantee to storage that reports its own failures and says nothing about
-storage that does not. It is evidence about storage, not about the protocol. One
+\emph{silently} the premise is false and the protocol cannot detect it. Storage returning
+\texttt{EIO} lets the acknowledgment fail and puts the barrier
+back on the input its guarantee is defined over, and there it withheld every call
+(\cref{app:eval-recordloss}). The two cells together bound the
+guarantee to storage that reports its own failures. It is evidence about storage, not about the protocol. One
 host, one Redis version (7.2.5, \texttt{appendfsync everysec}), and we claim it
 for no other.
+
+\subsection{RQ2: the record-loss cell}
+\label{app:eval-recordloss}
+% Phase 100. Registered in phases 97 and 99; every number is a macro built from
+% the two analysis files by scripts/paper_tables.py.
+\Cref{sec:eval-recordloss} gives the result. This is how the cell was run and what
+bounds it.
+
+\paragraph{One execution} Each execution has its own new filesystem, Redis
+container and fault. A baseline key is written and confirmed by \texttt{WAITAOF}.
+The protocol runs up to the point just before it writes the intent. A
+\texttt{dm-flakey} device then switches to \texttt{error\_writes}, so that every
+write to the Redis disk fails with an I/O error, and a canary key is written. The
+protocol goes on: it writes the intent, which Redis accepts in memory, and then
+waits for the barrier or, in B3, does not. After it has returned or stopped with an
+error, Redis is killed with \texttt{SIGKILL}, the filesystem is unmounted so that
+the kernel drops what it still held, the device accepts writes again, and Redis
+restarts from the disk. Recovery then runs until nothing is pending. No worker is
+killed. The endpoint is \textsc{no-readback}, with the provider faults of
+\cref{sec:eval-setup}. The provider's ledger is on another disk.
+
+\paragraph{What counts} An execution is exposed only if a direct write to the
+device failed after the switch and again just before the kill, Redis had accepted
+the canary and the intent and still held both before the kill, Redis died and
+restarted, the baseline key survived, and the canary and the intent were gone from
+the files and from Redis. The check sees neither the arm nor the outcome. All
+\RecordLossN{} executions of each arm passed it, in \RecordLossRuns{} paired runs
+of \RecordLossExecPerRun{}. No delivery failed in either arm, so none was excluded
+or made up. One execution per arm with a device that kept accepting writes ran
+before the first pair and one after the last; in all of them the record survived.
+The two runs of a pair share executions, amounts and provider faults, and the
+analysis refuses to report if the arms differ in anything but the barrier.
+
+\paragraph{Why B3 lost \RecordLossBthreeLost{} and not \RecordLossN{}} A lost
+effect needs an effect. B3 sent all \RecordLossN{} calls, and the provider refused
+\RecordLossBthreeRefused{} of them with its injected server error before it applied
+anything. Every other call took effect, those that timed out included, and none of
+these effects is in a record. B3's rate, \RecordLossBthreeRate{}\%, is therefore
+the share of calls that take effect at this provider. It says nothing about how
+often a record is destroyed.
+
+\paragraph{Intervals} B3's 95\% Wilson interval is
+[\RecordLossBthreeRateLow{}, \RecordLossBthreeRateHigh{}]\%, and AEP-full's
+one-sided 95\% Wilson bound is \RecordLossAepUpper{}\%. Both treat executions as
+independent, although those of a run share a provider; B3 lost
+\RecordLossBthreeRunMin{} to \RecordLossBthreeRunMax{} of
+\RecordLossExecPerRun{} in every run. With the run as the unit, as in
+\cref{app:eval-zeros}, AEP-full's bound is \RecordLossAepUpperRun{}\%; that figure
+was not registered. The registration names no significance test and we report none.
+
+\paragraph{What a lost effect means here} At the end no execution of either arm
+has a record of its intent, so recovery had nothing to act on and declared no
+ambiguity. For AEP-full nothing had been sent. For B3 the running worker had
+received the provider's answer to most calls before the kill, and then stopped
+with an error from Redis. The effect is lost to the records, which are all that a
+successor has; a caller that keeps its own log of answers could still know of it.
+
+\paragraph{The first collection} This is the second collection of this cell, and
+its registration was written after the results of the first had been seen. The
+first was stopped by a fault in the test instrument: a system service had taken
+its own copy of the mounted test filesystem, so the device could not be closed. By
+then \RecordLossFirstAepN{} AEP-full and \RecordLossFirstBthreeN{} B3 executions
+were exposed, of which \RecordLossFirstAepLost{} and \RecordLossFirstBthreeLost{}
+had lost an effect. Another \RecordLossFirstBthreeFailed{} B3 executions failed or
+never started; one of them had applied an effect, and it is counted neither as lost
+nor as not lost. These data are not included in any count here. The second
+collection detaches such copies; otherwise the prediction, the design, the exposure
+checks, the analysis and the seed did not change. Because
+the seed is the same, the first pair of runs repeats the amounts and provider
+faults of the executions already seen.
+
+\paragraph{What the cell does not show} It does not show that AEP keeps its
+record: the record is destroyed in both arms by design. It does not show how often
+this happens in practice. It covers one fault at one point, one machine and one
+Redis version (7.2.5, \texttt{appendfsync everysec}). Storage that hides failed
+writes is the case of \cref{sec:eval-writeloss-cell}, where the acknowledgment
+succeeds and AEP-full does send the call.
 
 \subsection{RQ3: what the barrier's cost buys, and the deployment points}
 \label{app:eval-rq3}
@@ -2569,9 +2650,9 @@ stronger than ``AEP costs two seconds''. Whatever the detection guarantee
 costs, it is the difference between B0 and B3, since B3 already has that
 guarantee under these faults, and it is small enough that fifteen runs
 cannot separate it from zero. The \BarrierCostFifteen{}\,ms buys the prevention
-guarantee of \cref{sec:eval-prevention}. Under a fault that destroys the
-record it would buy detection as well, which \cref{sec:eval-detection}
-predicts and we have not tested.
+guarantee of \cref{sec:eval-prevention}. Under the fault of
+\cref{sec:eval-recordloss}, which destroys the record, it bought detection as
+well, at the price of completing no call.
 
 That figure is also a property of a \emph{configuration}, not of AEP. Under
 \texttt{appendfsync everysec} an acknowledgment cannot return until the next
@@ -2580,9 +2661,9 @@ second and the protocol pays that twice. The measured total sits near the top
 of that range rather than in the middle of it; the reason is unmeasured.
 
 \paragraph{What the barrier costs, and where it is priced} The $\approx 2$-second figure above is the one a reader would
-carry away as ``AEP's overhead''. It is not: it is the price of one of the
-protocol's two guarantees, under one of the durability settings that
-guarantee can be bought at. \Cref{supp:deployment} gives the three measured points as a deployment faces them:
+carry away as ``AEP's overhead''. It is not: it is the price of prevention, and
+of detection when the record is destroyed, under one of the durability settings
+they can be bought at. \Cref{supp:deployment} gives the three measured points as a deployment faces them:
 \texttt{everysec} with the barrier, \texttt{always} with the barrier, and the
 barrier removed. Its table is built from the three-run cells, so its
 \texttt{always} column and the \BarrierCostAlwaysFortyFive{}\,ms quoted here
@@ -2787,7 +2868,8 @@ The detection result needs four conditions, and the data or the model show what
 happens without each.
 \begin{itemize}
 \item \emph{A readable record.} If the record is destroyed, recovery has nothing
-      to act on. This is the untested case below.
+      to act on. Without the barrier the effect is then lost
+      (\cref{sec:eval-recordloss}).
 \item \emph{Truthful and fresh evidence.} Under stale reads AEP-full refuted
       \NegOnlyDisagreeUnsound{} applied calls with every record intact, each a
       lost effect (\cref{app:eval-n1-disagree}). In the model an untruthful
@@ -2802,18 +2884,20 @@ An operator who resolves an ambiguity wrongly can also lose an effect
 (\cref{tab:modelchecking}, last row); the result is about what recovery does on
 its own.
 
-\textbf{Our own model says what lies outside the first and last condition.} Every
-detection cell we collected either left the record
-readable or never restarted the store. \Cref{tab:modelchecking} carries the
+\textbf{Our own model says what lies outside the first and last condition, and one
+cell tests it.} \Cref{tab:modelchecking} carries the
 matched pair, two configurations differing in one constant: with the barrier
 ablated and a restart that replays a shorter
 log, \emph{no lost effect} fails at eight steps; with the barrier enabled under
 the same restart, version monotonicity breaks and \emph{no lost effect} holds
 over the complete bounded state space. So
 the model predicts that under a fault which destroys the record the barrier is
-what separates them, and that detection without it fails. We have not tested
-that prediction. It is falsifiable, the cell that would decide it is
-pre-registered, and it has not been collected.
+what separates them, and that detection without it fails. The record-loss cell
+was registered to test that prediction, and it held: B3 lost
+\RecordLossBthreeLost{} effects in \RecordLossN{} executions and AEP-full
+\RecordLossAepLost{} (\cref{sec:eval-recordloss}). That is one fault, placed where
+it does the most harm. Every other detection cell we collected either left the
+record readable or never restarted the store.
 
 \subsection{RQ3: the protocol's cost apart from the barrier}
 \label{app:eval-rest}
@@ -3321,7 +3405,9 @@ barrier. We observe no difference in their crashed-regime detection outcomes,
 bounded by pooling the capability classes: both zero-event rates fall within
 $[0,\AblationZeroUpperRun{}\%]$ at joint coverage of at least 80\%, four
 bounds rather than two (\cref{app:eval-zeros}). The Redis-kill experiment isolates a prevention
-effect. Scoring crashes against an independent ledger of external effects is not
+effect, and the record-loss cell a detection effect: with the record destroyed, B3
+lost effects and AEP-full, which sent nothing, did not
+(\cref{sec:eval-recordloss}). Scoring crashes against an independent ledger of external effects is not
 new, and neither is separating duplicate suppression from recovery (see the
 concurrent work below). What we did not find, in the works cited here, is an
 ablation of the durability barrier scored that way.
@@ -3402,6 +3488,20 @@ can show a call that landed and cannot rule out one it does not show, as
 by what can be asked afterwards is therefore not ours alone. We add the
 \textsc{negative-only-readback} class, a per-class characterization of what
 recovery may conclude, and a fail-closed rule for an undeclared capability.
+
+\paragraph{Durable authorization state} CapLease asks how often one user
+authorization may be used~\cite{xu2026caplease}. It binds an authenticated user
+confirmation to a canonical action and keeps a durable budget for the pair, so that a
+fresh token for the same confirmation does not buy a second execution. Like AEP it
+records admission durably before the external call, by an atomic step from issued to
+prepared. It differs in two ways. After a missing acknowledgment it retries with the
+same key, and the authors state that without an endpoint that honors a stable
+idempotency key it bounds admission but cannot guarantee exactly-once effects; AEP is
+for that endpoint, does not retry, and declares the outcome ambiguous. And its budget
+spans re-issued requests, where AEP blocks re-dispatch within one execution only.
+Its guarantee also assumes a durable ledger that does not roll back. The record-loss cell
+(\cref{sec:eval-recordloss}) breaks that kind of assumption for AEP's own record; we
+did not run CapLease.
 
 \paragraph{Concurrent work on ambiguous agent actions} Four recent works, found
 after our experiments, are close. \citet{xu2026idempotency} reserves an action and marks
@@ -3559,8 +3659,11 @@ entries, none failing or missing. The 2026-09-03 archive was additionally
 re-analyzed (\ArchiveReanalysisIdentical{} tracked analysis products byte-identical, \ArchiveReanalysisNormalised{} identical
 after two declared normalizations recorded with the deposit, none differing),
 and \emph{that re-analysis has not been repeated for the extension}.
-\ifanonymous Neither archive is part of the review supplement, which carries
-the run manifests and frozen analysis products but no run directory.\fi
+The raw files of the two record-loss collections (\cref{app:eval-recordloss}) are in
+neither archive; they are tracked with the code.
+\ifanonymous Neither the archives nor those raw files are part of the review
+supplement, which carries the run manifests and frozen analysis products but no run
+directory.\fi
 % Numbers discipline (main.tex header). These are properties of the deposit,
 % not of a tracked CSV, so they are not macros: their sources
 % (ARCHIVE-METADATA.json and MANIFEST.sha256 inside each archive) live
@@ -3635,7 +3738,10 @@ that its pass-through table carries no feature at all, and that a trial whose
 acknowledged write vanished is voided rather than counted. The probe itself
 refuses to report any Redis trial until a self-test has shown, on the bare
 device, that a file \texttt{fsync}-ed before the switch survives and one
-\texttt{fsync}-ed after it does not.
+\texttt{fsync}-ed after it does not. The record-loss cell
+(\cref{app:eval-recordloss}) needs the same device and root. Its analysis needs
+neither, and a second script recounts it from the raw files without sharing code
+with that analysis.
 
 \paragraph{The state-machine figure} \Cref{fig:statemachine} is generated by a script
 that imports the transition set from the implementation. An edge added to or removed from the protocol changes the
@@ -3677,8 +3783,9 @@ a worst-placed cut rather than a uniform one.
 refutes what we registered: neither arm withheld, because \texttt{WAITAOF}
 returned success after the device had stopped accepting writes. The threat that
 remains here is the one that result creates rather than settles: the
-durability guarantee is bounded to storage that reports its own failures, and
-this paper contains no evidence about storage that does not. The finding, its
+durability guarantee is bounded to storage that reports its own failures. The
+record-loss cell (\cref{app:eval-recordloss}) is on that side of the bound and
+this one is on the other. The finding, its
 counts and its bounds are in \cref{sec:eval-writeloss-cell} and are not repeated
 here.
 
@@ -3708,20 +3815,26 @@ $p=\UnwantedP{}$, replicated at
 and not durability}, and any reading of the barrier as protecting the record
 from a crashed Redis process is wrong.
 
-\paragraph{The barrier is evaluated under crash faults only} Every prevention
+\paragraph{The barrier is evaluated under two faults, a race and a dead disk}
+Every prevention
 measurement here delivers an F3 crash-stop of the state store, a class in which
 the arms are separated by a \emph{timing} difference and nothing else: AEP-full
 has one extra Redis-dependent step, and the fault must land in a window B3 has
 already left. That window can be narrowed and measured
-(\cref{sec:eval-prevention}) but not closed: a fault that guarantees
+(\cref{sec:eval-prevention}) but not closed: a kill or a freeze that guarantees
 \texttt{WAITAOF} cannot return also blocks the two Redis calls B3 makes after
 the same checkpoint. The arm that would separate them by construction,
 disabling the fsync at the checkpoint alone, was designed and not run: it is
 a configuration change rather than a fault, it instantiates a failure class the
 model does not contain, and the controlled fault had already reduced the
 between-session spread to \ArmASpreadMax{} count per class. So the prevention
-guarantee is evaluated where durability is \emph{raced for} and lost, not where
-it is \emph{unavailable}; the latter is untested.
+rates are measured where durability is \emph{raced for} and lost. The
+record-loss cell covers the case where it is \emph{unavailable}: writes to the
+Redis disk fail, the two calls B3 needs still succeed, and the arms separate
+completely (\cref{sec:eval-recordloss}). That cell has its own limits. The fault
+is placed just before the intent is written, where it does the most harm; it is an
+emulated I/O error on one machine and one Redis version; and AEP-full passes it by
+completing nothing, so it shows a refusal and not a recovery.
 
 % Continues the paragraph "The negative-only class was measured on a mock
 % aggregate", whose first sentences stay in Section 9 of the main text.
@@ -3784,7 +3897,9 @@ record and the transition table's missing re-entry edge, under four conditions,
 and not to the barrier
 machinery behind the prevention half of contribution C1. The two claims therefore rest on different
 evidence. Detection rests on write-ahead logging plus a state-machine property
-that is a few lines of Lua, measured across the whole matrix. Prevention rests
+that is a few lines of Lua, measured across the whole matrix, while the record stays readable. When a fault
+destroys the record, detection rests on the barrier too, shown in one cell under one
+fault (\cref{sec:eval-recordloss}). Prevention rests
 on the barrier, and is evaluated at one crash point on one host, a narrower
 scope. Within it the effect replicated across \ReplicationSessions{}
 further sessions at

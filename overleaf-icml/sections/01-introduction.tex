@@ -34,12 +34,10 @@ effect exists that the records deny, a \textbf{\lostfx{}}. It records success:
 if the request was not applied, the records claim an effect that does not exist,
 a \textbf{false success}. Or it declines, records durably that it cannot decide,
 and stops: a \textbf{\declamb{}}.
-The \emph{trilemma} is the choice among duplicate, loss and declaration: the
-systems of \cref{tab:outcomes} record success only on the provider's answer or a
-read-back, and none recorded a false success (\cref{app:eval-false-success}).
+The \emph{trilemma} is the choice among duplicate, loss and declaration: no system
+of \cref{tab:outcomes} recorded a false success (\cref{app:eval-false-success}).
 Without server support no protocol can always learn the outcome: this is the
-coordinated-attack problem~\cite{halpern1990knowledge}. A designer can choose
-which corner to make reachable, and we argue for the third.
+coordinated-attack problem~\cite{halpern1990knowledge}. We argue for declaration.
 
 \subsection{What AEP does}
 \label{sec:aep-does}
@@ -66,8 +64,12 @@ bounded, declared delay). What recovery may conclude depends on which of four
       timeline; under stale reads AEP lost \NegOnlyDisagreeUnsound{} effects.
       In the crash matrix, with and without the barrier, it recorded \BthreeVsAepDupCount{} undetected
       duplicates and \BthreeVsAepLostCount{} lost effects in \BthreeVsAepN{}
-      crashed executions per arm. \emph{Prevention} comes from the barrier and
-      is partial: when the store is killed before the barrier returns, the
+      crashed executions per arm. \textbf{When a fault destroys the record,
+      detection needs the barrier}: in \RecordLossN{} registered executions per
+      arm, AEP lost \RecordLossAepLost{} effects and the ablation without the
+      barrier \RecordLossBthreeLost{}. AEP completed none of those calls, and the
+      barrier did not save the record (\cref{sec:eval-recordloss}).
+      \emph{Prevention} comes from the barrier and is partial: when the store is killed before the barrier returns, the
       call is still applied at a rate of \ArmAAepRate{} with it and
       \ArmABthreeRate{} without it (\cref{sec:eval-rq2}).
 
@@ -109,9 +111,8 @@ bounded, declared delay). What recovery may conclude depends on which of four
 \fi
 \end{enumerate}
 
-\paragraph{Scope and limits} The evaluation is on mock endpoints with scripted callers; no production
+\paragraph{Scope and limits} The evaluation is on mock endpoints; no production
 deployment, and no real-world duplicate-frequency claim, is made. AEP blocks
-re-dispatch only within one execution (\cref{sec:p2}).
-\textsc{negative-only-readback}'s benefit is reduced when foreign writers
-(callers outside AEP's lock domain) move the endpoint aggregate inside the
-call window, and the paper quantifies the loss.
+re-dispatch only within one execution (\cref{sec:p2}). Foreign writers (callers
+outside AEP's lock domain) reduce \textsc{negative-only-readback}'s benefit. The
+non-claims, each with its reason, are in \cref{tab:nonclaims}.

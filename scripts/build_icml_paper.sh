@@ -429,7 +429,7 @@ fi
 
 # Phase 83 (ICML-15). Layout gate for Figure 1 (capability lattice) and
 # Figure 4 (state machine); since phase 92 also Figure 2 (protocol path) and
-# the width of Table 2. The phase-81 agreement gates on those two
+# the width of the comparison table (Table 3). The phase-81 agreement gates on those two
 # figures (lattice vs. tab:capabilities; EDGES vs. LEGAL_INTENT_TRANSITIONS)
 # do not look at the rendered PDF, so a note that sits ON a neighbour's
 # border or an edge that strikes through its own label passed unnoticed.

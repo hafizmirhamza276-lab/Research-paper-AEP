@@ -908,8 +908,63 @@ def check_internal_names(src: Sources) -> None:
                 "main text")
 
 
+#: Phase 100. Said before the record-loss cell was run, and untrue since.
+STALE_RECORD_LOSS = (
+    r"prediction we have not tested|predicts and we have not tested",
+    r"have not tested that prediction|pre-registered, and it has not been "
+    r"collected",
+    r"the untested case below",
+    r"evaluated under crash faults only",
+    r"where it is (?:\\emph\{)?unavailable\}?; the latter is untested",
+)
+
+
+def check_record_loss(src: Sources) -> None:
+    """Phase 100: the registered text for the record-loss cell stays whole.
+
+    The registration fixes what must stand beside the result: what AEP-full gave
+    up for it, what the barrier did not do, how narrow the fault is, and that an
+    earlier collection was stopped.
+    """
+    bad = src.problems.append
+    for name, text in src.files.items():
+        for pattern in STALE_RECORD_LOSS:
+            if m := re.search(pattern, flat(text)):
+                bad(f"{name}: {m.group(0)!r}, but the record-loss cell was run")
+    if as_int(src, "RecordLossBthreeLost") <= 0 \
+            or as_int(src, "RecordLossAepLost") != 0:
+        bad("the record-loss macros no longer show the registered reading")
+    c1 = re.search(r"\\item\[\\textbf\{C1\}\].*?\\item\[\\textbf\{C2\}\]",
+                   flat(src.files["sections/01-introduction.tex"]))
+    result = flat(block(src, "sec:eval-recordloss") or "")
+    completed = r"completed none"
+    not_saved = r"barrier did not save the record"
+    scope = r"one machine, one Redis version and a fault placed where it does " \
+            r"the most harm"
+    for where, text, needs in (
+        ("abstract", flat(src.files["abstract"]),
+         (r"\\RecordLossBthreeLost", completed, not_saved, scope)),
+        ("contribution C1", c1.group(0) if c1 else "",
+         (r"\\RecordLossBthreeLost", completed, not_saved)),
+        ("sec:eval-recordloss", result,
+         (r"\\RecordLossRows", completed, not_saved, scope,
+          r"is not a real-world rate", r"No delivery failed in either arm",
+          r"This is the second collection of this cell\. The first was stopped "
+          r"by a fault in the test instrument after \\RecordLossFirstAepN\{\} "
+          r"exposed AEP-full and \\RecordLossFirstBthreeN\{\} exposed B3 "
+          r"executions, of which \\RecordLossFirstAepLost\{\} and "
+          r"\\RecordLossFirstBthreeLost\{\} had lost an effect\. Its data are "
+          r"not included")),
+    ):
+        for need in needs:
+            if not re.search(need, text):
+                bad(f"{where}: the record-loss result is stated without "
+                    f"/{need[:60]}/")
+
+
 CHECKS = (
     ("scoped claims", check_claims),
+    ("the record-loss result carries its registered text", check_record_loss),
     ("tightness claims as wide as Proposition 2", check_tightness),
     ("per-class characterization names every capability the enum declares",
      check_theorem_class_list),

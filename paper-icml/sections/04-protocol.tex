@@ -17,7 +17,8 @@ call. \emph{Detection} comes from the record and the transition table (solid
 blue), under the conditions of \cref{sec:eval-detection}; \emph{prevention},
 which is partial, from the barrier whose acknowledgment
 dispatch needs (dashed orange). B3, whose barriers acknowledge without waiting, keeps the
-first and loses the second (\cref{sec:eval-rq2}).}
+first under those conditions and loses the second; when the record is destroyed it
+loses both (\cref{sec:eval-rq2}).}
 \label{fig:protocol}
 \end{figure*}
 
@@ -32,7 +33,7 @@ key, and (b)~the stored version equals the caller's expected version and the
 candidate's version equals expected${}+1$.
 \end{property}
 
-Both conjuncts are necessary. The pairing is the fencing-token argument made against lease-only
+The pairing is the fencing-token argument made against lease-only
 locking~\cite{kleppmann2016locking}, with the token check and the write placed
 inside one script so they cannot interleave. Why both are needed, what else the script freezes, and
 P1's declared residuals (no ACL, expiry, and an AOF rewind that can un-fence),
@@ -60,7 +61,8 @@ soundness needs are in \cref{app:protocol-p2}.
 acquired lease and after re-validating status and version, the mapping from
 observation to outcome is total (\cref{tab:classification}). Recovery has no
 reference to the mutation call at all and can only read back. The
-transition table has no edge back to \textsc{about-to-fire}, checked in Python
+transition table, exported from the implementation in \cref{fig:statemachine}, has
+no edge back to \textsc{about-to-fire}, checked in Python
 and re-checked inside the atomic script. This holds \textbf{within one execution
 only}: the record is keyed by the execution's identifier, so a caller that issues
 the same request again as a new execution is not stopped.
@@ -87,8 +89,7 @@ a refutation. Otherwise the intent is \textsc{refuted}
 advance permanent and re-reading cannot help. An aggregate never yields
 \emph{applied}: a rise cannot be told apart from a foreign write.
 
-The formal result for this class is two propositions, proved on paper in
-\cref{supp:negonly}.
+Two propositions, proved in \cref{supp:negonly}, cover this class.
 
 % Phase 91: the two statements repeat the appendix word for word; the
 % consistency gate compares them.
@@ -120,9 +121,6 @@ automated state and the execution is withdrawn from normal scheduling.
 P3's declared residuals, among them that escalated records expire after a
 retention floor and that nothing alerts, are in \cref{app:protocol-p3}.
 
-\Cref{fig:statemachine} is the transition set exported from the implementation.
-Nothing in it returns to \textsc{about-to-fire}.
-
 \subsection{Model checking}
 \label{sec:modelchecking}
 
@@ -133,6 +131,5 @@ two workers, two intents and one step.
 The other \NumTlcMustFail{} must fail: each either removes one stated
 assumption and must produce the declared counterexample, or is a non-vacuity
 witness.
-How the endpoint is modeled, what is not checked, the counterexample each
-removed assumption produces, and what model checking does and does not
-establish are in \cref{app:protocol-mc}.
+The endpoint model, the counterexamples, and what is not checked or not
+established are in \cref{app:protocol-mc}.

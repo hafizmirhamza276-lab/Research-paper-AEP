@@ -297,11 +297,14 @@ capability classes, one of them new to our knowledge: an endpoint that exposes
 only an opaque monotone aggregate, which under stated assumptions can refute a
 call but never confirm it. The protocol is model-checked in TLA+ within small
 bounds and evaluated on mock endpoints under process kills at six crash points. This evaluation uses scripted callers, not learned agents, and
-measures no agent behavior. The central result separates two claims usually sold
-as one. \emph{Detection} (no undetected duplicate and no lost effect) comes from the pre-dispatch record and a transition
+measures no agent behavior. The central result separates two claims. \emph{Detection} (no undetected duplicate and no lost effect) comes from the pre-dispatch record and a transition
 table that forbids re-entry, not from the durability barrier, provided that the
 record stays readable, the endpoint's evidence is truthful and fresh, calls
-settle within a known bound, and the store keeps a single timeline. \emph{Prevention} is the barrier's, against a
+settle within a known bound, and the store keeps a single timeline. When a fault destroys the record, detection needs the barrier: in a
+registered test, AEP lost \RecordLossAepLost{} effects in \RecordLossN{} executions
+and, without the barrier, \RecordLossBthreeLost{}. The barrier did not save the
+record; it withheld the call, so AEP completed none of the \RecordLossN{}. That is
+one machine, one Redis version and a fault placed where it does the most harm. \emph{Prevention} is the barrier's, against a
 narrower fault than it appears. No production deployment is claimed.%
 \ifagentstudy
 \ A separate, pre-registered agent-in-the-loop evaluation measures how LLM-based
