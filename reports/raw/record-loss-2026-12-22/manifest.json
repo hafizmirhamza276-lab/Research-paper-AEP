@@ -1,0 +1,52 @@
+{
+  "commit": "37111550fe8e361b0c70d3c35219fc7389152475",
+  "docker": "29.10.2",
+  "exposed": {
+    "AEP_FULL": 10,
+    "B3_INTENT_NO_BARRIER": 0
+  },
+  "failed": {
+    "AEP_FULL": 0,
+    "B3_INTENT_NO_BARRIER": 0
+  },
+  "hold_seconds": 3.0,
+  "image": "redis:7.2.5-alpine@sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "mode": "collect",
+  "registration": "reports/phase-report-97-record-loss-prediction-2026-12-22.md",
+  "registration_blob": "d4551f042880fee4065e41a0814b42c2173255e6",
+  "runs": [
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/sham-start",
+      "executions": 1,
+      "kind": "sham",
+      "run_id": "sham-start"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/sham-start",
+      "executions": 1,
+      "kind": "sham",
+      "run_id": "sham-start"
+    },
+    {
+      "arm": "AEP_FULL",
+      "directory": "aep_full/r00",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r00"
+    },
+    {
+      "arm": "B3_INTENT_NO_BARRIER",
+      "directory": "b3_intent_no_barrier/r00",
+      "executions": 10,
+      "kind": "exposed",
+      "run_id": "r00"
+    }
+  ],
+  "seed": 20260806,
+  "started_utc": "2026-12-23T07:59:31Z",
+  "status": "stopped: Stopped: the device could not be removed: ['device /dev/mapper/aep-p96-flakey', 'loop device /dev/loop0 still attached', 'directory /var/tmp/aep-p96-ee14kp1o']",
+  "target_exposed": 300
+}

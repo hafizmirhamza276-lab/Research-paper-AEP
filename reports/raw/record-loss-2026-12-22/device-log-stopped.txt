@@ -1,0 +1,2502 @@
+[   0.00s] $ docker ps -aq --filter 'name=^/aep-p96-redis$'
+            why: is a container with our name already there? (read-only)
+            exit 0
+[   0.02s] $ docker image inspect -f '{{.Id}}' redis:7.2.5-alpine@sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44
+            why: is the pinned Redis image already here? (read-only, never pulled)
+            exit 0
+            | sha256:6aaf3f5e6bc8a592fbfe2cccf19eb36d27c39d12dab4f4b01556b7449e7b1f44
+[   0.08s] $ modprobe dm-flakey
+            why: load the kernel's fault-injection target; unloaded at the end
+            exit 0
+[   0.87s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-mlbvzk_g/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[   0.87s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[   0.89s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   0.89s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   0.89s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[   0.90s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   0.90s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   0.90s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-mlbvzk_g/mnt
+            why: mount our device inside our own directory
+            exit 0
+[   2.35s] $ sync -f /var/tmp/aep-p96-mlbvzk_g/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[   2.36s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[   2.36s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[   2.37s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[   2.38s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[   5.82s] $ umount /var/tmp/aep-p96-mlbvzk_g/mnt
+            why: unmount our filesystem
+            exit 0
+[   5.83s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[   5.83s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[   5.83s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[   5.83s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[   5.84s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[   5.84s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   5.84s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   5.84s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-mlbvzk_g/mnt
+            why: mount our device inside our own directory
+            exit 0
+[   6.07s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[   6.32s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[   6.32s] $ umount /var/tmp/aep-p96-mlbvzk_g/mnt
+            why: unmount our filesystem
+            exit 0
+[   6.33s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[   6.35s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[   6.99s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-0fmabmjo/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[   6.99s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[   7.00s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   7.00s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   7.00s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[   7.01s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[   7.02s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[   7.02s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-0fmabmjo/mnt
+            why: mount our device inside our own directory
+            exit 0
+[   8.33s] $ sync -f /var/tmp/aep-p96-0fmabmjo/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[   8.34s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[   8.34s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[   8.34s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[   8.35s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  11.61s] $ umount /var/tmp/aep-p96-0fmabmjo/mnt
+            why: unmount our filesystem
+            exit 0
+[  11.62s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  11.62s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  11.62s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  11.63s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  11.63s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  11.63s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  11.64s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  11.64s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-0fmabmjo/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  11.89s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  12.15s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  12.15s] $ umount /var/tmp/aep-p96-0fmabmjo/mnt
+            why: unmount our filesystem
+            exit 0
+[  12.16s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  12.18s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  12.80s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-m6q4vog0/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  12.80s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  12.82s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  12.82s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  12.82s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  12.84s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  12.84s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  12.84s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-m6q4vog0/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  14.28s] $ sync -f /var/tmp/aep-p96-m6q4vog0/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  14.29s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  14.29s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  14.29s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  14.30s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  17.57s] $ umount /var/tmp/aep-p96-m6q4vog0/mnt
+            why: unmount our filesystem
+            exit 0
+[  17.57s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  17.57s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  17.57s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  17.57s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  17.58s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  17.58s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  17.58s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  17.58s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-m6q4vog0/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  17.81s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  18.05s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  18.05s] $ umount /var/tmp/aep-p96-m6q4vog0/mnt
+            why: unmount our filesystem
+            exit 0
+[  18.07s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  18.08s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  18.08s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-a4mu__uc/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  18.08s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  18.10s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  18.10s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  18.10s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  18.12s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  18.12s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  18.12s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-a4mu__uc/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  19.37s] $ sync -f /var/tmp/aep-p96-a4mu__uc/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  19.37s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  19.37s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  19.38s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  19.38s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  22.69s] $ umount /var/tmp/aep-p96-a4mu__uc/mnt
+            why: unmount our filesystem
+            exit 0
+[  22.69s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  22.69s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  22.69s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  22.69s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  22.70s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  22.70s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  22.71s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  22.71s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-a4mu__uc/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  22.94s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  23.16s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  23.17s] $ umount /var/tmp/aep-p96-a4mu__uc/mnt
+            why: unmount our filesystem
+            exit 0
+[  23.17s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  23.19s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  23.20s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-nlaf1iyp/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  23.20s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  23.21s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  23.21s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  23.21s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  23.23s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  23.23s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  23.23s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-nlaf1iyp/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  24.26s] $ sync -f /var/tmp/aep-p96-nlaf1iyp/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  24.27s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  24.28s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  24.28s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  24.29s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  27.58s] $ umount /var/tmp/aep-p96-nlaf1iyp/mnt
+            why: unmount our filesystem
+            exit 0
+[  27.58s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  27.58s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  27.58s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  27.59s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  27.59s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  27.60s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  27.60s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  27.60s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-nlaf1iyp/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  27.84s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  28.06s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  28.07s] $ umount /var/tmp/aep-p96-nlaf1iyp/mnt
+            why: unmount our filesystem
+            exit 0
+[  28.08s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  28.10s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  28.10s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-5e0iosow/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  28.10s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  28.11s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  28.12s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  28.12s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  28.13s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  28.13s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  28.13s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-5e0iosow/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  29.28s] $ sync -f /var/tmp/aep-p96-5e0iosow/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  29.29s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  29.29s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  29.30s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  29.31s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  32.58s] $ umount /var/tmp/aep-p96-5e0iosow/mnt
+            why: unmount our filesystem
+            exit 0
+[  32.59s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  32.59s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  32.59s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  32.60s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  32.61s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  32.61s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  32.61s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  32.62s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-5e0iosow/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  32.88s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  33.14s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  33.15s] $ umount /var/tmp/aep-p96-5e0iosow/mnt
+            why: unmount our filesystem
+            exit 0
+[  33.15s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  33.19s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  33.19s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-5g84uirr/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  33.20s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  33.21s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  33.21s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  33.21s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  33.22s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  33.22s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  33.22s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-5g84uirr/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  34.29s] $ sync -f /var/tmp/aep-p96-5g84uirr/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  34.29s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  34.30s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  34.32s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  34.33s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  37.62s] $ umount /var/tmp/aep-p96-5g84uirr/mnt
+            why: unmount our filesystem
+            exit 0
+[  37.63s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  37.63s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  37.63s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  37.63s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  37.64s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  37.64s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  37.64s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  37.64s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-5g84uirr/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  37.89s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  38.17s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  38.17s] $ umount /var/tmp/aep-p96-5g84uirr/mnt
+            why: unmount our filesystem
+            exit 0
+[  38.17s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  38.19s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  38.20s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-iog7p7ju/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  38.20s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  38.21s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  38.21s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  38.21s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  38.22s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  38.22s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  38.23s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-iog7p7ju/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  39.34s] $ sync -f /var/tmp/aep-p96-iog7p7ju/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  39.35s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  39.35s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  39.35s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  39.36s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  42.65s] $ umount /var/tmp/aep-p96-iog7p7ju/mnt
+            why: unmount our filesystem
+            exit 0
+[  42.66s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  42.66s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  42.66s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  42.66s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  42.67s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  42.67s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  42.67s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  42.67s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-iog7p7ju/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  42.91s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  43.12s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  43.13s] $ umount /var/tmp/aep-p96-iog7p7ju/mnt
+            why: unmount our filesystem
+            exit 0
+[  43.13s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  43.15s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  43.16s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-xf2zll8u/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  43.16s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  43.17s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  43.17s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  43.17s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  43.18s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  43.18s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  43.18s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-xf2zll8u/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  44.34s] $ sync -f /var/tmp/aep-p96-xf2zll8u/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  44.35s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  44.35s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  44.36s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  44.37s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  47.61s] $ umount /var/tmp/aep-p96-xf2zll8u/mnt
+            why: unmount our filesystem
+            exit 0
+[  47.62s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  47.62s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  47.62s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  47.62s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  47.63s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  47.63s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  47.63s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  47.63s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-xf2zll8u/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  47.86s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  48.10s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  48.10s] $ umount /var/tmp/aep-p96-xf2zll8u/mnt
+            why: unmount our filesystem
+            exit 0
+[  48.11s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  48.13s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  48.14s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-gkk2qm7o/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  48.14s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  48.16s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  48.16s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  48.16s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  48.17s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  48.17s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  48.17s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-gkk2qm7o/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  49.28s] $ sync -f /var/tmp/aep-p96-gkk2qm7o/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  49.29s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  49.29s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  49.29s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  49.30s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  52.55s] $ umount /var/tmp/aep-p96-gkk2qm7o/mnt
+            why: unmount our filesystem
+            exit 0
+[  52.55s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  52.55s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  52.55s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  52.56s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  52.56s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  52.57s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  52.57s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  52.57s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-gkk2qm7o/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  52.80s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  53.04s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  53.04s] $ umount /var/tmp/aep-p96-gkk2qm7o/mnt
+            why: unmount our filesystem
+            exit 0
+[  53.04s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  53.06s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  53.06s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-0alhibtj/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  53.07s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  53.08s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  53.08s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  53.08s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  53.09s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  53.09s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  53.09s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-0alhibtj/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  54.32s] $ sync -f /var/tmp/aep-p96-0alhibtj/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  54.33s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  54.33s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  54.33s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  54.34s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  57.60s] $ umount /var/tmp/aep-p96-0alhibtj/mnt
+            why: unmount our filesystem
+            exit 0
+[  57.60s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  57.60s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  57.60s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  57.61s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  57.61s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  57.61s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  57.62s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  57.62s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-0alhibtj/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  57.84s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  58.10s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  58.10s] $ umount /var/tmp/aep-p96-0alhibtj/mnt
+            why: unmount our filesystem
+            exit 0
+[  58.10s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  58.13s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  58.13s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-bichx750/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  58.14s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  58.15s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  58.15s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  58.15s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  58.16s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  58.16s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  58.16s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-bichx750/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  59.28s] $ sync -f /var/tmp/aep-p96-bichx750/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  59.29s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  59.29s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  59.30s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  59.30s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  62.55s] $ umount /var/tmp/aep-p96-bichx750/mnt
+            why: unmount our filesystem
+            exit 0
+[  62.56s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  62.56s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  62.56s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  62.56s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  62.57s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  62.57s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  62.57s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  62.58s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-bichx750/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  62.80s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  63.04s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  63.04s] $ umount /var/tmp/aep-p96-bichx750/mnt
+            why: unmount our filesystem
+            exit 0
+[  63.05s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  63.08s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  63.70s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-q07oz2qu/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  63.70s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  63.72s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  63.72s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  63.72s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  63.73s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  63.73s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  63.73s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-q07oz2qu/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  64.36s] $ sync -f /var/tmp/aep-p96-q07oz2qu/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  64.36s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  64.36s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  64.36s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  64.37s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  67.69s] $ umount /var/tmp/aep-p96-q07oz2qu/mnt
+            why: unmount our filesystem
+            exit 0
+[  67.70s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  67.70s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  67.70s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  67.70s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  67.71s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  67.71s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  67.71s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  67.71s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-q07oz2qu/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  67.95s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  68.17s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  68.17s] $ umount /var/tmp/aep-p96-q07oz2qu/mnt
+            why: unmount our filesystem
+            exit 0
+[  68.18s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  68.21s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  68.21s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-04rzdj88/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  68.22s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  68.23s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  68.23s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  68.23s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  68.24s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  68.25s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  68.25s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-04rzdj88/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  69.28s] $ sync -f /var/tmp/aep-p96-04rzdj88/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  69.30s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  69.30s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  69.30s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  69.31s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  72.61s] $ umount /var/tmp/aep-p96-04rzdj88/mnt
+            why: unmount our filesystem
+            exit 0
+[  72.61s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  72.61s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  72.62s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  72.62s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  72.62s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  72.63s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  72.63s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  72.63s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-04rzdj88/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  72.86s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  73.12s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  73.12s] $ umount /var/tmp/aep-p96-04rzdj88/mnt
+            why: unmount our filesystem
+            exit 0
+[  73.13s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  73.16s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  73.17s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-ajsvrai4/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  73.18s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  73.19s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  73.19s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  73.19s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  73.21s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  73.21s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  73.21s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-ajsvrai4/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  74.33s] $ sync -f /var/tmp/aep-p96-ajsvrai4/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  74.34s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  74.34s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  74.36s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  74.37s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  77.61s] $ umount /var/tmp/aep-p96-ajsvrai4/mnt
+            why: unmount our filesystem
+            exit 0
+[  77.61s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  77.62s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  77.62s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  77.62s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  77.62s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  77.63s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  77.63s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  77.63s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-ajsvrai4/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  77.84s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  78.08s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  78.08s] $ umount /var/tmp/aep-p96-ajsvrai4/mnt
+            why: unmount our filesystem
+            exit 0
+[  78.08s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  78.12s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  78.12s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-jg3lq7bu/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  78.13s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  78.14s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  78.14s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  78.14s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  78.15s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  78.16s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  78.16s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-jg3lq7bu/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  79.28s] $ sync -f /var/tmp/aep-p96-jg3lq7bu/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  79.29s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  79.29s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  79.29s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  79.30s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  82.57s] $ umount /var/tmp/aep-p96-jg3lq7bu/mnt
+            why: unmount our filesystem
+            exit 0
+[  82.58s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 0
+[  82.58s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: stage a table that makes our device pass all I/O; not active yet
+            exit 0
+[  82.58s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  82.58s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  82.59s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 1 0 2 error_reads error_writes
+[  82.59s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  82.59s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  82.59s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-jg3lq7bu/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  82.82s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[  83.06s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[  83.06s] $ umount /var/tmp/aep-p96-jg3lq7bu/mnt
+            why: unmount our filesystem
+            exit 0
+[  83.07s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 0
+[  83.09s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[  83.10s] $ losetup --find --show --nooverlap /var/tmp/aep-p96-ee14kp1o/backing.img
+            why: present our own file as a block device; the kernel picks a free loop number
+            exit 0
+            | /dev/loop0
+[  83.10s] $ dmsetup create aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 1 0'
+            why: put a dm-flakey device over that loop device, passing all I/O
+            exit 0
+[  83.11s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  83.11s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  83.11s] $ mkfs.ext4 -q -F -b 4096 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/mapper/aep-p96-flakey 32512
+            why: format our device, leaving its last 1 MiB outside the filesystem
+            exit 0
+[  83.13s] $ dmsetup deps -o devno aep-p96-flakey
+            why: which devices does ours rest on? (read-only)
+            exit 0
+            | 1 dependencies	: (7, 0)
+[  83.13s] $ dmsetup info -c --noheadings --separator : -o major,minor aep-p96-flakey
+            why: what is our device's number? (read-only)
+            exit 0
+            | 253:0
+[  83.13s] $ mount -t ext4 -o nodev,nosuid,errors=remount-ro /dev/mapper/aep-p96-flakey /var/tmp/aep-p96-ee14kp1o/mnt
+            why: mount our device inside our own directory
+            exit 0
+[  84.27s] $ sync -f /var/tmp/aep-p96-ee14kp1o/mnt
+            why: settle our filesystem only, so nothing older is pending
+            exit 0
+[  84.27s] $ dmsetup reload aep-p96-flakey --table '0 262144 flakey /dev/loop0 0 0 1 1 error_writes'
+            why: stage a table that makes our device FAIL every write; not active yet
+            exit 0
+[  84.27s] $ dmsetup suspend --nolockfs --noflush aep-p96-flakey
+            why: pause our device for the swap, without flushing cached data
+            exit 0
+[  84.29s] $ dmsetup resume aep-p96-flakey
+            why: resume our device, which activates the staged table
+            exit 0
+[  84.30s] $ dmsetup table aep-p96-flakey
+            why: log the listing for the reader; NOT used as evidence (read-only)
+            exit 0
+            | 0 262144 flakey 7:0 0 0 1 1 error_writes
+[  87.57s] $ umount /var/tmp/aep-p96-ee14kp1o/mnt
+            why: unmount our filesystem
+            exit 0
+[  87.57s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  87.67s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  87.78s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  87.88s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  87.99s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.09s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.19s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.30s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.40s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.51s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.61s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.72s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.82s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  88.93s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.03s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.14s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.24s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.35s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.45s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.56s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.66s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.76s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.87s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  89.97s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.08s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.18s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.29s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.39s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.50s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.60s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.70s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.81s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  90.91s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.02s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.12s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.22s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.33s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.43s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.54s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.64s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.74s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.85s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  91.95s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.06s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.16s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.27s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.37s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.48s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.58s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.69s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.79s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  92.89s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.00s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.10s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.21s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.31s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.41s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.52s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.62s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.73s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.83s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  93.93s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.04s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.14s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.25s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.35s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.46s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.56s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.67s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.77s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.87s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  94.98s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.09s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.19s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.30s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.40s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.50s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.61s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.71s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.82s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  95.92s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.03s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.13s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.23s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.34s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.44s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.55s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.65s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.76s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.86s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  96.96s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.07s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.17s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.28s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.38s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.49s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.59s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.70s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.80s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  97.91s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.01s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.12s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.22s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.33s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.43s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.54s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.64s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.75s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.85s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  98.96s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.06s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.16s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.27s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.37s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.48s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.58s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.69s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.79s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[  99.90s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.00s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.10s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.21s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.31s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.42s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.52s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.63s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.73s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.84s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 100.94s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.05s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.15s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.26s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.36s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.47s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.57s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.68s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.78s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.88s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 101.99s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.09s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.20s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.30s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.41s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.51s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.62s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.72s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.83s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 102.93s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.04s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.14s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.24s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.35s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.45s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.56s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.66s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.77s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.87s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 103.98s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.08s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.19s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.29s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.40s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.50s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.61s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.71s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.82s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 104.92s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.03s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.13s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.24s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.34s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.45s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.55s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.65s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.76s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.86s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 105.97s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.07s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.18s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.28s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.39s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.49s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.60s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.70s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.80s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 106.91s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 107.01s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 107.12s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 107.22s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 107.32s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 107.43s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 107.53s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+[ 107.64s] $ dmsetup info -c --noheadings -o open aep-p96-flakey
+            why: is anything still using our device? (read-only)
+            exit 0
+            | 1
+  cycle failed: ControlError: timed out after 20s waiting until nothing holds our device open
+[ 107.64s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+            | aep-p96-redis
+[ 107.68s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[ 107.68s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 1
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | Command failed.
+[ 113.50s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 1
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | Command failed.
+[ 119.31s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 1
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | Command failed.
+[ 124.13s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[ 129.50s] $ docker rm -f aep-p96-redis
+            why: remove our Redis container
+            exit 0
+[ 129.52s] $ dmsetup resume aep-p96-flakey
+            why: make sure our device is not paused
+            exit 0
+[ 129.52s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 1
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | Command failed.
+[ 135.34s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 1
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | Command failed.
+[ 141.16s] $ dmsetup remove --retry aep-p96-flakey
+            why: remove our dm-flakey device
+            exit 1
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | device-mapper: remove ioctl on aep-p96-flakey  failed: Device or resource busy
+            | Command failed.
+[ 145.98s] $ losetup -d /dev/loop0
+            why: detach our file from its loop device
+            exit 0
+[ 151.03s] $ modprobe -r dm-flakey
+            why: unload the module this script loaded
+            exit 1
+            | modprobe: FATAL: Module dm_flakey is in use.
+cleanup: INCOMPLETE, left behind: device /dev/mapper/aep-p96-flakey; loop device /dev/loop0 still attached; directory /var/tmp/aep-p96-ee14kp1o; kernel module dm_flakey
+device log: /home/demo_account/aep/.scratch/phase-97/control-20261223T075930Z.log
