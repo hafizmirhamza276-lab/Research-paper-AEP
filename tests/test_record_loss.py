@@ -35,7 +35,7 @@ from experiments.mock_api.supervisor import render_config
 from scripts import analyse_record_loss as analysis
 from scripts import record_loss_device as helper
 
-AEP, B3 = cell.ARMS
+AEP, B3, CHECK = cell.ARMS
 
 
 def evidence(armed: bool = True, **changes) -> dict:
@@ -147,6 +147,15 @@ def test_the_real_arms_differ_in_the_barrier_and_nothing_else(tmp_path):
     assert aep[1]["parts"]["barrier"] != b3[1]["parts"]["barrier"]
 
 
+def test_the_status_check_arm_differs_in_its_check_and_nothing_else(tmp_path):
+    aep, check = run_events(tmp_path, AEP), run_events(tmp_path, CHECK)
+    assert analysis.arm_differences(aep, check, CHECK) == []
+    assert analysis.arm_differences(aep, check, B3)  # it does not pass as B3
+    # Without its second look, right before the call, it is not the registered check.
+    check[1]["parts"]["connector"] = aep[1]["parts"]["connector"]
+    assert analysis.arm_differences(aep, check, CHECK)
+
+
 @pytest.mark.parametrize("change", [
     lambda e: e[0]["run_config"].update(durability_timeout_ms=1),
     lambda e: e[0]["run_config"].update(seed=1),
@@ -202,9 +211,13 @@ def arm_events(tmp_path_factory):
     return {arm: run_events(root, arm) for arm in cell.ARMS}
 
 
-def write_collection(root: Path, arm_events, *, lose: str = B3, mode: str = "collect",
+def looked(at: str, *problems: str, reads: int = 2) -> dict:
+    return {"at": at, "problems": list(problems), "reads": reads, "ms": 1.0, "seen": {}}
+
+
+def write_collection(root: Path, arm_events, *, lose=(B3, CHECK), mode: str = "collect",
                      change=lambda arm, index, seen: None) -> None:
-    """A synthetic complete collection in which one arm loses every effect."""
+    """A synthetic complete collection in which the named arms lose every effect."""
     runs = []
     for number in range(cell.RUNS_PER_ARM):
         for arm in cell.ARMS:
@@ -219,17 +232,22 @@ def write_collection(root: Path, arm_events, *, lose: str = B3, mode: str = "col
             for index, item in enumerate(items):
                 seen = evidence(execution_id=item["execution_id"])
                 change(arm, number * 10 + index, seen)
+                if arm == CHECK:
+                    events.append({
+                        "event": "status_checks", "execution_id": item["execution_id"],
+                        "checks": [looked("barrier"), looked("send")] if arm in lose
+                        else [looked("barrier", "aof_last_write_status='err'")]})
                 events += [
                     {"event": "final_classification", "outcome_class": "NO_RECORD",
                      "execution_id": item["execution_id"], "status": "NO_INTENT",
-                     "dispatch_attempts": int(arm == lose)},
+                     "dispatch_attempts": int(arm in lose)},
                     {"event": "exposure_evidence", "evidence": seen}]
             (directory / "events.jsonl").write_text("".join(
                 json.dumps({"wall_ms": 0, "monotonic_ns": 0, "source": "runner", **e}) + "\n"
                 for e in events))
             ledger = sqlite3.connect(directory / "ground_truth.sqlite3")
             ledger.execute("CREATE TABLE applied_mutations (target TEXT)")
-            if arm == lose:
+            if arm in lose:
                 ledger.executemany("INSERT INTO applied_mutations VALUES (?)",
                                    [(i["target"],) for i in items])
             ledger.commit()
@@ -237,7 +255,7 @@ def write_collection(root: Path, arm_events, *, lose: str = B3, mode: str = "col
             runs.append({"run_id": f"r{number:02d}", "arm": arm, "kind": "exposed",
                          "directory": f"{arm.lower()}/r{number:02d}"})
     (root / "manifest.json").write_text(json.dumps(
-        {"mode": mode, "status": "complete", "runs": runs}))
+        {"mode": mode, "status": "complete", "arms": list(cell.ARMS), "runs": runs}))
 
 
 def test_the_predicted_result_reads_as_the_prediction(tmp_path, arm_events):
@@ -250,11 +268,65 @@ def test_the_predicted_result_reads_as_the_prediction(tmp_path, arm_events):
     assert analysis.render(report)
 
 
-def test_an_aep_loss_reads_as_a_failed_detection_claim(tmp_path, arm_events):
-    write_collection(tmp_path, arm_events, lose=AEP)
+@pytest.mark.parametrize("lose", [(AEP,), (AEP, B3), (AEP, B3, CHECK)])
+def test_an_aep_loss_reads_as_a_failed_detection_claim(tmp_path, arm_events, lose):
+    write_collection(tmp_path, arm_events, lose=lose)
     report = analysis.analyse(tmp_path)
-    assert report["reading"] == "ONLY_AEP_LOSES"
+    assert report["reading"] == "AEP_LOSES"
     assert "detection claim fails" in report["meaning"]
+
+
+def test_a_check_that_withholds_every_call_reads_as_matching_the_barrier(
+        tmp_path, arm_events):
+    write_collection(tmp_path, arm_events, lose=(B3,))
+    report = analysis.analyse(tmp_path)
+    assert report["reading"] == "CHECK_MATCHES_BARRIER"
+    assert "prediction is refuted" in report["meaning"]
+    assert report["arms"][CHECK]["status_check"] == {
+        "executions": {"withheld after the intent": 300},
+        "lost_although_the_check_passed": 0,
+        "problems_reported": {"aof_last_write_status='err'": 300},
+        "checks_that_waited_for_work_in_flight": 0, "longest_check_ms": 1.0}
+
+
+@pytest.mark.parametrize("aep, b3, check, complete, expected", [
+    (0, 9, 1, True, "PREDICTION_HOLDS"),
+    (0, 9, 0, True, "CHECK_MATCHES_BARRIER"),
+    (0, 0, 0, True, "B3_LOSES_NOTHING"),
+    (0, 0, 5, True, "B3_LOSES_NOTHING"),
+    (0, 9, 9, False, "INCOMPLETE"),
+    (0, 9, 0, False, "INCOMPLETE"),  # stopping early never lets the check match
+    (1, 9, 0, True, "AEP_LOSES"),
+    (1, 0, 0, False, "AEP_LOSES"),
+])
+def test_each_result_with_three_arms_has_one_registered_reading(
+        aep, b3, check, complete, expected):
+    assert analysis.reading_with_check(aep_undetected=aep, b3_lost=b3,
+                                       check_undetected=check,
+                                       complete=complete) == expected
+    assert expected in analysis.CHECK_READINGS
+
+
+@pytest.mark.parametrize("checks, sent, expected", [
+    (None, True, None),
+    ([looked("barrier"), looked("send"), looked("barrier", "late")], True,
+     "let the call through"),  # what it said after the call does not count
+    ([looked("barrier", "x"), looked("barrier", "x")], False, "withheld after the intent"),
+    ([looked("barrier"), looked("send", "x")], False, "withheld right before the call"),
+    ([looked("barrier")], False, "stopped by something else"),
+])
+def test_what_the_check_did_is_read_from_the_checks_before_the_call(
+        checks, sent, expected):
+    assert analysis.what_the_check_did(checks, sent) == expected
+
+
+def test_arms_that_no_registration_names_are_refused(tmp_path, arm_events):
+    write_collection(tmp_path, arm_events)
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    manifest["arms"] = [AEP, CHECK]
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(analysis.Refused, match="no comparison is registered"):
+        analysis.analyse(tmp_path)
 
 
 def test_an_undetected_duplicate_also_fails_the_claim(tmp_path, arm_events):
@@ -270,7 +342,7 @@ def test_an_undetected_duplicate_also_fails_the_claim(tmp_path, arm_events):
     report = analysis.analyse(tmp_path)
     assert report["arms"][AEP]["lost_effects"] == 0
     assert report["arms"][AEP]["undetected_duplicates"] == 1
-    assert report["reading"] == "BOTH_LOSE"
+    assert report["reading"] == "AEP_LOSES"
 
 
 def test_a_failed_delivery_leaves_the_arm_short_and_stays_listed(tmp_path, arm_events):
@@ -301,10 +373,15 @@ class MemoryDevice:
 
     ``armed`` makes ``WAITAOF`` fail; the remount puts back what was stored at the
     switch. ``broken_build`` names the one build, counted from 1, that fails.
+    ``status_armed`` and ``status_healthy`` are what Redis says about its AOF while
+    writes fail and while they pass. This device decides the result of the status
+    check, so nothing here is evidence about Redis.
     """
 
-    def __init__(self, top: Path, broken_build: int | None = None) -> None:
+    def __init__(self, top: Path, broken_build: int | None = None, *,
+                 status_armed: str = "ok", status_healthy: str = "ok") -> None:
         self.top, self.broken_build, self.builds, self.starts = top, broken_build, 0, 0
+        self.status = {True: status_armed, False: status_healthy}
 
     def _store(self) -> dict:
         store = FakeStrictRedis(server=self.server)
@@ -360,7 +437,11 @@ class MemoryDevice:
                 return await super().execute_command(*args, **options)
 
             async def info(self, section=None):
-                return {"redis_version": "7.2.5", "aof_enabled": 1}
+                return {"redis_version": "7.2.5", "aof_enabled": 1, "loading": 0,
+                        "async_loading": 0, "aof_last_bgrewrite_status": "ok",
+                        "rdb_last_bgsave_status": "ok", "aof_buffer_length": 0,
+                        "aof_pending_bio_fsync": 0, "aof_delayed_fsync": 0,
+                        "aof_last_write_status": device.status[device.armed]}
 
             async def config_get(self, *names):
                 return {"appendonly": "yes", "appendfsync": "everysec"}
@@ -383,9 +464,11 @@ class MemoryDevice:
         return Box
 
 
-def harness_collection(top: Path, broken_build: int | None = None) -> Path:
-    """One pair of two executions, and the controls, written by the real session."""
-    device, root = MemoryDevice(top / "device", broken_build), top / "collection"
+def harness_collection(top: Path, broken_build: int | None = None, mode="collect",
+                       **status) -> Path:
+    """One round of two executions, and the controls, written by the real session."""
+    device = MemoryDevice(top / "device", broken_build, **status)
+    root = top / "collection"
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
@@ -394,7 +477,7 @@ def harness_collection(top: Path, broken_build: int | None = None) -> Path:
         patch.setattr(cell, "PROVIDER_PORT", port)
         patch.setattr(cell, "HOLD_SECONDS", 0.0)
         patch.setattr(cell, "FAULTS", {})  # every call takes effect, at once
-        asyncio.run(cell.session(device, root, mode="collect", pairs=1, executions=2,
+        asyncio.run(cell.session(device, root, mode=mode, rounds=1, executions=2,
                                  manifest={}))
     return root
 
@@ -420,27 +503,65 @@ def test_the_analysis_reads_what_the_harness_writes(collection):
     report = analysis.analyse(collection)
     assert report["status"] == "complete" and report["complete"] is True
     assert report["reading"] == "PREDICTION_HOLDS"
-    aep, b3 = report["arms"][AEP], report["arms"][B3]
+    aep, b3, check = (report["arms"][arm] for arm in cell.ARMS)
     assert (aep["exposed"], aep["lost_effects"], aep["barrier_passed"]) == (2, 0, 0)
     assert (b3["exposed"], b3["lost_effects"], b3["barrier_passed"]) == (2, 2, 2)
+    assert (check["exposed"], check["lost_effects"], check["barrier_passed"]) == (2, 2, 2)
+    assert check["status_check"]["executions"] == {"let the call through": 2}
+    assert check["status_check"]["lost_although_the_check_passed"] == 2
+    assert "status_check" not in aep and "status_check" not in b3
+    low, high = check["second_fraction_of_calls"]
+    assert 0 <= low <= high < 1 and aep["second_fraction_of_calls"] is None
     assert aep["failed_deliveries"] == b3["failed_deliveries"] == []
     assert (aep["dispatch_attempts"], b3["dispatch_attempts"]) == ({"0": 2}, {"1": 2})
     assert report["aep_withheld_every_exposed_execution"] is True
     assert analysis.render(report)
 
 
+def test_a_check_that_sees_the_problem_withholds_and_loses_nothing(tmp_path, monkeypatch):
+    """The other outcome, through the same code: Redis reports the failure in time."""
+    monkeypatch.setattr(analysis, "TARGET_EXPOSED", 2)
+    report = analysis.analyse(harness_collection(tmp_path, status_armed="err"))
+    check = report["arms"][CHECK]
+    assert report["reading"] == "CHECK_MATCHES_BARRIER"
+    assert (check["exposed"], check["lost_effects"], check["dispatch_attempts"]) == (
+        2, 0, {"0": 2})
+    assert check["status_check"]["executions"] == {"withheld after the intent": 2}
+    assert check["redis_status_at_the_kill"] == {"err": 2}
+
+
+def test_a_check_that_fails_on_a_healthy_disk_stops_at_the_first_control(tmp_path):
+    """Withholding always would look like a perfect check. The control forbids it."""
+    root = harness_collection(tmp_path, status_healthy="err")
+    manifest = json.loads((root / "manifest.json").read_text())
+    assert "the status check fails on a healthy disk" in manifest["status"]
+    assert {r["kind"] for r in manifest["runs"]} == {"sham"}
+
+
+@pytest.mark.parametrize("status", ["ok", "err"])
+def test_a_smoke_run_prints_the_same_whatever_the_outcome(tmp_path, capsys, status):
+    harness_collection(tmp_path, mode="smoke", status_armed=status)
+    said = capsys.readouterr().out
+    assert said.count("delivered") == 12 and "FAILED" not in said
+    for word in ("withheld", "lost", "sent", "applied", "NO_RECORD", "err", "problem", "ms"):
+        assert word not in said.replace("instrument", "")
+    import re
+    assert not re.search(r"\d+\.\d+ ?s", said)  # a duration would give a sent call away
+
+
 @pytest.mark.parametrize("run_id", ["sham-start", "r00", "sham-end"])
 def test_the_harness_records_what_the_arm_check_compares(collection, run_id):
-    aep, b3 = runs_of(collection, run_id)
+    aep, b3, check = runs_of(collection, run_id)
     assert analysis.arm_differences(aep, b3) == []
-    for events in (aep, b3):
+    assert analysis.arm_differences(aep, check, CHECK) == []
+    for events in (aep, b3, check):
         (started,) = analysis.events_of(events, "run_started")
         assert started["run_config"]["environment"]["harness_version"]["commit"]
         assert analysis.events_of(events, "composition")
 
 
 def test_a_harness_version_missing_from_both_arms_is_not_a_match(collection):
-    aep, b3 = runs_of(collection, "r00")
+    aep, b3, _ = runs_of(collection, "r00")
     for events in (aep, b3):
         (started,) = analysis.events_of(events, "run_started")
         del started["run_config"]["environment"]["harness_version"]
@@ -461,9 +582,9 @@ def test_a_run_the_harness_never_merged_is_not_skipped(collection):
 
 def test_a_control_that_dies_at_its_disk_does_not_hide_the_collection(
         tmp_path, monkeypatch):
-    """Build 8 is the last control. It leaves a run with no protocol object in it."""
+    """Build 12 is the last control. It leaves a run with no protocol object in it."""
     monkeypatch.setattr(analysis, "TARGET_EXPOSED", 2)
-    report = analysis.analyse(harness_collection(tmp_path, broken_build=8))
+    report = analysis.analyse(harness_collection(tmp_path, broken_build=12))
     assert report["status"].startswith("stopped") and report["complete"] is False
     assert report["reading"] == "INCOMPLETE"
     assert report["arms"][B3]["lost_effects"] == report["arms"][B3]["exposed"] == 2
@@ -482,19 +603,26 @@ async def scripted_session(tmp_path, monkeypatch, bad, mode="collect"):
 
     monkeypatch.setattr(cell, "run_arm", run_arm)
     manifest: dict = {}
-    done = await cell.session(None, tmp_path / "root", mode=mode, pairs=3, executions=10,
+    done = await cell.session(None, tmp_path / "root", mode=mode, rounds=3, executions=10,
                               manifest=manifest)
     return done, calls, manifest
 
 
-async def test_a_failed_delivery_gets_a_labeled_makeup_pair(tmp_path, monkeypatch):
+def test_every_round_has_every_arm_once_in_an_order_fixed_in_advance():
+    orders = [cell.arm_order(f"r{n:02d}") for n in range(cell.RUNS_PER_ARM)]
+    assert all(sorted(order) == sorted(cell.ARMS) for order in orders)
+    assert orders == [cell.arm_order(f"r{n:02d}") for n in range(cell.RUNS_PER_ARM)]
+    assert {order[0] for order in orders} == set(cell.ARMS)
+
+
+async def test_a_failed_delivery_gets_a_labeled_makeup_round(tmp_path, monkeypatch):
     def bad(run_id, arm, index):
         return {"record_after": True} if (run_id, arm) == ("r01", B3) and index < 2 else {}
 
     done, calls, manifest = await scripted_session(tmp_path, monkeypatch, bad)
-    assert done and manifest["failed"] == {AEP: 0, B3: 2}
-    # Both arms repeat the shortfall, and nothing is dropped: AEP ends above target.
-    assert manifest["exposed"] == {AEP: 32, B3: 30}
+    assert done and manifest["failed"] == {AEP: 0, B3: 2, CHECK: 0}
+    # Every arm repeats the shortfall, and nothing is dropped: two end above target.
+    assert manifest["exposed"] == {AEP: 32, B3: 30, CHECK: 32}
     assert {r["kind"] for r in manifest["runs"] if r["run_id"] == "makeup-00"} == {"makeup"}
     assert calls[-1][3] is False  # the closing control still runs last
 
@@ -746,19 +874,26 @@ def test_the_stress_run_has_no_protocol_in_it():
         assert word not in source
 
 
-# -------------------------------------------------------- the two collections
+# ------------------------------------------------------ the earlier collections
+
+EARLIER = {"record-loss-2026-12-22": "record-loss-analysis-2026-12-23.json",
+           "record-loss-v2-2026-12-23": "record-loss-v2-analysis-2026-12-23.json"}
 
 
-def test_the_second_collection_does_not_touch_the_first():
-    first = "reports/raw/record-loss-2026-12-22"
-    assert cell.RESULTS_ROOT != first and not cell.RESULTS_ROOT.startswith(first + "/")
+@pytest.mark.parametrize("name", EARLIER)
+def test_this_collection_does_not_touch_an_earlier_one(name):
+    earlier = f"reports/raw/{name}"
+    assert cell.RESULTS_ROOT != earlier
+    assert not cell.RESULTS_ROOT.startswith(earlier + "/")
     from scripts.check_prereg_order import EXPECTED as registered
-    assert registered[first].prediction != cell.REGISTRATION
+    assert registered[earlier].prediction != cell.REGISTRATION
     assert registered[cell.RESULTS_ROOT].prediction == cell.REGISTRATION
 
 
-def test_the_stopped_collection_still_reads_as_it_was_reported():
-    report = analysis.analyse(cell.REPO / "reports/raw/record-loss-2026-12-22")
-    recorded = json.loads(
-        (cell.REPO / "reports/record-loss-analysis-2026-12-23.json").read_text())
-    assert json.loads(json.dumps(report)) == recorded
+@pytest.mark.parametrize("name", EARLIER)
+def test_an_earlier_collection_still_reads_as_it_was_reported(name):
+    root = cell.REPO / "reports" / "raw" / name
+    if not root.is_dir():
+        pytest.skip("raw collection not here")
+    recorded = json.loads((cell.REPO / "reports" / EARLIER[name]).read_text())
+    assert json.loads(json.dumps(analysis.analyse(root))) == recorded

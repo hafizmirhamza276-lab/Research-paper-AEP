@@ -69,7 +69,12 @@ def test_only_the_intent_systems_can_declare_ambiguity() -> None:
         for system, descriptor in SYSTEMS.items()
         if descriptor.can_declare_ambiguity
     }
-    assert can == {SystemId.B3_INTENT_NO_BARRIER, SystemId.AEP_FULL}
+    assert can == {
+        SystemId.B3_INTENT_NO_BARRIER,
+        # B3 with a status check in the barrier's place. Same record, same recovery.
+        SystemId.B3C_INTENT_STATUS_CHECK,
+        SystemId.AEP_FULL,
+    }
 
 
 def test_at_most_once_dispatch_is_not_what_distinguishes_aep() -> None:
@@ -95,6 +100,7 @@ def test_at_most_once_dispatch_is_not_what_distinguishes_aep() -> None:
     }
     assert at_most_once == {
         SystemId.B3_INTENT_NO_BARRIER,
+        SystemId.B3C_INTENT_STATUS_CHECK,
         SystemId.B4B_DURABLE_WORKFLOW_AT_MOST_ONCE,
         # B5b is the vendor's engine in the same at-most-once configuration
         # B4b models, so it belongs in this set for the same reason B4b does.
@@ -168,6 +174,10 @@ def test_the_ablation_ladder_is_monotone() -> None:
         if getattr(b3, field) != getattr(aep, field)
     }
     assert differences == {"system", "label", "description", "uses_durability_barrier"}
+    b3c = descriptor_for(SystemId.B3C_INTENT_STATUS_CHECK)
+    assert {
+        field for field in vars(b3) if getattr(b3, field) != getattr(b3c, field)
+    } == {"system", "label", "description"}
 
 
 def test_systems_without_a_pre_dispatch_record_reexecute() -> None:
@@ -193,7 +203,8 @@ def test_resolve_system_refuses_silence() -> None:
 
 
 def test_the_aep_systems_use_the_aep_vocabulary() -> None:
-    for system in (SystemId.B3_INTENT_NO_BARRIER, SystemId.AEP_FULL):
+    for system in (SystemId.B3_INTENT_NO_BARRIER, SystemId.B3C_INTENT_STATUS_CHECK,
+                   SystemId.AEP_FULL):
         assert uses_aep_crash_points(system)
         assert crash_point_enum_for(system) is CrashPoint
     for system in ROADMAP_TO_BASELINE:

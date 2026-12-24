@@ -59,6 +59,7 @@ from experiments.baselines import (
     b4_durable_workflow,
 )
 from experiments.baselines.b3_no_barrier import NoBarrierDurabilityBarrier
+from experiments.baselines.b3c_status_check import StatusCheckBarrier
 from experiments.baselines.common import acquire_lease_or_wait
 from experiments.baselines.contract import SystemId
 from experiments.baselines.crash_points import BaselineCrashPoint
@@ -78,6 +79,13 @@ from experiments.mock_api.config import load_config
 #: Imported from the production contract so this module shares the same table
 #: the protocol uses, rather than maintaining a local copy.
 from aep_core.core.connector_contract import AGGREGATE_READBACK_CAPABILITIES
+
+#: The systems that are ``WriteAheadRunner``. They differ in the barrier.
+INTENT_SYSTEMS = (
+    SystemId.AEP_FULL,
+    SystemId.B3_INTENT_NO_BARRIER,
+    SystemId.B3C_INTENT_STATUS_CHECK,
+)
 
 VAULT_KEY_ID = "eval-vault-key-1"
 COMMITMENT_KEY_ID = "eval-commitment-key-1"
@@ -267,12 +275,14 @@ def build_binding_service(config, redis_client) -> RequestBindingService:
 def build_barrier(config):
     """The durability barrier the run's system declares it has.
 
-    B3 is the *only* system that gets a different one, and what it gets is the
-    ablated barrier from ``experiments/baselines/b3_no_barrier.py`` -- same
-    startup validation, no per-dispatch ``WAITAOF``. Selecting it from the
+    B3 gets the ablated barrier from ``experiments/baselines/b3_no_barrier.py`` --
+    same startup validation, no per-dispatch ``WAITAOF``. Selecting it from the
     descriptor rather than from a flag means "B3 has no barrier" is read from
-    the same table the paper prints.
+    the same table the paper prints. B3c has no barrier either and reads Redis's
+    persistence status in its place (``b3c_status_check.py``).
     """
+    if config.system is SystemId.B3C_INTENT_STATUS_CHECK:
+        return StatusCheckBarrier()
     if not config.descriptor.uses_durability_barrier:
         return NoBarrierDurabilityBarrier()
     return RealWaitAofDurabilityBarrier()
@@ -286,13 +296,16 @@ def build_runner(
     connector,
     crash_injector=None,
 ) -> WriteAheadRunner:
-    """The runner AEP-full and B3 execute with. No test authorisation exists."""
+    """The runner AEP-full, B3 and B3c execute with. No test authorisation exists."""
+    barrier, policy = build_barrier(config), config.policy()
+    if isinstance(barrier, StatusCheckBarrier):  # it checks again before the call
+        connector = barrier.guard(connector, redis_client, policy.durability_timeout_ms)
     return WriteAheadRunner(
         store=IntentLedgerStore(redis_client),
         lock_manager=lock_manager,
         connector=connector,
-        barrier=build_barrier(config),
-        policy=config.policy(),
+        barrier=barrier,
+        policy=policy,
         connector_name=CONNECTOR_OPERATION,
         binding_service=build_binding_service(config, redis_client),
         crash_injector=crash_injector,
@@ -355,7 +368,7 @@ def build_system(
 ):
     """The runner for whichever of the six systems this run measures."""
     system = config.system
-    if system in (SystemId.AEP_FULL, SystemId.B3_INTENT_NO_BARRIER):
+    if system in INTENT_SYSTEMS:
         return _IntentSystemAdapter(
             build_runner(
                 config,
@@ -421,7 +434,7 @@ async def classify_execution(config, redis_client, execution_id: str):
     rather than a restatement.
     """
     system = config.system
-    if system in (SystemId.AEP_FULL, SystemId.B3_INTENT_NO_BARRIER):
+    if system in INTENT_SYSTEMS:
         store = IntentLedgerStore(redis_client)
         try:
             state = await store.get_execution(execution_id)

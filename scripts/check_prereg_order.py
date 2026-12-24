@@ -205,6 +205,16 @@ EXPECTED: dict[str, Cell] = {
              "copies of the mount in other mount namespaces. Question, arms, "
              "metrics, prediction, size and seed are those of phase 97.",
     ),
+    # Phase 104, the same cell with a third arm, under its own registration.
+    # Inert until discover() finds the root.
+    "reports/raw/record-loss-v3-2026-12-24": Cell(
+        "reports/phase-report-104-status-check-prediction-2026-12-24.md",
+        "prompts/phase-104-status-check-2026-12-24.md",
+        note="The record-loss cell with the arm B3C_INTENT_STATUS_CHECK: no "
+             "barrier, but dispatch is withheld if Redis's INFO reports a "
+             "persistence problem. AEP-full and B3 run again beside it. Not "
+             "pooled with the two collections above.",
+    ),
     "reports/raw/effect-block-2026-12-23": Cell(
         "reports/phase-101-effect-block-registration-2026-12-23.md",
         "prompts/phase-101-agent-study-harness-2026-12-23.md",

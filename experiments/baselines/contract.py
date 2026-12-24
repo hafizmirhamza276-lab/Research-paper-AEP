@@ -57,6 +57,9 @@ class SystemId(str, Enum):
     B1_LEASE_ONLY = "B1_LEASE_ONLY"
     B2_CAS_ONLY = "B2_CAS_ONLY"
     B3_INTENT_NO_BARRIER = "B3_INTENT_NO_BARRIER"
+    #: Phase 104. B3 that reads Redis's persistence status before the call. Only
+    #: the record-loss cell runs it; it is in no table of the matrix.
+    B3C_INTENT_STATUS_CHECK = "B3C_INTENT_STATUS_CHECK"
     B4_DURABLE_WORKFLOW = "B4_DURABLE_WORKFLOW"
     #: B4 configured the one documented way that avoids the duplicate --
     #: Temporal's ``Maximum Attempts = 1``. Amendment E4 requires it to be run
@@ -252,6 +255,25 @@ SYSTEMS: Mapping[SystemId, SystemDescriptor] = MappingProxyType(
                 "The complete protocol with WAITAOF removed: the intent is "
                 "written and the dispatch proceeds without waiting for Redis to "
                 "acknowledge the fsync. Isolates what the barrier buys."
+            ),
+            uses_lease=True,
+            uses_fenced_state_writes=True,
+            writes_pre_dispatch_record=True,
+            uses_durability_barrier=False,
+            has_recovery_service=True,
+            retries_on_ambiguity=False,
+            can_declare_ambiguity=True,
+            sends_client_reference=True,
+            resume_policy=ResumePolicy.NEXT_EXECUTION,
+            redispatches_on_replay=False,
+        ),
+        SystemId.B3C_INTENT_STATUS_CHECK: SystemDescriptor(
+            system=SystemId.B3C_INTENT_STATUS_CHECK,
+            label="B3c: intent with a persistence-status check, no barrier",
+            description=(
+                "B3, except that dispatch is withheld if Redis's INFO reports a "
+                "persistence problem. It asks whether Redis has seen a failure, "
+                "not whether this intent has reached the disk."
             ),
             uses_lease=True,
             uses_fenced_state_writes=True,

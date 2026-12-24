@@ -1,7 +1,7 @@
 """Recount the record-loss cell from its raw files, without the analysis code.
 
-    python scripts/recount_record_loss.py reports/raw/record-loss-v2-2026-12-23 \
-        --against reports/record-loss-v2-analysis-2026-12-23.json
+    python scripts/recount_record_loss.py reports/raw/record-loss-v3-2026-12-24 \
+        --against reports/record-loss-v3-analysis-2026-12-24.json
 
 It imports nothing from this repository, so an error in ``experiments/analyze.py``
 or ``scripts/analyse_record_loss.py`` cannot repeat itself here. Every count is
@@ -10,7 +10,8 @@ events, and the provider's own ledger and log. Exit status 1 on any disagreement
 
 A lost effect is an effect in the provider's ledger with no confirmed or
 ambiguous outcome in the caller's records. The checks for a destroyed record are
-Section 5 of the registration, written out again here.
+Section 5 of the registration, written out again here. The arms are the ones the
+manifest names, or AEP-full and B3 for the collections that name none.
 """
 
 from __future__ import annotations
@@ -105,8 +106,9 @@ def recount_run(directory: Path) -> list[dict]:
 
 def recount(root: Path) -> dict[str, dict]:
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    result, workloads = {}, {arm: {} for arm in ARMS}
-    for arm in ARMS:
+    arms = tuple(manifest.get("arms", ARMS))
+    result, workloads = {}, {arm: {} for arm in arms}
+    for arm in arms:
         runs = {r["run_id"]: recount_run(root / r["directory"])
                 for r in manifest["runs"] if r["arm"] == arm and r["kind"] != "sham"
                 and (root / r["directory"] / "events.jsonl").is_file()}
@@ -131,9 +133,10 @@ def recount(root: Path) -> dict[str, dict]:
             "lost_effects_per_run": {run: sum(r["lost"] and r["exposed"] for r in rs)
                                      for run, rs in runs.items()},
         }
-    common = set(workloads[ARMS[0]]) & set(workloads[ARMS[1]])
-    if any(workloads[ARMS[0]][r] != workloads[ARMS[1]][r] for r in common):
-        raise SystemExit("the two arms did not run the same executions")
+    for other in arms[1:]:
+        common = set(workloads[arms[0]]) & set(workloads[other])
+        if any(workloads[arms[0]][r] != workloads[other][r] for r in common):
+            raise SystemExit(f"{arms[0]} and {other} did not run the same executions")
     return result
 
 
@@ -149,13 +152,16 @@ def main(argv: list[str] | None = None) -> int:
     analysis = json.loads(arguments.against.read_text(encoding="utf-8"))["arms"]
     shared = ("attempted", "exposed", "lost_effects", "undetected_duplicates",
               "executions_with_an_applied_effect", "outcomes", "lost_effects_per_run")
+    if set(counts) != set(analysis):
+        print(f"arms: recount {sorted(counts)}, analysis {sorted(analysis)}")
+        return 1
     problems = [f"{arm}: {name}: recount {counts[arm][name]}, analysis {analysis[arm][name]}"
-                for arm in ARMS for name in shared
+                for arm in counts for name in shared
                 if counts[arm][name] != analysis[arm][name]]
     sent = {arm: sum(int(k) * n for k, n in analysis[arm]["dispatch_attempts"].items())
-            for arm in ARMS}
+            for arm in counts}
     problems += [f"{arm}: calls sent: recount {counts[arm]['calls_sent']}, analysis {sent[arm]}"
-                 for arm in ARMS if counts[arm]["calls_sent"] != sent[arm]]
+                 for arm in counts if counts[arm]["calls_sent"] != sent[arm]]
     print("\n".join(problems) or "the recount agrees with the analysis")
     return 1 if problems else 0
 

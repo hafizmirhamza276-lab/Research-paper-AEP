@@ -1,12 +1,13 @@
 r"""The record-loss cell: every execution loses its intent record.
 
-Registration: ``reports/phase-report-99-record-loss-v2-prediction-2026-12-23.md``.
+Registration: ``reports/phase-report-104-status-check-prediction-2026-12-24.md``.
 Started by ``scripts/record_loss_device.py``, which holds the only root
 privilege and answers six fixed words (build, arm, sham, probe, cycle, remove).
 Everything in this file runs as an ordinary user.
 
-This is the second collection. The first, ``reports/raw/record-loss-2026-12-22``,
-was stopped by the instrument. It is kept, and it is not pooled with this one.
+This is the third collection, and the first with the arm ``B3C_INTENT_STATUS_CHECK``.
+The first (``reports/raw/record-loss-2026-12-22``) was stopped by the instrument, the
+second (``reports/raw/record-loss-v2-2026-12-23``) is complete. Nothing is pooled.
 
 **One execution, one device, one fault.** Each execution gets a new filesystem
 and a new Redis. The device starts failing writes at the checkpoint just before
@@ -15,8 +16,9 @@ has been refused. When the execution has ended, and at least ``HOLD_SECONDS``
 after the switch, Redis is killed, the filesystem is unmounted and remounted,
 Redis restarts, recovery runs, and only then is the outcome read.
 
-**The two arms are one code path.** The arm is a value in ``RunConfig``; nothing
-here branches on it. ``build_system`` turns it into the barrier.
+**The arms are one code path.** The arm is a value in ``RunConfig``; nothing here
+branches on it. ``build_system`` turns it into the barrier. A barrier that keeps
+``records`` of what it read has them copied to the log.
 
 **Exposure is judged without the outcome.** :func:`exposure_failures` reads only
 device, Redis and ledger-placement evidence. It is given neither the arm nor
@@ -28,6 +30,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hashlib
+import itertools
 import json
 import os
 import platform
@@ -72,19 +75,20 @@ from experiments.mock_api.supervisor import render_config, start_mock_api
 from experiments.run_matrix import FAULTS
 
 REPO = Path(__file__).resolve().parents[1]
-REGISTRATION = "reports/phase-report-99-record-loss-v2-prediction-2026-12-23.md"
-RESULTS_ROOT = "reports/raw/record-loss-v2-2026-12-23"
+REGISTRATION = "reports/phase-report-104-status-check-prediction-2026-12-24.md"
+RESULTS_ROOT = "reports/raw/record-loss-v3-2026-12-24"
+SCRATCH = REPO / ".scratch" / "phase-104"
 CONF = REPO / "redis" / "phase2.conf"
 TEMPLATE = REPO / "experiments" / "configs" / "matrix.yaml"
 
-ARMS = ("AEP_FULL", "B3_INTENT_NO_BARRIER")
+ARMS = ("AEP_FULL", "B3_INTENT_NO_BARRIER", "B3C_INTENT_STATUS_CHECK")
 SEED = 20260806
 RUNS_PER_ARM = 30
 EXECUTIONS_PER_RUN = 10
 TARGET_EXPOSED = RUNS_PER_ARM * EXECUTIONS_PER_RUN
-#: More failed deliveries than this in either arm stops the collection.
+#: More failed deliveries than this in any arm stops the collection.
 MAX_FAILED_PER_ARM = 30
-#: Redis is killed no earlier than this after the switch, in both arms.
+#: Redis is killed no earlier than this after the switch, in every arm.
 HOLD_SECONDS = 3.0
 
 #: The names the control script uses, so its cleanup and leftover checks apply.
@@ -264,7 +268,7 @@ def fsynced_write(path: Path) -> bool:
 
 @dataclass
 class FaultPoint:
-    """Throws the switch just before the intent is written, for either arm."""
+    """Throws the switch just before the intent is written, for every arm."""
 
     switch: Callable[[], dict[str, Any]]
     wanted: str
@@ -337,7 +341,7 @@ def exposure_failures(evidence: dict[str, Any]) -> list[str]:
 
 
 def composition_of(system: Any) -> dict[str, str]:
-    """What the protocol object is made of; the arms may differ in one entry."""
+    """What the protocol object is made of. The analysis says what may differ."""
     runner = system.runner
     parts = {name: type(value).__name__ for name, value in vars(runner).items()}
     return {**parts, "runner": type(runner).__name__, "policy": repr(runner.policy),
@@ -420,6 +424,13 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
                      failure_class=type(error).__name__, message=str(error)[:300])
         if fault.switched_at is None:
             raise InstrumentError("the execution never reached the intent write")
+        checks = getattr(system.barrier, "records", None)
+        if checks is not None:
+            log.emit("status_checks", execution_id=item.execution_id, checks=checks)
+            if not checks:
+                raise InstrumentError("the status check never ran")
+            if not armed and (found := [p for c in checks for p in c["problems"]]):
+                raise InstrumentError(f"the status check fails on a healthy disk: {found}")
         await asyncio.sleep(max(0.0, fault.switched_at + HOLD_SECONDS - time.monotonic()))
 
         intents = await intents_of(client, item.execution_id)
@@ -500,8 +511,8 @@ def run_seed(run_id: str) -> int:
 
 
 def run_config(root: Path, arm: str, run_id: str, executions: int) -> RunConfig:
-    """One arm's configuration. The two arms differ in ``system`` and in where
-    their files go; the shared ``run_id`` gives them the same workload."""
+    """One arm's configuration. The arms differ in ``system`` and in where their
+    files go; the shared ``run_id`` gives them the same workload."""
     return RunConfig(
         run_id=run_id, seed=run_seed(run_id), system=arm, workers=1,
         executions_per_worker=executions, endpoint="ledger_postings",
@@ -552,8 +563,8 @@ async def run_arm(root: Path, arm: str, run_id: str, *, executions: int, armed: 
                                            log=log)
             collected.append(evidence)
             problems = exposure_failures(evidence)
-            print(f"  {run_id} {arm:<21} {item.execution_index + 1}/{executions} "
-                  f"{evidence['seconds']:5.1f}s "
+            # No duration here: a long one would show that a call was sent.
+            print(f"  {run_id} {arm:<23} {item.execution_index + 1}/{executions} "
                   + ("delivered" if not problems else "FAILED: " + "; ".join(problems)),
                   flush=True)
     finally:
@@ -568,30 +579,33 @@ async def run_arm(root: Path, arm: str, run_id: str, *, executions: int, armed: 
 # ----------------------------------------------------------------- the session
 
 
-def arm_order(run_id: str) -> tuple[str, str]:
-    """Which arm goes first in this pair: fixed in advance by the seed."""
-    first = hashlib.sha256(f"{SEED}|order|{run_id}".encode()).digest()[0] % 2
-    return ARMS if first == 0 else ARMS[::-1]
+def arm_order(run_id: str) -> tuple[str, ...]:
+    """The order of the arms in this round: fixed in advance by the seed."""
+    orders = list(itertools.permutations(ARMS))
+    digest = hashlib.sha256(f"{SEED}|order|{run_id}".encode()).digest()
+    return orders[int.from_bytes(digest[:4], "big") % len(orders)]
 
 
-async def session(device, root: Path, *, mode: str, pairs: int, executions: int,
+async def session(device, root: Path, *, mode: str, rounds: int, executions: int,
                   manifest: dict[str, Any]) -> bool:
-    """Sham, then the exposed pairs, then make-up pairs if needed, then sham.
+    """Sham, then the exposed rounds, then make-up rounds if needed, then sham.
+
+    A round is one run of every arm, with the same workload.
 
     A failed delivery is never replaced silently: it stays on disk, it is counted,
-    and its make-up run is a separate, labeled pair.
+    and its make-up run is a separate, labeled round.
     """
     exposed = dict.fromkeys(ARMS, 0)
     failed = dict.fromkeys(ARMS, 0)
-    target = pairs * executions
-    manifest.update(mode=mode, target_exposed=target, runs=[], status="running")
+    target = rounds * executions
+    manifest.update(mode=mode, arms=list(ARMS), target_exposed=target, runs=[], status="running")
 
     def save() -> None:
         manifest.update(exposed=exposed, failed=failed)
         (root / "manifest.json").write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    async def pair(run_id: str, kind: str, count: int) -> None:
+    async def one_round(run_id: str, kind: str, count: int) -> None:
         for arm in arm_order(run_id):
             manifest["runs"].append({"run_id": run_id, "arm": arm, "kind": kind,
                                      "directory": f"{arm.lower()}/{run_id}",
@@ -613,14 +627,14 @@ async def session(device, root: Path, *, mode: str, pairs: int, executions: int,
     root.mkdir(parents=True)
     save()
     try:
-        await pair("sham-start", "sham", 1)
-        for number in range(pairs):
-            await pair(f"r{number:02d}", "exposed", executions)
+        await one_round("sham-start", "sham", 1)
+        for number in range(rounds):
+            await one_round(f"r{number:02d}", "exposed", executions)
         makeup = 0
         while (short := target - min(exposed.values())) > 0:
-            await pair(f"makeup-{makeup:02d}", "makeup", min(short, executions))
+            await one_round(f"makeup-{makeup:02d}", "makeup", min(short, executions))
             makeup += 1
-        await pair("sham-end", "sham", 1)
+        await one_round("sham-end", "sham", 1)
         manifest["status"] = "complete"
     except BaseException as error:  # noqa: BLE001 -- the reason is part of the record
         manifest["status"] = f"stopped: {type(error).__name__}: {error}"
@@ -774,7 +788,7 @@ def main(argv: list[str] | None = None) -> int:
         refuse_unless_registered(root)
     else:
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        root, size = REPO / ".scratch" / "phase-99" / f"{arguments.mode}-{stamp}", (1, 1)
+        root, size = SCRATCH / f"{arguments.mode}-{stamp}", (1, 1)
     # The stress run may come before the registration exists or is committed.
     registered = (REPO / REGISTRATION).is_file()
     manifest = {"commit": git("rev-parse", "HEAD"), "registration": REGISTRATION,
@@ -789,7 +803,7 @@ def main(argv: list[str] | None = None) -> int:
             done = asyncio.run(stress(device, root, cycles=STRESS_CYCLES,
                                       manifest=manifest))
         else:
-            done = asyncio.run(session(device, root, mode=arguments.mode, pairs=size[0],
+            done = asyncio.run(session(device, root, mode=arguments.mode, rounds=size[0],
                                        executions=size[1], manifest=manifest))
     except KeyboardInterrupt:
         done = False

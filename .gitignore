@@ -746,3 +746,4 @@ paper-icml/.*.stage.*
 # reads, so they are tracked with the run logs beside them.
 !reports/raw/record-loss-2026-12-22/**/ground_truth.sqlite3
 !reports/raw/record-loss-v2-2026-12-23/**/ground_truth.sqlite3
+!reports/raw/record-loss-v3-2026-12-24/**/ground_truth.sqlite3

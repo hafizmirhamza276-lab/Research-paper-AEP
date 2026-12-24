@@ -64,7 +64,7 @@ def load_control(path: Path = CONTROL) -> types.ModuleType:
     module = types.ModuleType("control_record_loss")
     module.__file__ = str(path)
     exec(compile(source, str(path), "exec", dont_inherit=True), module.__dict__)
-    module.LOG_DIR = REPO / ".scratch" / "phase-99"
+    module.LOG_DIR = REPO / ".scratch" / "phase-104"
     module.Rig = rig_that_lets_go(module)
     return module
 

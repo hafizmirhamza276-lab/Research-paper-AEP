@@ -1,16 +1,18 @@
 r"""The record-loss harness with a SIMULATED device, for rehearsal without root.
 
-    .venv/bin/python -m tests.record_loss_simulation [CASE] [PAIRS] [EXECUTIONS]
+    .venv/bin/python -m tests.record_loss_simulation [CASE] [ROUNDS] [EXECUTIONS]
 
 Real: the protocol, Redis in Docker, the provider, its ledger, kill, restart,
 recovery and classification. Simulated: only the device. While "armed", Redis
 runs with ``appendfsync no``, so ``WAITAOF`` fails, and the remount puts back the
 append-only files as they were at the switch. **This says nothing about
 dm-flakey or ext4**, and Redis keeps accepting writes, which it does not do for
-long on a failing disk.
+long on a failing disk. For the same reason Redis's persistence status stays "ok"
+here forever, so this says nothing about the status check's result either.
 
-CASES: stress (PAIRS is then the number of cycles, and no protocol runs), normal, not-armed (the switch does nothing), survives (the device claims
-to fail but keeps the record).
+CASES: stress (ROUNDS is then the number of cycles, and no protocol runs), normal,
+not-armed (the switch does nothing), survives (the device claims to fail but keeps
+the record).
 """
 
 from __future__ import annotations
@@ -76,13 +78,13 @@ class SimulatedDevice:
 
 def main() -> int:
     case = sys.argv[1] if len(sys.argv) > 1 else "normal"
-    pairs, executions = (int(v) for v in (*sys.argv[2:4], 1, 1)[:2])
-    root = cell.REPO / ".scratch" / "phase-99" / f"rehearsal-{case}-{time.time_ns()}"
+    rounds, executions = (int(v) for v in (*sys.argv[2:4], 1, 1)[:2])
+    root = cell.SCRATCH / f"rehearsal-{case}-{time.time_ns()}"
     if case == "stress":
-        done = asyncio.run(cell.stress(SimulatedDevice(), root, cycles=pairs, manifest={}))
+        done = asyncio.run(cell.stress(SimulatedDevice(), root, cycles=rounds, manifest={}))
     else:
         done = asyncio.run(cell.session(SimulatedDevice(case), root, mode="rehearsal",
-                                        pairs=pairs, executions=executions, manifest={}))
+                                        rounds=rounds, executions=executions, manifest={}))
     print(f"files: {root}")
     return 0 if done else 1
 
