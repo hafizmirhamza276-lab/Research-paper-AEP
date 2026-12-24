@@ -1,2 +1,4 @@
 {"at": "2026-12-23T13:47:56+00:00", "models": ["gpt-6-luna", "gpt-6.1-terra"], "prices_checked_on": "2026-12-23", "stage": "pilot"}
 {"at": "2026-12-23T13:48:43+00:00", "models": ["gpt-6-luna", "gpt-6.1-terra"], "prices_checked_on": "2026-12-23", "stage": "pilot"}
+{"at": "2026-12-24T07:13:28+00:00", "models": ["gpt-6-luna"], "prices_checked_on": "2026-12-24", "stage": "main"}
+{"at": "2026-12-24T07:49:06+00:00", "models": ["gpt-6.1-terra"], "prices_checked_on": "2026-12-24", "stage": "main"}
