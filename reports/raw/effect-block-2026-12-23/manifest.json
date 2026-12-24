@@ -1,0 +1,33 @@
+{
+ "commit": "862e0cf32c633a262a5c2b9439b52476ce38fdf6",
+ "frozen": {
+  "experiments/effect_block": "a723ba375caa3b110991f92e5c665f2e9713ca85",
+  "scripts/analyse_effect_block.py": "014a119a1e859d1032af2f82788ce7370dce2632",
+  "reports/phase-101-effect-block-registration-2026-12-23.md": "1f84fe3271dc7daf8dffd67aaacb273446370707"
+ },
+ "limit_usd": 18.0,
+ "prices": {
+  "checked": "2026-12-23",
+  "unit": "USD per million tokens, standard processing, short context",
+  "sources": [
+   "https://developers.openai.com/api/docs/pricing",
+   "https://developers.openai.com/api/docs/models/gpt-6-luna",
+   "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+  ],
+  "models": {
+   "gpt-6-luna": {
+    "input": 0.1,
+    "cached_input": 0.01,
+    "cache_write": 0.125,
+    "output": 0.5
+   },
+   "gpt-6.1-terra": {
+    "input": 1.0,
+    "cached_input": 0.05,
+    "cache_write": 1.25,
+    "output": 5.0
+   }
+  }
+ },
+ "started": "2026-12-23T13:47:56+00:00"
+}

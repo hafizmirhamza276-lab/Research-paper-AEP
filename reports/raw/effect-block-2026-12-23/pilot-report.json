@@ -1,0 +1,18 @@
+{
+ "errors": {
+  "EFFECT": 13,
+  "ASK": 11,
+  "NOTICE": 3
+ },
+ "episodes": {
+  "EFFECT": 24,
+  "NOTICE": 24,
+  "ASK": 24
+ },
+ "valid_calls": "43/43",
+ "spent": 0.042733299999999995,
+ "projected_total": 0.8179540500000038,
+ "cut": [],
+ "go": true,
+ "why": "go"
+}
