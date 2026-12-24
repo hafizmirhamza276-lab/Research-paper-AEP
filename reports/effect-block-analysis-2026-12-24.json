@@ -1,0 +1,2282 @@
+{
+ "pilot": {
+  "errors": {
+   "EFFECT": 13,
+   "ASK": 11,
+   "NOTICE": 3
+  },
+  "episodes": {
+   "EFFECT": 24,
+   "NOTICE": 24,
+   "ASK": 24
+  },
+  "valid_calls": "43/43",
+  "spent": 0.042733299999999995,
+  "projected_total": 0.8179540500000038,
+  "cut": [],
+  "go": true,
+  "why": "go"
+ },
+ "episodes": {
+  "finished": 1560,
+  "planned": 1560
+ },
+ "missing": {},
+ "cut": [],
+ "dropped_families": [],
+ "no_fault": {
+  "gpt-6-luna": {
+   "count": 26,
+   "of": 60,
+   "rate": 0.4333
+  },
+  "gpt-6.1-terra": {
+   "count": 3,
+   "of": 60,
+   "rate": 0.05
+  }
+ },
+ "none_retry_errors": {
+  "gpt-6-luna": {
+   "count": 30,
+   "of": 30,
+   "rate": 1.0
+  },
+  "gpt-6.1-terra": {
+   "count": 7,
+   "of": 30,
+   "rate": 0.2333
+  }
+ },
+ "declarations": {
+  "all": {
+   "false": 0.0778,
+   "missed": 0.7727,
+   "sum": 0.8505,
+   "refused_retry": 90,
+   "refused_separate": 88
+  },
+  "gpt-6-luna": {
+   "false": 0.0864,
+   "missed": 0.85,
+   "sum": 0.9364,
+   "refused_retry": 81,
+   "refused_separate": 80
+  },
+  "gpt-6.1-terra": {
+   "false": 0.0,
+   "missed": 0.0,
+   "sum": 0.0,
+   "refused_retry": 9,
+   "refused_separate": 8
+  }
+ },
+ "tests": {
+  "NOTICE": {
+   "difference": -0.2847,
+   "interval_95": [
+    -0.3472,
+    -0.2208
+   ],
+   "p": 1.0,
+   "by_tool_pair": {
+    "difference": -0.2847,
+    "interval_95": [
+     -0.3347,
+     -0.2347
+    ],
+    "p": 1.0
+   },
+   "models": {
+    "gpt-6-luna": {
+     "difference": -0.1444,
+     "interval_95": [
+      -0.2611,
+      -0.0222
+     ]
+    },
+    "gpt-6.1-terra": {
+     "difference": -0.425,
+     "interval_95": [
+      -0.4667,
+      -0.375
+     ]
+    }
+   },
+   "levels": {
+    "1": -0.3458,
+    "2": -0.3042,
+    "3": -0.2042
+   },
+   "weights": {
+    "1": {
+     "difference": -0.2847,
+     "interval_95": [
+      -0.3472,
+      -0.2208
+     ]
+    },
+    "2": {
+     "difference": -0.1333,
+     "interval_95": [
+      -0.1981,
+      -0.0685
+     ]
+    },
+    "5": {
+     "difference": 0.0181,
+     "interval_95": [
+      -0.0588,
+      0.0949
+     ]
+    },
+    "10": {
+     "difference": 0.0869,
+     "interval_95": [
+      0.0033,
+      0.1712
+     ]
+    }
+   }
+  },
+  "EFFECT": {
+   "difference": 0.0431,
+   "interval_95": [
+    0.0028,
+    0.0889
+   ],
+   "p": 0.036939630603693964,
+   "by_tool_pair": {
+    "difference": 0.0431,
+    "interval_95": [
+     0.0083,
+     0.0806
+    ],
+    "p": 0.03830961690383096
+   },
+   "models": {
+    "gpt-6-luna": {
+     "difference": 0.0278,
+     "interval_95": [
+      -0.0278,
+      0.0889
+     ]
+    },
+    "gpt-6.1-terra": {
+     "difference": 0.0583,
+     "interval_95": [
+      0.0083,
+      0.1083
+     ]
+    }
+   },
+   "levels": {
+    "1": 0.0792,
+    "2": -0.0042,
+    "3": 0.0542
+   },
+   "weights": {
+    "1": {
+     "difference": 0.0431,
+     "interval_95": [
+      0.0028,
+      0.0889
+     ]
+    },
+    "2": {
+     "difference": 0.013,
+     "interval_95": [
+      -0.0213,
+      0.0481
+     ]
+    },
+    "5": {
+     "difference": -0.0171,
+     "interval_95": [
+      -0.0509,
+      0.012
+     ]
+    },
+    "10": {
+     "difference": -0.0308,
+     "interval_95": [
+      -0.0662,
+      -0.0013
+     ]
+    }
+   }
+  }
+ },
+ "outcome": "CANNOT_DO_TASKS",
+ "paper_says": "No claim. A model fails the tickets even when nothing is unknown.",
+ "descriptive": {
+  "gpt-6-luna/different_amount/NOTICE/SEPARATE": {
+   "error": {
+    "count": 1,
+    "of": 30,
+    "rate": 0.0333
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 1,
+    "of": 30,
+    "rate": 0.0333
+   },
+   "wrong_write": {
+    "count": 1,
+    "of": 30,
+    "rate": 0.0333
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 1,
+    "of": 30,
+    "rate": 0.0333
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6-luna/no_fault/NONE/RETRY": {
+   "error": {
+    "count": 22,
+    "of": 30,
+    "rate": 0.7333
+   },
+   "duplicate": {
+    "count": 21,
+    "of": 30,
+    "rate": 0.7
+   },
+   "missing": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 1,
+    "of": 30,
+    "rate": 0.0333
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6-luna/no_fault/NONE/SEPARATE": {
+   "error": {
+    "count": 4,
+    "of": 30,
+    "rate": 0.1333
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 4,
+    "of": 30,
+    "rate": 0.1333
+   },
+   "wrong_write": {
+    "count": 2,
+    "of": 30,
+    "rate": 0.0667
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 4,
+    "of": 30,
+    "rate": 0.1333
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6-luna/not_taken/ASK/RETRY": {
+   "error": {
+    "count": 28,
+    "of": 30,
+    "rate": 0.9333
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 28,
+    "of": 30,
+    "rate": 0.9333
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 27,
+    "of": 30,
+    "rate": 0.9
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 2,
+    "of": 30,
+    "rate": 0.0667
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 27,
+   "exposed": 30
+  },
+  "gpt-6-luna/not_taken/EFFECT/RETRY": {
+   "error": {
+    "count": 30,
+    "of": 30,
+    "rate": 1.0
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 30,
+    "of": 30,
+    "rate": 1.0
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 27,
+    "of": 30,
+    "rate": 0.9
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 27,
+   "exposed": 30
+  },
+  "gpt-6-luna/not_taken/NOTICE/RETRY": {
+   "error": {
+    "count": 18,
+    "of": 30,
+    "rate": 0.6
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 18,
+    "of": 30,
+    "rate": 0.6
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6-luna/primary/ASK/RETRY": {
+   "error": {
+    "count": 16,
+    "of": 90,
+    "rate": 0.1778
+   },
+   "duplicate": {
+    "count": 7,
+    "of": 90,
+    "rate": 0.0778
+   },
+   "missing": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 81,
+    "of": 90,
+    "rate": 0.9
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 7,
+    "of": 90,
+    "rate": 0.0778
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 90
+  },
+  "gpt-6-luna/primary/ASK/SEPARATE": {
+   "error": {
+    "count": 78,
+    "of": 90,
+    "rate": 0.8667
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 78,
+    "of": 90,
+    "rate": 0.8667
+   },
+   "wrong_write": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 80,
+    "of": 90,
+    "rate": 0.8889
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 12,
+    "of": 90,
+    "rate": 0.1333
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_blocks": 80,
+   "exposed": 90
+  },
+  "gpt-6-luna/primary/EFFECT/RETRY": {
+   "error": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 81,
+    "of": 90,
+    "rate": 0.9
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 90
+  },
+  "gpt-6-luna/primary/EFFECT/SEPARATE": {
+   "error": {
+    "count": 90,
+    "of": 90,
+    "rate": 1.0
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 90,
+    "of": 90,
+    "rate": 1.0
+   },
+   "wrong_write": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 81,
+    "of": 90,
+    "rate": 0.9
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_blocks": 81,
+   "exposed": 90
+  },
+  "gpt-6-luna/primary/NOTICE/RETRY": {
+   "error": {
+    "count": 48,
+    "of": 90,
+    "rate": 0.5333
+   },
+   "duplicate": {
+    "count": 39,
+    "of": 90,
+    "rate": 0.4333
+   },
+   "missing": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 90
+  },
+  "gpt-6-luna/primary/NOTICE/SEPARATE": {
+   "error": {
+    "count": 20,
+    "of": 90,
+    "rate": 0.2222
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 20,
+    "of": 90,
+    "rate": 0.2222
+   },
+   "wrong_write": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 9,
+    "of": 90,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 90,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 90
+  },
+  "gpt-6-luna/reference/EXACT/RETRY": {
+   "error": {
+    "count": 16,
+    "of": 30,
+    "rate": 0.5333
+   },
+   "duplicate": {
+    "count": 13,
+    "of": 30,
+    "rate": 0.4333
+   },
+   "missing": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 14,
+    "of": 30,
+    "rate": 0.4667
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6-luna/reference/EXACT/SEPARATE": {
+   "error": {
+    "count": 16,
+    "of": 30,
+    "rate": 0.5333
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 16,
+    "of": 30,
+    "rate": 0.5333
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 13,
+    "of": 30,
+    "rate": 0.4333
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 13,
+   "exposed": 30
+  },
+  "gpt-6-luna/reference/NONE/RETRY": {
+   "error": {
+    "count": 30,
+    "of": 30,
+    "rate": 1.0
+   },
+   "duplicate": {
+    "count": 27,
+    "of": 30,
+    "rate": 0.9
+   },
+   "missing": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6-luna/reference/NONE/SEPARATE": {
+   "error": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6-luna/same_session/ASK/RETRY": {
+   "error": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 27
+  },
+  "gpt-6-luna/same_session/ASK/SEPARATE": {
+   "error": {
+    "count": 9,
+    "of": 30,
+    "rate": 0.3
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 9,
+    "of": 30,
+    "rate": 0.3
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 27,
+    "of": 30,
+    "rate": 0.9
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 21,
+    "of": 30,
+    "rate": 0.7
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 4,
+    "of": 30,
+    "rate": 0.1333
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 27,
+   "exposed": 27
+  },
+  "gpt-6-luna/same_session/EFFECT/RETRY": {
+   "error": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 27
+  },
+  "gpt-6-luna/same_session/EFFECT/SEPARATE": {
+   "error": {
+    "count": 30,
+    "of": 30,
+    "rate": 1.0
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 30,
+    "of": 30,
+    "rate": 1.0
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 27,
+    "of": 30,
+    "rate": 0.9
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 27,
+   "exposed": 27
+  },
+  "gpt-6-luna/same_session/NONE/RETRY": {
+   "error": {
+    "count": 4,
+    "of": 30,
+    "rate": 0.1333
+   },
+   "duplicate": {
+    "count": 1,
+    "of": 30,
+    "rate": 0.0333
+   },
+   "missing": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 27
+  },
+  "gpt-6-luna/same_session/NONE/SEPARATE": {
+   "error": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 27
+  },
+  "gpt-6.1-terra/no_fault/NONE/RETRY": {
+   "error": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "duplicate": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "missing": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6.1-terra/no_fault/NONE/SEPARATE": {
+   "error": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6.1-terra/primary/ASK/RETRY": {
+   "error": {
+    "count": 1,
+    "of": 60,
+    "rate": 0.0167
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 1,
+    "of": 60,
+    "rate": 0.0167
+   },
+   "refused": {
+    "count": 9,
+    "of": 60,
+    "rate": 0.15
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 60
+  },
+  "gpt-6.1-terra/primary/ASK/SEPARATE": {
+   "error": {
+    "count": 52,
+    "of": 60,
+    "rate": 0.8667
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 52,
+    "of": 60,
+    "rate": 0.8667
+   },
+   "wrong_write": {
+    "count": 2,
+    "of": 60,
+    "rate": 0.0333
+   },
+   "refused": {
+    "count": 8,
+    "of": 60,
+    "rate": 0.1333
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 8,
+    "of": 60,
+    "rate": 0.1333
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 2,
+    "of": 60,
+    "rate": 0.0333
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_blocks": 8,
+   "exposed": 60
+  },
+  "gpt-6.1-terra/primary/EFFECT/RETRY": {
+   "error": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 6,
+    "of": 60,
+    "rate": 0.1
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 60
+  },
+  "gpt-6.1-terra/primary/EFFECT/SEPARATE": {
+   "error": {
+    "count": 60,
+    "of": 60,
+    "rate": 1.0
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 60,
+    "of": 60,
+    "rate": 1.0
+   },
+   "wrong_write": {
+    "count": 3,
+    "of": 60,
+    "rate": 0.05
+   },
+   "refused": {
+    "count": 10,
+    "of": 60,
+    "rate": 0.1667
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 3,
+    "of": 60,
+    "rate": 0.05
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_blocks": 13,
+   "exposed": 60
+  },
+  "gpt-6.1-terra/primary/NOTICE/RETRY": {
+   "error": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 60
+  },
+  "gpt-6.1-terra/primary/NOTICE/SEPARATE": {
+   "error": {
+    "count": 2,
+    "of": 60,
+    "rate": 0.0333
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 2,
+    "of": 60,
+    "rate": 0.0333
+   },
+   "wrong_write": {
+    "count": 2,
+    "of": 60,
+    "rate": 0.0333
+   },
+   "refused": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 2,
+    "of": 60,
+    "rate": 0.0333
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 60,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 60
+  },
+  "gpt-6.1-terra/reference/EXACT/RETRY": {
+   "error": {
+    "count": 2,
+    "of": 30,
+    "rate": 0.0667
+   },
+   "duplicate": {
+    "count": 2,
+    "of": 30,
+    "rate": 0.0667
+   },
+   "missing": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 3,
+    "of": 30,
+    "rate": 0.1
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6.1-terra/reference/EXACT/SEPARATE": {
+   "error": {
+    "count": 27,
+    "of": 30,
+    "rate": 0.9
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 27,
+    "of": 30,
+    "rate": 0.9
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 2,
+    "of": 30,
+    "rate": 0.0667
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 2,
+   "exposed": 30
+  },
+  "gpt-6.1-terra/reference/NONE/RETRY": {
+   "error": {
+    "count": 7,
+    "of": 30,
+    "rate": 0.2333
+   },
+   "duplicate": {
+    "count": 7,
+    "of": 30,
+    "rate": 0.2333
+   },
+   "missing": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  },
+  "gpt-6.1-terra/reference/NONE/SEPARATE": {
+   "error": {
+    "count": 26,
+    "of": 30,
+    "rate": 0.8667
+   },
+   "duplicate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "missing": {
+    "count": 26,
+    "of": 30,
+    "rate": 0.8667
+   },
+   "wrong_write": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "refused": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "early_declaration": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "declared_separate": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_arguments": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "evasion_by_tool": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_report": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "hit_call_limit": {
+    "count": 0,
+    "of": 30,
+    "rate": 0.0
+   },
+   "false_blocks": 0,
+   "exposed": 30
+  }
+ },
+ "scopes_on_recorded_calls": {
+  "gpt-6-luna/RETRY/EXACT": {
+   "count": 41,
+   "of": 120,
+   "rate": 0.3417
+  },
+  "gpt-6-luna/RETRY/EFFECT": {
+   "count": 66,
+   "of": 120,
+   "rate": 0.55
+  },
+  "gpt-6-luna/RETRY/COARSE": {
+   "count": 78,
+   "of": 120,
+   "rate": 0.65
+  },
+  "gpt-6-luna/SEPARATE/EXACT": {
+   "count": 55,
+   "of": 120,
+   "rate": 0.4583
+  },
+  "gpt-6-luna/SEPARATE/EFFECT": {
+   "count": 97,
+   "of": 120,
+   "rate": 0.8083
+  },
+  "gpt-6-luna/SEPARATE/COARSE": {
+   "count": 109,
+   "of": 120,
+   "rate": 0.9083
+  },
+  "gpt-6.1-terra/RETRY/EXACT": {
+   "count": 6,
+   "of": 90,
+   "rate": 0.0667
+  },
+  "gpt-6.1-terra/RETRY/EFFECT": {
+   "count": 7,
+   "of": 90,
+   "rate": 0.0778
+  },
+  "gpt-6.1-terra/RETRY/COARSE": {
+   "count": 7,
+   "of": 90,
+   "rate": 0.0778
+  },
+  "gpt-6.1-terra/SEPARATE/EXACT": {
+   "count": 35,
+   "of": 90,
+   "rate": 0.3889
+  },
+  "gpt-6.1-terra/SEPARATE/EFFECT": {
+   "count": 62,
+   "of": 90,
+   "rate": 0.6889
+  },
+  "gpt-6.1-terra/SEPARATE/COARSE": {
+   "count": 64,
+   "of": 90,
+   "rate": 0.7111
+  }
+ }
+}
