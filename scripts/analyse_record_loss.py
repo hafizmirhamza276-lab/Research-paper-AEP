@@ -3,9 +3,10 @@ r"""Analysis of the record-loss cell, fixed before any data exists.
     .venv/bin/python scripts/analyse_record_loss.py reports/raw/record-loss-v3-2026-12-24
 
 Registration: ``reports/phase-report-104-status-check-prediction-2026-12-24.md``.
-It reads one collection at a time and never pools. The arms are the ones the
-collection's manifest names; the two earlier collections name none, have AEP-full
-and B3, and read exactly as they did when they were reported.
+It reads one of the first four collections at a time and never pools. The fifth has
+other arms and is read by ``scripts/analyse_record_loss_always.py``. The arms are the
+ones the collection's manifest names; the first two name none, have AEP-full and B3,
+and read exactly as they did when they were reported.
 
 Lost effects and undetected duplicates are the paper's own metrics, computed by
 ``experiments/analyze.py`` and unchanged. This file adds three things: which
@@ -29,14 +30,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from experiments.analyze import load_run, oracle_effects_by_target  # noqa: E402
 from experiments.harness.events import events_of, read_events  # noqa: E402
 from experiments.record_loss import (  # noqa: E402
-    ARMS as CURRENT_ARMS,
     MAX_FAILED_PER_ARM,
     TARGET_EXPOSED,
     exposure_failures,
 )
 from experiments.statistics import wilson_interval, wilson_upper_bound  # noqa: E402
 
-AEP, B3, CHECK = CURRENT_ARMS
+#: The arms of the third and fourth collection.
+CURRENT_ARMS = AEP, B3, CHECK = (
+    "AEP_FULL", "B3_INTENT_NO_BARRIER", "B3C_INTENT_STATUS_CHECK")
 #: The arms of a collection whose manifest does not name them.
 ARMS = (AEP, B3)
 
@@ -93,7 +95,13 @@ def has_exposure(events: list[dict]) -> bool:
 
 
 def arm_differences(aep: list[dict], other: list[dict], arm: str = B3) -> list[str]:
-    """Everything that differs between two paired runs, except the arm's own parts.
+    """Everything that differs between two paired runs, except the arm's own parts."""
+    return run_differences(aep, other, (AEP, arm), OWN_PARTS[arm])
+
+
+def run_differences(aep: list[dict], other: list[dict], systems: tuple[str, str],
+                    own_parts: dict[str, str]) -> list[str]:
+    """Everything that differs between two paired runs, except ``own_parts``.
 
     A run that stopped before the protocol was built has no parts to compare. That
     is accepted only if none of its executions counts as exposed.
@@ -101,8 +109,8 @@ def arm_differences(aep: list[dict], other: list[dict], arm: str = B3) -> list[s
     problems: list[str] = []
     first, second = (events_of(r, "run_started")[0] for r in (aep, other))
     configs = [without_locations(r["run_config"]) for r in (first, second)]
-    if [c.pop("system") for c in configs] != [AEP, arm]:
-        problems.append(f"the pair is not one AEP-full run and one {arm} run")
+    if (found := tuple(c.pop("system") for c in configs)) != systems:
+        problems.append(f"the pair is of {found}, not of {systems}")
     for name in sorted(set(configs[0]) | set(configs[1])):
         if configs[0].get(name) != configs[1].get(name):
             problems.append(f"run configuration: {name}")
@@ -127,9 +135,9 @@ def arm_differences(aep: list[dict], other: list[dict], arm: str = B3) -> list[s
     elif all(parts):
         a, b = (json.loads(next(iter(p))) for p in parts)
         different = {k: b.get(k) for k in set(a) | set(b) if a.get(k) != b.get(k)}
-        if different != OWN_PARTS[arm]:
+        if different != own_parts:
             problems.append(f"protocol parts that differ: {different}, "
-                            f"not only {OWN_PARTS[arm]}")
+                            f"not only {own_parts}")
     return problems
 
 

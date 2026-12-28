@@ -150,6 +150,12 @@ class RunConfig:
     #: with a no-declaration run of the same configuration.
     declared_capability: str | None = None
 
+    # -- phase 107 ---------------------------------------------------------
+    #: After recovery, run an execution again whose worker died before it wrote an
+    #: intent (``runner.rerun_never_started``). Off for every earlier collection, and
+    #: *excluded* from ``_body()`` when off, so that no ``config_digest`` moves.
+    rerun_never_started: bool = False
+
     # -- validation --------------------------------------------------------
 
     def __post_init__(self) -> None:
@@ -213,6 +219,22 @@ class RunConfig:
                     f"valid ReconciliationCapability; permitted: "
                     f"{[m.value for m in ReconciliationCapability]}"
                 ) from None
+
+        if self.rerun_never_started:
+            # "No intent, therefore no call" holds only while the store keeps what
+            # it accepted, and only for a system that waits until it has.
+            if not (self.descriptor.has_recovery_service
+                    and self.descriptor.uses_durability_barrier):
+                raise ValueError(
+                    "rerun_never_started needs a system that writes a durable intent "
+                    f"before every call; {self.system.value} does not"
+                )
+            if self.redis_kill_point or self.redis_restarts or self.partition_seconds:
+                raise ValueError(
+                    "rerun_never_started is only safe when nothing but the worker "
+                    "fails: with a fault of the store, a missing intent does not "
+                    "show that no call was sent"
+                )
 
         # Raises KeyError on a typo rather than silently running without a
         # crash, CrashPointNotApplicable when this system has no such moment,
@@ -278,6 +300,8 @@ class RunConfig:
             # existing config_digest is byte-identical.  It is included when
             # set, which makes a declared-capability run's digest distinct.
             if entry.name == "declared_capability" and self.declared_capability is None:
+                continue
+            if entry.name == "rerun_never_started" and not self.rerun_never_started:
                 continue
             value = getattr(self, entry.name)
             body[entry.name] = value.value if hasattr(value, "value") else value

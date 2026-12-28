@@ -748,3 +748,17 @@ paper-icml/.*.stage.*
 !reports/raw/record-loss-v2-2026-12-23/**/ground_truth.sqlite3
 !reports/raw/record-loss-v3-2026-12-24/**/ground_truth.sqlite3
 !reports/raw/record-loss-v4-2026-12-28/**/ground_truth.sqlite3
+!reports/raw/record-loss-v5-2026-12-28/**/ground_truth.sqlite3
+
+# Phase 107, B4c and B4r. As for phase 53: the plan, the progress log and the analysis
+# are tracked, the raw runs are not.
+!experiments/results/reviewer-baselines-2026-12-28/
+experiments/results/reviewer-baselines-2026-12-28/*
+!experiments/results/reviewer-baselines-2026-12-28/matrix-plan.json
+!experiments/results/reviewer-baselines-2026-12-28/matrix-plan.txt
+!experiments/results/reviewer-baselines-2026-12-28/matrix-progress.jsonl
+!experiments/results/reviewer-baselines-2026-12-28/analysis/
+experiments/results/reviewer-baselines-2026-12-28/analysis/*
+!experiments/results/reviewer-baselines-2026-12-28/analysis/coverage.json
+!experiments/results/reviewer-baselines-2026-12-28/analysis/per-cell-metrics.csv
+!experiments/results/reviewer-baselines-2026-12-28/analysis/per-execution.csv

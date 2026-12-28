@@ -165,6 +165,9 @@ DEFERRED_BASELINE_SYSTEMS = frozenset(
         "B2_CAS_ONLY",
         "B4_DURABLE_WORKFLOW",
         "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE",
+        # Phase 107. The same positions as B4; not collected at that point.
+        "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN",
+        "B4R_DURABLE_WORKFLOW_READBACK",
     }
 )
 

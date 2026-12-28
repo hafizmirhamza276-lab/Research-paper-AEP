@@ -43,12 +43,18 @@ strategy*, which is what the related-work section needs.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
+from aep_core.core.connector_contract import ReadbackResult
 from aep_core.core.intent_workflow import ConnectorPolicy
 from aep_core.core.locks import DistributedLockManager
-from aep_core.core.request_binding import EndpointProfile, ExactMutationRequest
+from aep_core.core.request_binding import (
+    EndpointProfile,
+    ExactMutationRequest,
+    ReconciliationContext,
+)
 
 from experiments.baselines.common import (
     DEFAULT_RECORD_TTL_SECONDS,
@@ -60,6 +66,7 @@ from experiments.baselines.common import (
     STATUS_SCHEDULED,
     STATUS_TIMED_OUT,
     STATUS_TO_CLASS,
+    STATUS_UNKNOWN,
     CheckpointMixin,
     Transmitter,
     Verdict,
@@ -91,12 +98,25 @@ ACTIVITY_COMPLETED = "activity_completed"
 ACTIVITY_TIMED_OUT = "activity_timed_out"
 
 #: The outcome word an engine records for a completed activity, keyed by the
-#: verdict the activity returned.
+#: verdict the activity returned. An ambiguous one gets ``no_answer_status``.
 _VERDICT_STATUS = {
     Verdict.APPLIED: STATUS_APPLIED,
     Verdict.REFUSED: STATUS_REFUSED,
-    Verdict.AMBIGUOUS: STATUS_FAILED,
 }
+
+#: What B4r concludes from the provider's answer. ``CONFLICT`` means more than one
+#: application was found: the effect exists, and another call could only add one.
+_READBACK_VERDICT = {
+    ReadbackResult.APPLIED: Verdict.APPLIED,
+    ReadbackResult.CONFLICT: Verdict.APPLIED,
+    ReadbackResult.NOT_APPLIED: Verdict.REFUSED,
+    ReadbackResult.UNKNOWN: Verdict.AMBIGUOUS,
+}
+
+
+def call_reference(execution_id: str, step_id: str) -> str:
+    """The reference B4r sends. The same for every attempt, so all can be found."""
+    return hashlib.sha256(f"{execution_id}|{step_id}".encode("utf-8")).hexdigest()
 
 
 def history_key(execution_id: str) -> str:
@@ -120,7 +140,9 @@ async def read_history(redis_client, execution_id: str) -> list[dict[str, Any]]:
 class DurableWorkflowRunner(CheckpointMixin):
     """Replay the history; run what is not yet recorded; append what happens.
 
-    One constructor argument decides whether this is B4 or B4b.
+    One constructor argument decides whether this is B4 or B4b, and one more each
+    makes B4b into B4c (``records_unknown``) or B4 into B4r
+    (``reads_back_before_retry``).
     ``activity_maximum_attempts`` is Temporal's Retry Policy field of the same
     name: ``None`` is its documented default (unlimited), and ``1`` is its
     documented at-most-once setting. Everything else -- the history, the
@@ -141,6 +163,8 @@ class DurableWorkflowRunner(CheckpointMixin):
         barrier: Any,
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
         activity_maximum_attempts: int | None = UNLIMITED_ACTIVITY_ATTEMPTS,
+        records_unknown: bool = False,
+        reads_back_before_retry: bool = False,
         system: SystemId = SYSTEM,
         lease_wait_seconds: float | None = None,
         crash_injector: Any = None,
@@ -155,6 +179,9 @@ class DurableWorkflowRunner(CheckpointMixin):
                 "vendor default of unlimited"
             )
         self.activity_maximum_attempts = activity_maximum_attempts
+        self.no_answer_status = STATUS_UNKNOWN if records_unknown else STATUS_FAILED
+        self.timeout_status = STATUS_UNKNOWN if records_unknown else STATUS_TIMED_OUT
+        self.reads_back_before_retry = reads_back_before_retry
         self.system = system
         self.redis = redis_client
         self.lock_manager = lock_manager
@@ -200,6 +227,27 @@ class DurableWorkflowRunner(CheckpointMixin):
             )
         if not durable:
             raise RuntimeError("B4's history append was not acknowledged durable")
+
+    async def _ask_the_provider(self, execution_id: str, step_id: str) -> Verdict:
+        """B4r's read-back. No answer, or an answer that settles nothing, is ambiguous."""
+        reference = call_reference(execution_id, step_id)
+        context = ReconciliationContext(
+            execution_id=execution_id,
+            step_id=step_id,
+            intent_id=reference,
+            correlation_id=reference,
+            connector_operation=self.profile.connector_operation,
+            redacted_target="redacted",
+            request_fingerprint=reference,
+            attempt_count=0,
+        )
+        try:
+            observation = await self.connector.read_back(
+                context=context, readback_timeout=self.policy.client_timeout_seconds
+            )
+        except Exception:  # noqa: BLE001 -- as in transmit_once
+            return Verdict.AMBIGUOUS
+        return _READBACK_VERDICT[observation.result]
 
     async def execute(
         self,
@@ -248,8 +296,8 @@ class DurableWorkflowRunner(CheckpointMixin):
                 return ExecutionOutcome(
                     system=self.system,
                     execution_id=execution_id,
-                    status=STATUS_TIMED_OUT,
-                    outcome_class=STATUS_TO_CLASS[STATUS_TIMED_OUT],
+                    status=self.timeout_status,
+                    outcome_class=STATUS_TO_CLASS[self.timeout_status],
                     dispatch_attempts=0,
                 )
 
@@ -275,7 +323,7 @@ class DurableWorkflowRunner(CheckpointMixin):
                         "event": ACTIVITY_TIMED_OUT,
                         "step_id": step_id,
                         "attempt": len(scheduled),
-                        "status": STATUS_TIMED_OUT,
+                        "status": self.timeout_status,
                         "reason": "activity_maximum_attempts_exhausted",
                         "activity_maximum_attempts": budget,
                     },
@@ -283,8 +331,8 @@ class DurableWorkflowRunner(CheckpointMixin):
                 return ExecutionOutcome(
                     system=self.system,
                     execution_id=execution_id,
-                    status=STATUS_TIMED_OUT,
-                    outcome_class=STATUS_TO_CLASS[STATUS_TIMED_OUT],
+                    status=self.timeout_status,
+                    outcome_class=STATUS_TO_CLASS[self.timeout_status],
                     dispatch_attempts=0,
                 )
             await self._append(
@@ -308,20 +356,31 @@ class DurableWorkflowRunner(CheckpointMixin):
                 if budget is None
                 else min(self.max_attempts, budget - len(scheduled))
             )
-            for _ in range(in_process_attempts):
+            ask = self.reads_back_before_retry
+            for number in range(in_process_attempts):
+                # Before every attempt but the first one ever scheduled.
+                if ask and (number or scheduled):
+                    verdict = await self._ask_the_provider(execution_id, step_id)
+                    if verdict is Verdict.APPLIED:
+                        break
                 await self._checkpoint("BEFORE_REQUEST_TRANSMISSION")
                 attempts += 1
                 verdict = await transmit_once(
                     self.connector,
                     exact_request_bytes=payload,
-                    client_reference=None,
+                    client_reference=(
+                        call_reference(execution_id, step_id) if ask else None
+                    ),
                     client_timeout=self.policy.client_timeout_seconds,
                 )
                 await self._checkpoint("AFTER_RESPONSE_BEFORE_RECORD")
                 if verdict is not Verdict.AMBIGUOUS:
                     break
 
-            status = _VERDICT_STATUS[verdict]
+            if ask and verdict is Verdict.AMBIGUOUS:  # the last attempt's answer
+                verdict = await self._ask_the_provider(execution_id, step_id)
+
+            status = _VERDICT_STATUS.get(verdict, self.no_answer_status)
             await self._append(
                 execution_id,
                 {
@@ -350,7 +409,7 @@ async def classify(
 ) -> ExecutionOutcome:
     """What the engine's history says about one execution.
 
-    Serves B4 and B4b, whose histories are the same shape. ``system`` is
+    Serves B4 and its variants, whose histories are the same shape. ``system`` is
     passed rather than read from a module constant so that a B4b result is
     never attributed to B4 in a table that pools by system name.
 
@@ -390,12 +449,17 @@ async def classify(
             ),
             dispatch_attempts=int(completed[-1].get("dispatch_attempts", 0)),
         )
-    if any(event.get("event") == ACTIVITY_TIMED_OUT for event in events):
+    timed_out = [event for event in events if event.get("event") == ACTIVITY_TIMED_OUT]
+    if timed_out:
+        # B4b always writes ``STATUS_TIMED_OUT`` here, and B4c ``STATUS_UNKNOWN``.
+        status = str(timed_out[-1].get("status", STATUS_TIMED_OUT))
         return ExecutionOutcome(
             system=system,
             execution_id=execution_id,
-            status=STATUS_TIMED_OUT,
-            outcome_class=STATUS_TO_CLASS[STATUS_TIMED_OUT],
+            status=status,
+            outcome_class=STATUS_TO_CLASS.get(
+                status, OutcomeClass.UNVERIFIED_FAILURE
+            ),
             dispatch_attempts=0,
         )
     return ExecutionOutcome(

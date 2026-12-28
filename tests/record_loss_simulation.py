@@ -10,7 +10,14 @@ dm-flakey or ext4**, and Redis keeps accepting writes, which it does not do for
 long on a failing disk. For the same reason Redis's persistence status stays "ok"
 here forever, so this says nothing about the status check's result either.
 
-CASES: stress (ROUNDS is then the number of cycles, and no protocol runs), normal,
+On a Redis with ``appendfsync always`` the switch holds every write back and Redis is
+killed half a second later, while the intent is waiting for its answer. The client then
+sees what it sees when the real Redis ends. That Redis does end, and with status 1, is
+not shown here: the stress run on the real device shows it. The analysis therefore reads
+a rehearsal as NO_LOSS_FOR_ANOTHER_REASON.
+
+CASES: stress (ROUNDS is then the number of cycles, and no protocol runs; the third
+cycle is the first with ``always`` and fails here, because it demands the real exit), normal,
 not-armed (the switch does nothing), survives (the device claims to fail but keeps
 the record).
 """
@@ -44,11 +51,20 @@ class SimulatedDevice:
         self.block = marker
         return "written"
 
+    @staticmethod
+    def redis(*command: str) -> str:
+        return subprocess.run(["docker", "exec", cell.CONTAINER, "redis-cli", *command],
+                              check=True, capture_output=True, text=True).stdout
+
     def arm(self) -> dict:
         before = self.write("A")
         if self.case != "not-armed":
-            subprocess.run(["docker", "exec", cell.CONTAINER, "redis-cli", "CONFIG", "SET",
-                            "appendfsync", "no"], check=True, capture_output=True)
+            if "always" in self.redis("CONFIG", "GET", "appendfsync"):
+                self.redis("CLIENT", "PAUSE", "60000", "WRITE")
+                subprocess.Popen(["sh", "-c", f"sleep 0.5; docker kill {cell.CONTAINER}"],
+                                 stdout=subprocess.DEVNULL)
+            else:
+                self.redis("CONFIG", "SET", "appendfsync", "no")
             shutil.copytree(self.top / "redis", self.top / "at-switch")
             self.armed = True
         return {"before": before, "after": self.write("B")}

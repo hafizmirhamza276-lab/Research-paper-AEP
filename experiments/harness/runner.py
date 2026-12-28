@@ -437,6 +437,122 @@ async def wait_until_settled(
 
 
 # ===========================================================================
+# Running an execution again that never started (phase 107)
+# ===========================================================================
+
+
+def worker_events(config: RunConfig) -> list[dict[str, Any]]:
+    return [
+        record
+        for shard in sorted(config.results_dir.glob("events-worker-*.jsonl"))
+        for record in read_events(shard)
+    ]
+
+
+async def why_not_again(
+    config: RunConfig,
+    store: IntentLedgerStore,
+    execution_id: str,
+    events: Sequence[dict[str, Any]],
+) -> str | None:
+    """``None`` if this crashed execution may be run again, else the reason.
+
+    An intent is written, and acknowledged durable, before any byte of a call. While
+    only workers die, the store keeps it. So "no intent" means "no call", and running
+    the execution again cannot send a second one. Two things are checked beyond that:
+
+    * The dead worker's lease must be gone *before* the intent is looked for. A write of
+      its own that arrived later would be refused, because it carries that lease.
+    * The run log must show no call. This is the harness's evidence and not the
+      protocol's. If the two disagree the protocol is broken, and the execution stays
+      as it is, so that the disagreement is counted.
+
+    Anything unclear is a reason not to.
+    """
+
+    async def intent() -> str | None:
+        try:
+            state = await store.get_execution(execution_id)
+        except Exception as error:  # noqa: BLE001 -- unreadable is not absent
+            return f"state unreadable: {type(error).__name__}"
+        if state is None:
+            return "no state"
+        return "intent exists" if state.intent_ledger else None
+
+    if reason := await intent():
+        return reason
+    deadline = time.monotonic() + config.lock_ttl_seconds + 5.0
+    while await store.redis.exists(f"aep:lock:{execution_id}"):
+        if time.monotonic() > deadline:
+            return "lease still held"
+        await asyncio.sleep(0.5)
+    if reason := await intent():
+        return reason
+    mine = [r["event"] for r in events if r.get("execution_id") == execution_id]
+    if "provider_request_transmitted" in mine:
+        return "a call was sent without an intent"
+    if mine.count("execution_started") != 1:
+        return "not started exactly once"
+    return None
+
+
+def run_again(
+    config: RunConfig, worker_index: int, indices: Sequence[int], log: EventLog
+) -> None:
+    """One worker, without a crash, for the named executions of one slot."""
+    slot = f"events-worker-{worker_index}-attempt-"
+    attempt = 1 + len(list(config.results_dir.glob(f"{slot}*.jsonl")))
+    log.emit("worker_spawned_again", worker_index=worker_index, attempt=attempt,
+             execution_indices=list(indices))
+    command = [sys.executable, "-m", worker_module.__name__,
+               "--run-config", str(config.results_dir / "run-config.json"),
+               "--worker-index", str(worker_index), "--attempt", str(attempt)]
+    for index in indices:
+        command += ["--only-index", str(index)]
+    process = subprocess.run(command, cwd=str(REPO_ROOT),
+                             env=worker_environment(config, []), capture_output=True)
+    stderr = process.stderr.decode(errors="replace")
+    log.emit("worker_exited", worker_index=worker_index, attempt=attempt,
+             exit_status=process.returncode, stderr_tail=stderr[-2000:])
+    shard = config.results_dir / f"{slot}{attempt}.jsonl"
+    events = read_events(shard) if shard.is_file() else []
+    started = [r["execution_index"] for r in events if r["event"] == "execution_started"]
+    if started != list(indices) or events[-1]["event"] != "worker_finished":
+        raise RunAborted(
+            f"worker {worker_index} did not run {list(indices)} again "
+            f"(exit {process.returncode}, started {started}):\n{stderr[-4000:]}"
+        )
+
+
+async def rerun_never_started(
+    config: RunConfig, store: IntentLedgerStore, log: EventLog
+) -> list[str]:
+    """Run each crashed execution again that left no intent and sent no call.
+
+    Once, after recovery, and without a second crash: what a supervisor does for the
+    systems with ``REEXECUTE_CRASHED``, limited to the case in which it is safe here.
+    Returns the execution ids.
+    """
+    events = worker_events(config)
+    crashed = {r["execution_id"] for r in events if r["event"] == "crash_injected"}
+    again: dict[int, list[Any]] = {}
+    for item in plan_workload(config):
+        if item.execution_id not in crashed:
+            continue
+        reason = await why_not_again(config, store, item.execution_id, events)
+        log.emit("rerun_decision", execution_id=item.execution_id,
+                 run_again=reason is None, reason=reason)
+        if reason is None:
+            again.setdefault(item.worker_index, []).append(item)
+    await asyncio.gather(*(
+        asyncio.to_thread(run_again, config, worker_index,
+                          [item.execution_index for item in items], log)
+        for worker_index, items in again.items()
+    ))
+    return [item.execution_id for items in again.values() for item in items]
+
+
+# ===========================================================================
 # The run
 # ===========================================================================
 
@@ -515,6 +631,12 @@ def assert_run_is_not_empty(records, planned: int) -> None:
 
 
 async def execute_run(config: RunConfig) -> dict[str, Any]:
+    if config.rerun_never_started:
+        from experiments.harness.agent_loop import is_agent_mode
+
+        if is_agent_mode():
+            raise RunAborted("rerun_never_started is for scripted runs: in agent "
+                             "mode the agent decides what is sent again")
     config.results_dir.mkdir(parents=True, exist_ok=True)
     discarded = discard_stale_shards(config)
     config_path = config.results_dir / "run-config.json"
@@ -556,6 +678,7 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
     poisoned_ids: list[str] = []
     settled = False
     removed = 0
+    run_again_ids: list[str] = []
     # Initialised here (before try) so the finally block can always stop the
     # pump even when an exception is raised before the pump is started. The
     # hook is kept alongside the task so its HTTP client is guaranteed to be
@@ -749,6 +872,13 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
             # baseline run's wall time.
             settled = True
             log.emit("settling_skipped", system=config.system.value)
+        if config.rerun_never_started:
+            run_again_ids = await rerun_never_started(config, store, log)
+            if run_again_ids:
+                # A second attempt can time out too, and recovery is still running.
+                settled = await wait_until_settled(
+                    config, store, execution_ids, log, recovery_process
+                )
         log.emit("settled", settled=settled)
 
         # Stop the foreign-writer pump now that settling is complete.
@@ -871,6 +1001,9 @@ async def execute_run(config: RunConfig) -> dict[str, Any]:
             [record for record in records if record.get("event") == "crash_injected"]
         ),
     }
+
+    if config.rerun_never_started:
+        extra["run_again"] = run_again_ids
 
     # N1 oracle: only when the run declares a capability.
     if declared_cap is not None:

@@ -87,6 +87,14 @@ INTENT_SYSTEMS = (
     SystemId.B3C_INTENT_STATUS_CHECK,
 )
 
+#: The systems that are ``DurableWorkflowRunner``.
+DURABLE_WORKFLOW_SYSTEMS = (
+    SystemId.B4_DURABLE_WORKFLOW,
+    SystemId.B4B_DURABLE_WORKFLOW_AT_MOST_ONCE,
+    SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,
+    SystemId.B4R_DURABLE_WORKFLOW_READBACK,
+)
+
 VAULT_KEY_ID = "eval-vault-key-1"
 COMMITMENT_KEY_ID = "eval-commitment-key-1"
 
@@ -401,14 +409,13 @@ def build_system(
             storage_adapter=RedisStorageAdapter(redis_client),
             **shared,
         )
-    if system in (
-        SystemId.B4_DURABLE_WORKFLOW,
-        SystemId.B4B_DURABLE_WORKFLOW_AT_MOST_ONCE,
-    ):
-        # One class, two retry policies. B4b's Maximum Attempts = 1 is read
+    if system in DURABLE_WORKFLOW_SYSTEMS:
+        # One class for the family. B4b's Maximum Attempts = 1 is read
         # from the descriptor's `redispatches_on_replay`, so "B4b does not
         # re-send" is the same fact the paper's system table prints rather
-        # than a second, independently maintained switch.
+        # than a second, independently maintained switch. The other two switches
+        # come from the same table for the same reason: only B4c can declare that
+        # it does not know, and only B4r sends a reference, which it does to ask.
         return b4_durable_workflow.DurableWorkflowRunner(
             lock_manager=lock_manager,
             barrier=RealWaitAofDurabilityBarrier(),
@@ -418,6 +425,8 @@ def build_system(
                 if config.descriptor.redispatches_on_replay
                 else 1
             ),
+            records_unknown=config.descriptor.can_declare_ambiguity,
+            reads_back_before_retry=config.descriptor.sends_client_reference,
             **shared,
         )
     raise KeyError(f"no runner is registered for {system}")
@@ -458,10 +467,7 @@ async def classify_execution(config, redis_client, execution_id: str):
             intent_id=intent.intent_id,
         )
 
-    if system in (
-        SystemId.B4_DURABLE_WORKFLOW,
-        SystemId.B4B_DURABLE_WORKFLOW_AT_MOST_ONCE,
-    ):
+    if system in DURABLE_WORKFLOW_SYSTEMS:
         return await b4_durable_workflow.classify(
             redis_client, execution_id, system=system
         )

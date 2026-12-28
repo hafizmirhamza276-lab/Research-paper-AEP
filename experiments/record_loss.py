@@ -1,15 +1,13 @@
 r"""The record-loss cell: every execution loses its intent record.
 
-Registration: ``reports/phase-report-105-status-check-v2-prediction-2026-12-28.md``.
+Registration: ``reports/phase-report-107-reviewer-baselines-prediction-2026-12-28.md``.
 Started by ``scripts/record_loss_device.py``, which holds the only root
 privilege and answers six fixed words (build, arm, sham, probe, cycle, remove).
 Everything in this file runs as an ordinary user.
 
-This is the fourth collection. It repeats the third
-(``reports/raw/record-loss-v3-2026-12-24``), which stopped before its registered size
-after the computer had been suspended. The first (``reports/raw/record-loss-2026-12-22``)
-was stopped by the instrument, the second (``reports/raw/record-loss-v2-2026-12-23``) is
-complete and has two arms. Nothing is pooled.
+This is the fifth collection. It asks whether B3 still loses effects when Redis runs
+with ``appendfsync always``, and has two arms: B3 as before, and B3 on such a Redis.
+The four before it are in ``reports/raw/record-loss*``. Nothing is pooled.
 
 **One execution, one device, one fault.** Each execution gets a new filesystem
 and a new Redis. The device starts failing writes at the checkpoint just before
@@ -18,13 +16,19 @@ has been refused. When the execution has ended, and at least ``HOLD_SECONDS``
 after the switch, Redis is killed, the filesystem is unmounted and remounted,
 Redis restarts, recovery runs, and only then is the outcome read.
 
-**The arms are one code path.** The arm is a value in ``RunConfig``; nothing here
-branches on it. ``build_system`` turns it into the barrier. A barrier that keeps
-``records`` of what it read has them copied to the log.
+**The arms are one code path.** An arm is a system and a Redis setting; nothing here
+branches on the arm. ``build_system`` turns the system into the barrier. A barrier that
+keeps ``records`` of what it read has them copied to the log.
+
+**The canary is written only under ``everysec``.** Under ``always`` Redis exits at the
+first write that it cannot sync. A canary before the intent would be that write, and
+the protocol would never be tested.
 
 **Exposure is judged without the outcome.** :func:`exposure_failures` reads only
 device, Redis and ledger-placement evidence. It is given neither the arm nor
-whether an effect was applied.
+whether an effect was applied. Under ``always`` it also does not judge whether Redis
+accepted the intent or how Redis ended: that is what this collection asks, and a rule
+that demanded it would drop the executions that could refute the prediction.
 
 **A suspension stops the session.** :class:`HostClock` looks at the clocks before and
 after every execution, and at nothing else.
@@ -50,6 +54,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from redis.asyncio import Redis
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 from aep_core.core.intents import IntentLedgerStore
 from aep_core.core.locks import DistributedLockManager
@@ -80,14 +85,16 @@ from experiments.mock_api.supervisor import render_config, start_mock_api
 from experiments.run_matrix import FAULTS
 
 REPO = Path(__file__).resolve().parents[1]
-REGISTRATION = "reports/phase-report-105-status-check-v2-prediction-2026-12-28.md"
-RESULTS_ROOT = "reports/raw/record-loss-v4-2026-12-28"
+REGISTRATION = "reports/phase-report-107-reviewer-baselines-prediction-2026-12-28.md"
+RESULTS_ROOT = "reports/raw/record-loss-v5-2026-12-28"
 #: Where the root part, unchanged since phase 104, writes its log.
 SCRATCH = REPO / ".scratch" / "phase-104"
 CONF = REPO / "redis" / "phase2.conf"
 TEMPLATE = REPO / "experiments" / "configs" / "matrix.yaml"
 
-ARMS = ("AEP_FULL", "B3_INTENT_NO_BARRIER", "B3C_INTENT_STATUS_CHECK")
+ALWAYS_ARM = "B3_APPENDFSYNC_ALWAYS"
+ARMS = ("B3_INTENT_NO_BARRIER", ALWAYS_ARM)
+EVERYSEC, ALWAYS = "everysec", "always"
 SEED = 20260806
 RUNS_PER_ARM = 30
 EXECUTIONS_PER_RUN = 10
@@ -117,7 +124,8 @@ RECORD_TOKEN = "ABOUT_TO_FIRE"
 #: What must be committed and unmodified before a collection may start.
 FROZEN_PATHS = (REGISTRATION, "aep_core", "experiments", "redis/phase2.conf",
                 "scripts/record_loss_device.py", "scripts/control_record_loss.py",
-                "scripts/analyse_record_loss.py", "scripts/check_prereg_order.py",
+                "scripts/analyse_record_loss.py",
+                "scripts/analyse_record_loss_always.py", "scripts/check_prereg_order.py",
                 "reports/prereg-blobs.json")
 
 
@@ -233,17 +241,19 @@ class RedisBox:
     Runs as this user, so the append-only files can be read without root.
     """
 
-    def __init__(self, data: Path) -> None:
-        self.data = data
+    def __init__(self, data: Path, appendfsync: str = EVERYSEC) -> None:
+        self.data, self.appendfsync = data, appendfsync
 
     def create(self) -> None:
+        # The file says everysec. Without the option this is the command of before.
+        option = [] if self.appendfsync == EVERYSEC else ["--appendfsync", self.appendfsync]
         docker("create", "--pull", "never", "--name", CONTAINER, "--restart", "no",
                "--user", f"{os.getuid()}:{os.getgid()}",
                "--publish", f"127.0.0.1:{REDIS_PORT}:6379",
                "--mount", f"type=bind,src={self.data},dst=/data",
                "--mount", f"type=bind,src={CONF},"
                           "dst=/usr/local/etc/redis/redis.conf,readonly",
-               IMAGE, "redis-server", "/usr/local/etc/redis/redis.conf")
+               IMAGE, "redis-server", "/usr/local/etc/redis/redis.conf", *option)
 
     async def start(self) -> Redis:
         await asyncio.to_thread(docker, "start", CONTAINER)
@@ -279,6 +289,16 @@ class RedisBox:
                 raise InstrumentError("Redis did not stop")
             time.sleep(0.05)
         return state
+
+    def last_words(self) -> list[str]:
+        """What Redis logged about its append-only file as it ended, if anything."""
+        try:
+            done = subprocess.run(["docker", "logs", "--tail", "40", CONTAINER],
+                                  capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise InstrumentError(f"docker logs: {error}") from None
+        return [line for line in (done.stdout + done.stderr).splitlines()
+                if "Exiting" in line or "AOF" in line]
 
     def on_disk(self, token: str) -> bool:
         """Is ``token`` in any append-only file on the remounted filesystem?"""
@@ -322,7 +342,7 @@ class FaultPoint:
 
     switch: Callable[[], dict[str, Any]]
     wanted: str
-    write_canary: Callable[[], Any]
+    write_canary: Callable[[], Any] | None
     evidence: dict[str, Any]
     switched_at: float | None = field(default=None, init=False)
 
@@ -337,7 +357,8 @@ class FaultPoint:
                                  probe_after_switch=reply["after"])
             if (reply["before"], reply["after"]) != ("written", self.wanted):
                 raise InstrumentError(f"the switch did not take effect: {reply}")
-            self.evidence["canary_accepted"] = bool(await self.write_canary())
+            if self.write_canary is not None:
+                self.evidence["canary_accepted"] = bool(await self.write_canary())
         elif point.name == "AFTER_INTENT_CAS_BEFORE_DURABILITY_BARRIER":
             self.evidence["record_accepted"] = True
 
@@ -367,6 +388,30 @@ EXPECTED = {
 }
 
 
+#: Must have been observed, and is reported, but does not decide the exposure.
+REPORTED = "reported"
+
+#: The same table for a Redis with ``appendfsync always``. There is no canary. With the
+#: fault, what Redis did with the intent and how it ended are results; without it, Redis
+#: must behave as in the other arm.
+EXPECTED_ALWAYS = {
+    **{name: row for name, row in EXPECTED.items() if not name.startswith("canary_")},
+    "settings": ("yes always", "yes always", "Redis settings differ"),
+    "record_accepted": (REPORTED, True, "the intent was never written"),
+    "record_in_memory": (REPORTED, True, "Redis did not hold the intent before the kill"),
+    "exit_code": (REPORTED, "137", "Redis was not killed with SIGKILL"),
+}
+
+
+def expected_for(evidence: dict[str, Any]) -> dict[str, tuple]:
+    """The table for this Redis setting. The first four collections do not name one."""
+    return EXPECTED_ALWAYS if evidence.get("appendfsync") == ALWAYS else EXPECTED
+
+
+def as_wanted(seen: Any, wanted: Any) -> bool:
+    return seen is not None if wanted == REPORTED else seen == wanted
+
+
 def exposure_failures(evidence: dict[str, Any]) -> list[str]:
     """Why this execution was not exposed as intended. Empty means it was.
 
@@ -377,8 +422,8 @@ def exposure_failures(evidence: dict[str, Any]) -> list[str]:
         return [f"instrument error: {evidence['error']}"]
     problems = [
         f"{name}: {meaning} (saw {evidence.get(name)!r}, wanted {wanted[column]!r})"
-        for name, (*wanted, meaning) in EXPECTED.items()
-        if evidence.get(name) != wanted[column]
+        for name, (*wanted, meaning) in expected_for(evidence).items()
+        if not as_wanted(evidence.get(name), wanted[column])
     ]
     fault, ledger = evidence.get("fault_device"), evidence.get("ledger_devices")
     if not fault or not ledger or fault in ledger:
@@ -404,9 +449,10 @@ async def intents_of(client: Redis, execution_id: str) -> list[str]:
 
 
 async def run_execution(config: RunConfig, item, *, armed: bool, device,
-                        log: EventLog) -> dict[str, Any]:
+                        log: EventLog, appendfsync: str = EVERYSEC) -> dict[str, Any]:
     """One fresh device, one protocol execution, one kill, one remount."""
-    evidence: dict[str, Any] = {"armed": armed, "execution_id": item.execution_id}
+    evidence: dict[str, Any] = {"armed": armed, "execution_id": item.execution_id,
+                                "appendfsync": appendfsync}
     began = time.monotonic()
     try:
         await _exposed_execution(config, item, armed, device, log, evidence)
@@ -426,10 +472,11 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
     built = await asyncio.to_thread(device.build)
     evidence["fault_device"] = built["device"]
     evidence["ledger_devices"] = devices_under(config.results_dir)
-    box = RedisBox(Path(built["mountpoint"]) / "redis")
+    box = RedisBox(Path(built["mountpoint"]) / "redis", evidence["appendfsync"])
     await asyncio.to_thread(box.create)
     client = await box.start()
     baseline, canary = secrets.token_hex(12), secrets.token_hex(12)
+    with_canary = evidence["appendfsync"] == EVERYSEC
     connector = None
     try:
         settings = await client.config_get("appendonly", "appendfsync")
@@ -448,7 +495,8 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
 
         fault = FaultPoint(switch=device.arm if armed else device.sham,
                            wanted="EIO" if armed else "written",
-                           write_canary=write_canary, evidence=evidence)
+                           write_canary=write_canary if with_canary else None,
+                           evidence=evidence)
         injector = compose_injectors(fault, DurabilityAckObserver(emit=log.emit))
         injector.enter_execution(item.execution_id)
         connector = TransmissionObserver(
@@ -474,6 +522,7 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
                      failure_class=type(error).__name__, message=str(error)[:300])
         if fault.switched_at is None:
             raise InstrumentError("the execution never reached the intent write")
+        evidence.setdefault("record_accepted", False)
         checks = getattr(system.barrier, "records", None)
         if checks is not None:
             log.emit("status_checks", execution_id=item.execution_id, checks=checks)
@@ -483,18 +532,24 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
                 raise InstrumentError(f"the status check fails on a healthy disk: {found}")
         await asyncio.sleep(max(0.0, fault.switched_at + HOLD_SECONDS - time.monotonic()))
 
-        intents = await intents_of(client, item.execution_id)
-        evidence["record_in_memory"] = len(intents) == 1
-        evidence["canary_in_memory"] = await client.get(CANARY_KEY) == canary
-        evidence["aof_status"] = {
-            key: value for key, value in (await client.info("persistence")).items()
-            if key in ("aof_last_write_status", "aof_pending_bio_fsync")}
+        first = await asyncio.to_thread(box.state)
+        evidence["ended_by_itself"] = first["running"] == "false"
+        if evidence["ended_by_itself"]:
+            evidence["record_in_memory"] = False  # there is no memory left
+            evidence["last_words"] = await asyncio.to_thread(box.last_words)
+        else:
+            intents = await intents_of(client, item.execution_id)
+            evidence["record_in_memory"] = len(intents) == 1
+            if with_canary:
+                evidence["canary_in_memory"] = await client.get(CANARY_KEY) == canary
+            evidence["aof_status"] = {
+                key: value for key, value in (await client.info("persistence")).items()
+                if key in ("aof_last_write_status", "aof_pending_bio_fsync")}
         evidence["ledger_write_ok"] = fsynced_write(config.results_dir / ".ledger-probe")
         evidence["probe_before_kill"] = (await asyncio.to_thread(device.probe))["probe"]
-        first = await asyncio.to_thread(box.state)
         evidence["killed_after_seconds"] = round(time.monotonic() - fault.switched_at, 3)
-        killed = await asyncio.to_thread(box.kill)
-        evidence["exit_code"] = killed["exit_code"]
+        ended = first if evidence["ended_by_itself"] else await asyncio.to_thread(box.kill)
+        evidence["exit_code"] = ended["exit_code"]
     finally:
         if connector is not None:
             await connector.aclose()
@@ -505,7 +560,8 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
     # For the reader. The device had to close either way, so nothing judges this.
     evidence["mount_copies_detached"] = after.get("held_by")
     evidence["baseline_on_disk"] = box.on_disk(baseline)
-    evidence["canary_on_disk"] = box.on_disk(canary)
+    if with_canary:
+        evidence["canary_on_disk"] = box.on_disk(canary)
     evidence["record_on_disk"] = box.on_disk(RECORD_TOKEN)
 
     client = await box.start()
@@ -514,7 +570,8 @@ async def _exposed_execution(config, item, armed, device, log, evidence) -> None
         evidence["same_container"] = second["id"] == first["id"]
         evidence["restarted"] = second["started_at"] != first["started_at"]
         evidence["baseline_after"] = await client.get(BASELINE_KEY) == baseline
-        evidence["canary_after"] = await client.get(CANARY_KEY) == canary
+        if with_canary:
+            evidence["canary_after"] = await client.get(CANARY_KEY) == canary
         evidence["record_after"] = bool(await intents_of(client, item.execution_id))
         await recover(config, client, item.execution_id, log)
         outcome = await classify_execution(config, client, item.execution_id)
@@ -560,11 +617,17 @@ def run_seed(run_id: str) -> int:
     return int.from_bytes(digest[:4], "big") & 0x7FFFFFFF
 
 
+def system_and_setting(arm: str) -> tuple[str, str]:
+    """What an arm stands for: the system under test, and Redis's ``appendfsync``."""
+    return ("B3_INTENT_NO_BARRIER", ALWAYS) if arm == ALWAYS_ARM else (arm, EVERYSEC)
+
+
 def run_config(root: Path, arm: str, run_id: str, executions: int) -> RunConfig:
-    """One arm's configuration. The arms differ in ``system`` and in where their
-    files go; the shared ``run_id`` gives them the same workload."""
+    """One arm's configuration. The arms differ in ``system`` or in the Redis setting,
+    which is not part of it, and in where their files go; the shared ``run_id`` gives
+    them the same workload."""
     return RunConfig(
-        run_id=run_id, seed=run_seed(run_id), system=arm, workers=1,
+        run_id=run_id, seed=run_seed(run_id), system=system_and_setting(arm)[0], workers=1,
         executions_per_worker=executions, endpoint="ledger_postings",
         crash_probability=0.0, redis_url=REDIS_URL, redis_container=CONTAINER,
         results_root=str(root / arm.lower()),
@@ -591,6 +654,7 @@ async def run_arm(root: Path, arm: str, run_id: str, *, executions: int, armed: 
                   device, clock: HostClock) -> list[dict[str, Any]]:
     """One run: its own provider, its own ledger, one device per execution."""
     config = run_config(root, arm, run_id, executions)
+    appendfsync = system_and_setting(arm)[1]
     config.results_dir.mkdir(parents=True)
     render_config(TEMPLATE, config.mock_api_config_path,
                   ledger_path=config.results_dir / "ground_truth.sqlite3",
@@ -607,11 +671,11 @@ async def run_arm(root: Path, arm: str, run_id: str, *, executions: int, armed: 
                  workload={"items": [item.echo() for item in plan]},
                  environment={"platform": platform.platform(),
                               "has_sigkill": HAS_SIGKILL},
-                 hold_seconds=HOLD_SECONDS)
+                 hold_seconds=HOLD_SECONDS, appendfsync=appendfsync)
         for item in plan:
             clock.stop_if_suspended()
             evidence = await run_execution(config, item, armed=armed, device=device,
-                                           log=log)
+                                           log=log, appendfsync=appendfsync)
             collected.append(evidence)
             problems = exposure_failures(evidence)
             # No duration here: a long one would show that a call was sent.
@@ -712,6 +776,19 @@ STRESS_CYCLES = 60
 STRESS_FIELDS = tuple(name for name in EXPECTED
                       if not name.startswith("record_")
                       and name not in ("settings", "ledger_write_ok"))
+#: With ``always`` and the fault, Redis must refuse the canary and end by itself, saying
+#: why. Here that is demanded: it shows that the arm reaches this path of Redis on the
+#: real device, before anything is registered.
+STRESS_EXPECTED = {
+    EVERYSEC: {name: EXPECTED[name] for name in STRESS_FIELDS},
+    ALWAYS: {
+        **{name: EXPECTED[name] for name in STRESS_FIELDS},
+        "canary_accepted": (False, True, "Redis did not treat the canary as expected"),
+        "canary_in_memory": (False, True, "Redis did not hold the canary as expected"),
+        "exit_code": ("1", "137", "Redis did not end as expected"),
+        "named_the_disk": (True, False, "Redis did not give the expected reason"),
+    },
+}
 
 
 def stress_failures(evidence: dict[str, Any]) -> list[str]:
@@ -719,9 +796,9 @@ def stress_failures(evidence: dict[str, Any]) -> list[str]:
     if evidence.get("error"):
         return [f"instrument error: {evidence['error']}"]
     column = 0 if evidence["armed"] else 1
-    problems = [f"{name}: {EXPECTED[name][2]} (saw {evidence.get(name)!r})"
-                for name in STRESS_FIELDS
-                if evidence.get(name) != EXPECTED[name][column]]
+    expected = STRESS_EXPECTED[evidence["appendfsync"]]
+    problems = [f"{name}: {row[2]} (saw {evidence.get(name)!r})"
+                for name, row in expected.items() if evidence.get(name) != row[column]]
     for step in ("cycle", "remove"):
         if not evidence.get(f"held_by_at_{step}"):
             problems.append(f"no copy of the mount held the device at {step}: "
@@ -734,11 +811,14 @@ def stress_failures(evidence: dict[str, Any]) -> list[str]:
 async def _bare_cycle(device, armed: bool, evidence: dict[str, Any]) -> None:
     """The device and Redis steps of one execution, without the protocol."""
     built = await asyncio.to_thread(device.build)
-    box = RedisBox(Path(built["mountpoint"]) / "redis")
+    box = RedisBox(Path(built["mountpoint"]) / "redis", evidence["appendfsync"])
     await asyncio.to_thread(box.create)
     client = await box.start()
     baseline, canary = secrets.token_hex(12), secrets.token_hex(12)
     try:
+        evidence["setting"] = (await client.config_get("appendfsync"))["appendfsync"]
+        if evidence["setting"] != evidence["appendfsync"]:
+            raise InstrumentError(f"Redis runs with appendfsync {evidence['setting']}")
         async with client.client() as pinned:
             await pinned.set(BASELINE_KEY, baseline)
             if (await pinned.execute_command("WAITAOF", 1, 0, 3000))[0] != 1:
@@ -747,12 +827,21 @@ async def _bare_cycle(device, armed: bool, evidence: dict[str, Any]) -> None:
         switched_at = time.monotonic()
         evidence["probe_before"] = reply["before"]
         evidence["probe_after_switch"] = reply["after"]
-        evidence["canary_accepted"] = bool(await client.set(CANARY_KEY, canary))
+        try:
+            evidence["canary_accepted"] = bool(await client.set(CANARY_KEY, canary))
+        except RedisConnectionError:  # Redis ended instead of answering
+            evidence["canary_accepted"] = False
+        evidence["answered_after_seconds"] = round(time.monotonic() - switched_at, 3)
         await asyncio.sleep(max(0.0, switched_at + HOLD_SECONDS - time.monotonic()))
-        evidence["canary_in_memory"] = await client.get(CANARY_KEY) == canary
-        evidence["probe_before_kill"] = (await asyncio.to_thread(device.probe))["probe"]
         first = await asyncio.to_thread(box.state)
-        evidence["exit_code"] = (await asyncio.to_thread(box.kill))["exit_code"]
+        gone = first["running"] == "false"
+        evidence["canary_in_memory"] = not gone and await client.get(CANARY_KEY) == canary
+        evidence["probe_before_kill"] = (await asyncio.to_thread(device.probe))["probe"]
+        evidence["last_words"] = await asyncio.to_thread(box.last_words) if gone else []
+        evidence["named_the_disk"] = any(
+            "the AOF fsync policy is 'always'" in line for line in evidence["last_words"])
+        ended = first if gone else await asyncio.to_thread(box.kill)
+        evidence["exit_code"] = ended["exit_code"]
     finally:
         await client.aclose()
 
@@ -778,7 +867,9 @@ async def stress(device, root: Path, *, cycles: int, manifest: dict[str, Any]) -
     manifest.update(mode="stress", cycles=[], status="running")
     try:
         for number in range(cycles):
-            evidence: dict[str, Any] = {"armed": number % 2 == 0}
+            evidence: dict[str, Any] = {
+                "armed": number % 2 == 0,
+                "appendfsync": (EVERYSEC, ALWAYS)[number // 2 % 2]}
             began = time.monotonic()
             try:
                 await _bare_cycle(device, evidence["armed"], evidence)
@@ -792,6 +883,7 @@ async def stress(device, root: Path, *, cycles: int, manifest: dict[str, Any]) -
             manifest["cycles"].append(evidence)
             problems = stress_failures(evidence)
             print(f"  cycle {number + 1:>3}/{cycles} "
+                  f"{evidence['appendfsync']:<8} "
                   f"{'fault   ' if evidence['armed'] else 'no fault'} "
                   f"{evidence['seconds']:5.1f}s "
                   + ("ok" if not problems else "FAILED: " + "; ".join(problems)),

@@ -25,6 +25,7 @@ from types import SimpleNamespace
 import pytest
 from fakeredis import FakeServer, FakeStrictRedis
 from fakeredis.aioredis import FakeRedis
+from redis.exceptions import ConnectionError
 
 from experiments import record_loss as cell
 from experiments.harness.composition import build_connector, build_system
@@ -35,7 +36,15 @@ from experiments.mock_api.supervisor import render_config
 from scripts import analyse_record_loss as analysis
 from scripts import record_loss_device as helper
 
-AEP, B3, CHECK = cell.ARMS
+AEP, B3, CHECK = THREE_ARMS = analysis.CURRENT_ARMS
+
+
+@pytest.fixture(scope="module", autouse=True)
+def three_arms():
+    """The session of the fourth collection. ``test_record_loss_always.py`` has the fifth."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(cell, "ARMS", THREE_ARMS)
+        yield
 
 
 def evidence(armed: bool = True, **changes) -> dict:
@@ -208,7 +217,7 @@ def test_each_result_has_one_registered_reading(aep, b3, complete, expected):
 @pytest.fixture(scope="module")
 def arm_events(tmp_path_factory):
     root = tmp_path_factory.mktemp("arms")
-    return {arm: run_events(root, arm) for arm in cell.ARMS}
+    return {arm: run_events(root, arm) for arm in THREE_ARMS}
 
 
 def looked(at: str, *problems: str, reads: int = 2) -> dict:
@@ -376,10 +385,15 @@ class MemoryDevice:
     ``status_armed`` and ``status_healthy`` are what Redis says about its AOF while
     writes fail and while they pass. This device decides the result of the status
     check, so nothing here is evidence about Redis.
+
+    With ``appendfsync always`` and the fault, this Redis ends at the first write, as the
+    real one does. ``always_goes_on`` makes one that answers and lives.
     """
 
     def __init__(self, top: Path, broken_build: int | None = None, *,
-                 status_armed: str = "ok", status_healthy: str = "ok") -> None:
+                 status_armed: str = "ok", status_healthy: str = "ok",
+                 always_goes_on: bool = False) -> None:
+        self.appendfsync, self.dead, self.always_goes_on = "everysec", False, always_goes_on
         self.top, self.broken_build, self.builds, self.starts = top, broken_build, 0, 0
         self.status = {True: status_armed, False: status_healthy}
 
@@ -392,6 +406,7 @@ class MemoryDevice:
         if self.builds == self.broken_build:
             raise cell.InstrumentError("the disk could not be built")
         self.server, self.armed, self.block = FakeServer(), False, "?"
+        self.dead = False
         shutil.rmtree(self.top, ignore_errors=True)
         (self.top / "redis" / "appendonlydir").mkdir(parents=True)
         return {"mountpoint": str(self.top), "device": "simulated"}
@@ -430,6 +445,12 @@ class MemoryDevice:
 
         class Client(FakeRedis):
             async def execute_command(self, *args, **options):
+                if (device.armed and device.appendfsync == "always"
+                        and not device.always_goes_on
+                        and args[0] in ("SET", "EVAL", "EVALSHA")):
+                    device.dead = True
+                if device.dead:
+                    raise ConnectionError("Connection closed by server.")
                 if args[0] == "WAITAOF":
                     return [0 if device.armed else 1, 0]
                 if args == ("COMMAND", "INFO", "WAITAOF"):
@@ -444,19 +465,25 @@ class MemoryDevice:
                         "aof_last_write_status": device.status[device.armed]}
 
             async def config_get(self, *names):
-                return {"appendonly": "yes", "appendfsync": "everysec"}
+                return {"appendonly": "yes", "appendfsync": device.appendfsync}
 
         class Box(cell.RedisBox):
             def create(self):
-                return None
+                device.appendfsync = self.appendfsync
+
+            def last_words(self):
+                return ["# Can't persist AOF for fsync error when the AOF fsync policy "
+                        "is 'always': I/O error. Exiting..."]
 
             async def start(self):
                 device.starts += 1
+                device.dead = False
                 return Client(server=device.server, decode_responses=True)
 
             def state(self):
                 return {"id": "memory", "started_at": str(device.starts),
-                        "running": "true", "exit_code": "0"}
+                        "running": "false" if device.dead else "true",
+                        "exit_code": "1" if device.dead else "0"}
 
             def kill(self):
                 return {**self.state(), "running": "false", "exit_code": "137"}
@@ -988,7 +1015,18 @@ def run_stress(tmp_path, monkeypatch, device, cycles=4):
 
 def test_the_stress_run_passes_when_every_cycle_met_a_copy(tmp_path, monkeypatch):
     done, manifest = run_stress(tmp_path, monkeypatch, StressDevice(tmp_path / "device"))
-    assert done and [c["armed"] for c in manifest["cycles"]] == [True, False] * 2
+    assert done and [(c["appendfsync"], c["armed"]) for c in manifest["cycles"]] == [
+        ("everysec", True), ("everysec", False), ("always", True), ("always", False)]
+
+
+def test_a_redis_that_survives_the_fault_under_always_fails_the_stress_run(
+        tmp_path, monkeypatch):
+    """The arm would then not test what the registration says, so nothing is registered."""
+    device = StressDevice(tmp_path / "device")
+    device.always_goes_on = True
+    done, manifest = run_stress(tmp_path, monkeypatch, device)
+    assert not done and len(manifest["cycles"]) == 3
+    assert "Redis did not end as expected" in manifest["status"]
 
 
 @pytest.mark.parametrize("held", [("cycle",), ("remove",), ()])
@@ -1016,7 +1054,8 @@ def test_the_stress_run_has_no_protocol_in_it():
 
 EARLIER = {"record-loss-2026-12-22": "record-loss-analysis-2026-12-23.json",
            "record-loss-v2-2026-12-23": "record-loss-v2-analysis-2026-12-23.json",
-           "record-loss-v3-2026-12-24": "record-loss-v3-analysis-2026-12-24.json"}
+           "record-loss-v3-2026-12-24": "record-loss-v3-analysis-2026-12-24.json",
+           "record-loss-v4-2026-12-28": "record-loss-v4-analysis-2026-12-28.json"}
 
 
 @pytest.mark.parametrize("name", EARLIER)

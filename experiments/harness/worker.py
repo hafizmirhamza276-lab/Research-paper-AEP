@@ -86,7 +86,8 @@ def source_name(worker_index: int, attempt: int) -> str:
 
 
 async def run_worker(
-    config: RunConfig, *, worker_index: int, attempt: int, from_index: int
+    config: RunConfig, *, worker_index: int, attempt: int, from_index: int,
+    only: frozenset[int] | None = None,
 ) -> int:
     log = EventLog(
         shard_path(config, worker_index, attempt),
@@ -140,6 +141,11 @@ async def run_worker(
         items = agent_items_for_worker(
             config, worker_index, from_index, emit=log.emit
         )
+
+    if only is not None:
+        # Phase 107: the runner names the executions to run again. It refuses to do
+        # so in agent mode, so ``items`` is the scripted plan here.
+        items = [item for item in items if item.execution_index in only]
 
     redis_client = Redis.from_url(
         config.effective_worker_redis_url, decode_responses=True
@@ -355,6 +361,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--worker-index", required=True, type=int)
     parser.add_argument("--attempt", required=True, type=int)
     parser.add_argument("--from-index", default=0, type=int)
+    parser.add_argument("--only-index", action="append", type=int,
+                        help="run only this execution; may be repeated")
     arguments = parser.parse_args(argv)
 
     config = load_run_config(arguments.run_config)
@@ -364,6 +372,8 @@ def main(argv: list[str] | None = None) -> int:
             worker_index=arguments.worker_index,
             attempt=arguments.attempt,
             from_index=arguments.from_index,
+            only=(None if arguments.only_index is None
+                  else frozenset(arguments.only_index)),
         )
     )
 

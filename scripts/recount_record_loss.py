@@ -36,6 +36,15 @@ DESTROYED = {
     "record_on_disk": False, "record_after": False, "ledger_write_ok": True,
 }
 
+#: The same for a Redis with ``appendfsync always``: no canary is written, and what
+#: Redis did with the intent is a result and not a condition.
+DESTROYED_ALWAYS = {
+    **{k: v for k, v in DESTROYED.items()
+       if not k.startswith("canary_")
+       and k not in ("record_accepted", "record_in_memory", "exit_code")},
+    "settings": "yes always",
+}
+
 
 def lines(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
@@ -83,7 +92,9 @@ def recount_run(directory: Path) -> list[dict]:
         rows.append({
             "id": execution, "amount": item["amount_minor"],
             "exposed": len(outcomes) == 1 and not seen.get("error") and all(
-                seen.get(k) == v for k, v in DESTROYED.items())
+                seen.get(k) == v for k, v in (
+                    DESTROYED_ALWAYS if seen.get("appendfsync") == "always"
+                    else DESTROYED).items())
             and bool(seen.get("ledger_devices"))
             and seen.get("fault_device") not in (None, *seen["ledger_devices"]),
             "sent": len(sent.get(execution, [])), "applied": applied,

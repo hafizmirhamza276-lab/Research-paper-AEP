@@ -65,6 +65,12 @@ class SystemId(str, Enum):
     #: Temporal's ``Maximum Attempts = 1``. Amendment E4 requires it to be run
     #: beside B4 rather than argued about; ``B4_SEMANTICS.md`` is the citation.
     B4B_DURABLE_WORKFLOW_AT_MOST_ONCE = "B4B_DURABLE_WORKFLOW_AT_MOST_ONCE"
+    #: Phase 107. B4b, except that a timeout is recorded as "unknown" and not as
+    #: "failed". Nothing is sent, read or decided differently.
+    B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN = "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN"
+    #: Phase 107. B4 that sends a reference with the call and asks the provider about
+    #: it before every further attempt.
+    B4R_DURABLE_WORKFLOW_READBACK = "B4R_DURABLE_WORKFLOW_READBACK"
     #: WS-6. The VENDOR'S engine, not our model of it: a real Temporal server
     #: and SDK worker. B4 and B5 are deliberately the same row of the roadmap's
     #: table run two ways, which is the whole point -- the comparison is only
@@ -380,6 +386,45 @@ SYSTEMS: Mapping[SystemId, SystemDescriptor] = MappingProxyType(
             resume_policy=ResumePolicy.REEXECUTE_CRASHED,
             # ... and the replay refuses to send the mutation again.
             redispatches_on_replay=False,
+        ),
+        SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN: SystemDescriptor(
+            system=SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,
+            label="B4c: B4b that records a timeout as unknown",
+            description=(
+                "B4b with one word changed: an attempt that ended without a "
+                "definitive answer is recorded as unknown instead of failed. It "
+                "sends the same calls and never asks the provider."
+            ),
+            uses_lease=True,
+            uses_fenced_state_writes=False,
+            writes_pre_dispatch_record=True,
+            uses_durability_barrier=True,
+            has_recovery_service=False,
+            retries_on_ambiguity=False,
+            can_declare_ambiguity=True,
+            sends_client_reference=False,
+            resume_policy=ResumePolicy.REEXECUTE_CRASHED,
+            redispatches_on_replay=False,
+        ),
+        SystemId.B4R_DURABLE_WORKFLOW_READBACK: SystemDescriptor(
+            system=SystemId.B4R_DURABLE_WORKFLOW_READBACK,
+            label="B4r: durable-workflow that reads back before it retries",
+            description=(
+                "B4 with a stable reference on every call and a read-back before "
+                "every further attempt. An effect the provider confirms is recorded "
+                "and not sent again. Any other answer is retried, as in B4, so "
+                "where the provider cannot answer it is B4."
+            ),
+            uses_lease=True,
+            uses_fenced_state_writes=False,
+            writes_pre_dispatch_record=True,
+            uses_durability_barrier=True,
+            has_recovery_service=False,
+            retries_on_ambiguity=True,
+            can_declare_ambiguity=False,
+            sends_client_reference=True,
+            resume_policy=ResumePolicy.REEXECUTE_CRASHED,
+            redispatches_on_replay=True,
         ),
         SystemId.AEP_FULL: SystemDescriptor(
             system=SystemId.AEP_FULL,

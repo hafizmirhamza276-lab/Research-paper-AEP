@@ -62,8 +62,12 @@ def test_only_declared_ambiguity_counts_as_flagged() -> None:
     assert FLAGGED_CLASSES == frozenset({OutcomeClass.DECLARED_AMBIGUOUS})
 
 
-def test_only_the_intent_systems_can_declare_ambiguity() -> None:
-    """The property the whole comparison rests on."""
+def test_who_can_declare_ambiguity() -> None:
+    """Every intent system, and B4c, which shows that the word alone is cheap.
+
+    Until phase 107 this set held only the intent systems, and the comparison was
+    said to rest on it. B4c is B4b with a different word in the record.
+    """
     can = {
         system
         for system, descriptor in SYSTEMS.items()
@@ -73,6 +77,7 @@ def test_only_the_intent_systems_can_declare_ambiguity() -> None:
         SystemId.B3_INTENT_NO_BARRIER,
         # B3 with a status check in the barrier's place. Same record, same recovery.
         SystemId.B3C_INTENT_STATUS_CHECK,
+        SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,
         SystemId.AEP_FULL,
     }
 
@@ -102,6 +107,7 @@ def test_at_most_once_dispatch_is_not_what_distinguishes_aep() -> None:
         SystemId.B3_INTENT_NO_BARRIER,
         SystemId.B3C_INTENT_STATUS_CHECK,
         SystemId.B4B_DURABLE_WORKFLOW_AT_MOST_ONCE,
+        SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,
         # B5b is the vendor's engine in the same at-most-once configuration
         # B4b models, so it belongs in this set for the same reason B4b does.
         # Listing it is the point of the assertion: adding a system must force
@@ -142,6 +148,19 @@ def test_b4_and_b4b_differ_in_exactly_one_declared_property() -> None:
         "retries_on_ambiguity",
         "dispatches_at_most_once",
     }
+
+
+@pytest.mark.parametrize("system, original, expected", [
+    (SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,
+     SystemId.B4B_DURABLE_WORKFLOW_AT_MOST_ONCE, {"can_declare_ambiguity"}),
+    (SystemId.B4R_DURABLE_WORKFLOW_READBACK,
+     SystemId.B4_DURABLE_WORKFLOW, {"sends_client_reference"}),
+])
+def test_each_added_baseline_changes_one_declared_property(
+        system, original, expected) -> None:
+    ours, theirs = descriptor_for(system).echo(), descriptor_for(original).echo()
+    assert {key for key in ours if ours[key] != theirs[key]} == {
+        "system", "label", "description"} | expected
 
 
 def test_the_ablation_ladder_is_monotone() -> None:

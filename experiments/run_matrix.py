@@ -1105,6 +1105,11 @@ def build_plan(arguments) -> MatrixPlan:
                 entry["declared_capability"] = cell.regime.n1.arm
                 entry["stale_read_probability"] = cell.regime.n1.stale_read_probability
                 entry["foreign_writer_rate"] = cell.regime.n1.foreign_writer_rate
+            # Phase 107. Like the N1 keys: only on the entries it applies to.
+            if (getattr(arguments, "rerun_never_started", False)
+                    and cell.system is SystemId.AEP_FULL
+                    and cell.regime.crash_probability > 0):
+                entry["rerun_never_started"] = True
             plan.runs.append(entry)
     # Interleaved at RUN level: repetition first, cell second. Every cell's
     # repetition 0 runs before any cell's repetition 1.
@@ -1458,6 +1463,8 @@ async def execute_plan(plan: MatrixPlan, arguments) -> int:
             }
             if is_n1:
                 overrides["declared_capability"] = entry["declared_capability"]
+            if entry.get("rerun_never_started"):
+                overrides["rerun_never_started"] = True
 
             outcome = await run_once(
                 run_config_overrides=overrides,
@@ -1665,6 +1672,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keying", dest="keyings", action="append")
     parser.add_argument("--max-runs", type=int, default=0)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--rerun-never-started",
+        action="store_true",
+        help=(
+            "AEP-full only: after recovery, run a crashed execution again if it left "
+            "no intent and sent no call. Off for every collection before phase 107."
+        ),
+    )
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument(
         "--allow-concurrent-fault-injector",

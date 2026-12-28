@@ -65,6 +65,9 @@ STATUS_SCHEDULED = "SCHEDULED"
 #: the report has to be able to tell them apart -- it classifies the same.
 STATUS_TIMED_OUT = "TIMED_OUT"
 
+#: B4c only: an attempt ended without a definitive answer, and the record says so.
+STATUS_UNKNOWN = "UNKNOWN"
+
 #: How a baseline's own status maps onto the shared vocabulary the metrics use.
 #: ``STATUS_FAILED`` is the load-bearing row: a baseline that has exhausted its
 #: retries writes "failed" without any evidence that nothing was applied.
@@ -80,6 +83,7 @@ STATUS_TO_CLASS: Mapping[str, OutcomeClass] = {
     # out", which is indistinguishable from "nothing was applied" and is not
     # an escalation -- exactly the definition of an unverified failure.
     STATUS_TIMED_OUT: OutcomeClass.UNVERIFIED_FAILURE,
+    STATUS_UNKNOWN: OutcomeClass.DECLARED_AMBIGUOUS,
 }
 
 
