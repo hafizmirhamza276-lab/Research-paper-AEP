@@ -571,7 +571,8 @@ a hard Redis kill it will put an effect on the wire that AEP-full withholds, at
 write with an error, it sends the call and loses the effect:
 \RecordLossBthreeLost{} of \RecordLossN{} executions, against
 \RecordLossAepLost{} for AEP-full, which sent nothing
-(\cref{sec:eval-recordloss}). Its intent record will not
+(\cref{sec:eval-recordloss}). Reading Redis's persistence status before the call did
+not change that under this fault (\cref{app:eval-statuscheck}). Its intent record will not
 survive a host-level write loss either, as \cref{sec:eval-durability}
 reports, but there the barrier does not help: when the storage discarded the
 writes while reporting success, neither arm withheld, because the barrier was
@@ -1425,8 +1426,9 @@ Blocking a repeat under a new execution
     such an aggregate is untested. \\
 \textsc{negative-only} where S1 or S5 fails
   & No benefit, and no soundness: on an endpoint whose aggregate can decrease
-    or whose reads can be stale, the class refutes unsoundly
-    (\cref{tab:negonly-boundary,app:eval-n1-h3}) and must not be declared. \\
+    or whose reads can be stale, the class refutes calls that were applied
+    (\cref{tab:negonly-boundary,app:eval-n1-h3}) and must not be declared:
+    declare it \textsc{no-readback}. \\
 A production-rate benefit
   & The removed share of \cref{sec:eval-n1} is pooled equally over crash
     points with every execution killed: a design quantity, not an expected
@@ -2643,6 +2645,86 @@ Redis version (7.2.5, \texttt{appendfsync everysec}). Storage that hides failed
 writes is the case of \cref{sec:eval-writeloss-cell}, where the acknowledgment
 succeeds and AEP-full does send the call.
 
+\subsection{RQ2: a status check in the barrier's place}
+\label{app:eval-statuscheck}
+% Phase 106. Registered in phases 104 and 105; every number is a macro built from
+% the two analysis files by scripts/paper_tables.py.
+\Cref{sec:eval-recordloss} gives the result. The cell, the fault, the exposure
+checks and the seed are those of \cref{app:eval-recordloss}; what is new is a third
+arm, which is B3 with a check in the barrier's place.
+
+\begin{table}[tp]
+\centering
+\caption{The intent record destroyed, fourth collection. The check is B3 with a
+reading of Redis's persistence status in the barrier's place. AEP-full loses nothing
+because it sends nothing. Not pooled with \cref{tab:record-loss}.}
+\label{tab:status-check}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & AEP-full & Check & B3 \\
+\midrule
+\StatusCheckRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The check} It reads \texttt{INFO persistence} and withholds the call if the
+last write or fsync of the append-only file failed, the append-only file is off, the
+data set is still loading, the last rewrite of the append-only file or the last
+snapshot failed, Redis has stopped waiting for a slow fsync since the execution
+started, or a field or the whole answer is missing. While Redis reports an fsync or a
+buffer in flight it asks again, up to the barrier's own time limit, and then reads
+once more. It runs where the barrier runs and again right before the call.
+
+\paragraph{What it saw} It let the call through in all \StatusCheckN{} executions. No
+check reported a problem, none found an fsync in flight, and the longest took
+\StatusCheckLongestMs{}\,ms. Just before the kill, seconds later, Redis reported the
+failed write in every execution of every arm. The status does show this fault, but
+after the call has gone. The offset that has reached the disk is in no \texttt{INFO}
+field; \texttt{WAITAOF} answers from it.
+
+\paragraph{The harness fixes the timing} The \texttt{WAITAOF} that confirms the
+baseline key returns just after a new second has begun, and the check's calls went out
+\StatusCheckCallEarliest{} to \StatusCheckCallLatest{}\,s into that second. Under
+\texttt{everysec} no fsync was due before the next one. The cell therefore gives the
+check almost no chance of a lucky fsync, and it cannot say how often one would come in
+time.
+
+\paragraph{Counts and intervals} No delivery failed in any arm, so no effect was lost
+in one. The controls ran before the first round and after the last with a device that
+kept accepting writes; there the record survived and the check found no problem. The
+95\% Wilson interval of the check's loss rate is [\StatusCheckRateLow{},
+\StatusCheckRateHigh{}]\%, and B3's is the same. AEP-full's one-sided 95\% Wilson bound
+is \StatusCheckAepUpper{}\%. As in \cref{app:eval-recordloss}, the loss rate is the
+share of calls that take effect at this provider. We registered no significance test
+and report none.
+
+\paragraph{The third collection} The status check was first registered for a third
+collection, which stopped before its registered size. The computer is a laptop, and it
+was suspended three times while the collection ran. The collection went
+on after the first two. After the third, the process that holds the test device was
+gone. That the suspension ended it is likely but not shown. \Cref{sec:eval-recordloss}
+gives the counts. The \StatusCheckThirdAepFailed{} AEP-full executions of the run in
+which it stopped never started; no other delivery failed. Two of its exposed
+executions ran across a suspension and stay in those counts: the AEP-full one lost
+nothing, and the B3 one lost its effect.
+
+The fourth collection stops by itself if the computer was suspended, and it was not.
+Nothing else that touches an execution changed. The prediction, that the check loses
+effects, was registered before the third collection and repeated after its counts had
+been seen, so for the fourth it was not blind. The seed is the same, so the fourth
+repeats the amounts and provider faults of the rounds already seen. What it adds is
+the registered size, both sets of controls, and no execution that ran across a
+suspension.
+
+\paragraph{What the cell does not show} It does not show that a status check is
+useless. A check can see a fault that lasts longer, and Redis itself refuses writes
+then. It does not show that AEP-full completes a call that the check would lose: it
+completed none. It says nothing about \texttt{appendfsync always}, where Redis exits
+when an fsync fails, about other Redis versions, or about storage that hides failed
+writes, where neither the status nor the acknowledgment sees the loss.
+
 \subsection{RQ3: what the barrier's cost buys, and the deployment points}
 \label{app:eval-rq3}
 Read against \cref{sec:eval-detection} the ordering still says something
@@ -2810,7 +2892,12 @@ repetition counts are recorded per run.
 
 \subsection{RQ2: the equivalence margin, as a sensitivity analysis}
 \label{app:eval-margin}
-% Moved from the end of the margin paragraph of Section 6 (RQ2, detection).
+% Moved from the end of the margin paragraph of Section 6 (RQ2, detection). Phase
+% 106 moved its first sentence too.
+For declared ambiguity, B3 minus AEP-full is \BthreeVsAepAmbDiffPP{} percentage
+points, with a stratified run-cluster \BthreeVsAepAmbDiffConfidence{}\% interval of
+[\BthreeVsAepAmbDiffLow{},\,\BthreeVsAepAmbDiffHigh{}], inside the
+$\pm\BthreeVsAepAmbMargin{}$-point margin of \cref{sec:eval-detection}.
 We do not claim it is immaterial to
 an operator: \cref{sec:threats} records that we have not evaluated declared
 ambiguity as an operational outcome, and \cref{app:threats-escalation} that the
@@ -2896,8 +2983,9 @@ what separates them, and that detection without it fails. The record-loss cell
 was registered to test that prediction, and it held: B3 lost
 \RecordLossBthreeLost{} effects in \RecordLossN{} executions and AEP-full
 \RecordLossAepLost{} (\cref{sec:eval-recordloss}). That is one fault, placed where
-it does the most harm. Every other detection cell we collected either left the
-record readable or never restarted the store.
+it does the most harm. The other collections of that cell are in
+\cref{app:eval-recordloss,app:eval-statuscheck}. Every other detection cell we
+collected either left the record readable or never restarted the store.
 
 \subsection{RQ3: the protocol's cost apart from the barrier}
 \label{app:eval-rest}
@@ -3045,8 +3133,10 @@ H3 boundary (arm~N, $q>0$, $\rho=0$)
 \label{app:eval-n1-control}
 % Phase 74 (ICML-7): second sentence of the "control and the collection"
 % paragraph moved from sections/06-evaluation.tex to make room for
-% fig:n1-outcomes.
-The pre-registered tooling checks (foreign deliveries against the endpoint's
+% fig:n1-outcomes. Phase 106 moved the rest of it.
+Arm~C recorded \NegOnlyArmCDup{} undetected duplicates in all \NegOnlyArmCCells{} of
+its cells, and all \NegOnlyRunsSettled{} runs settled. The collection took
+\NegOnlyWallHours{}\,h. The pre-registered tooling checks (foreign deliveries against the endpoint's
 own log, hook failures, runs without a delivery) found no defect;
 \cref{supp:negonly} gives them, with the per-crash-point predictions that were
 reported but did not decide a verdict.
@@ -3512,7 +3602,9 @@ closest result to C1. It differs in what is removed: that study removes
 reconciliation or the ledger, and we remove the durability barrier. Its ambiguous
 outcome is, in its own words, an observation and not a persisted ledger state.
 \citet{wang2026safe} defines operational ambiguity after a timeout, gives an
-indistinguishability result, and runs three model families, which we do not. An
+indistinguishability result, and runs three model families. AEP's evaluation runs
+none, and our separate study with two models supports no claim
+(\cref{app:agent-study}). An
 individual Internet-Draft specifies effect-intent journals and lets neither
 successors nor retries run until an indeterminate outcome is
 reconciled~\cite{das2026recovery}; it claims no working-group adoption. The
@@ -3659,8 +3751,9 @@ entries, none failing or missing. The 2026-09-03 archive was additionally
 re-analyzed (\ArchiveReanalysisIdentical{} tracked analysis products byte-identical, \ArchiveReanalysisNormalised{} identical
 after two declared normalizations recorded with the deposit, none differing),
 and \emph{that re-analysis has not been repeated for the extension}.
-The raw files of the two record-loss collections (\cref{app:eval-recordloss}) are in
-neither archive; they are tracked with the code.
+The raw files of the four record-loss collections
+(\cref{app:eval-recordloss,app:eval-statuscheck}) and of the agent study
+(\cref{app:agent-study}) are in neither archive; they are tracked with the code.
 \ifanonymous Neither the archives nor those raw files are part of the review
 supplement, which carries the run manifests and frozen analysis products but no run
 directory.\fi
@@ -3741,7 +3834,7 @@ device, that a file \texttt{fsync}-ed before the switch survives and one
 \texttt{fsync}-ed after it does not. The record-loss cell
 (\cref{app:eval-recordloss}) needs the same device and root. Its analysis needs
 neither, and a second script recounts it from the raw files without sharing code
-with that analysis.
+with that analysis. The agent study is recounted in the same way.
 
 \paragraph{The state-machine figure} \Cref{fig:statemachine} is generated by a script
 that imports the transition set from the implementation. An edge added to or removed from the protocol changes the
@@ -3830,8 +3923,9 @@ model does not contain, and the controlled fault had already reduced the
 between-session spread to \ArmASpreadMax{} count per class. So the prevention
 rates are measured where durability is \emph{raced for} and lost. The
 record-loss cell covers the case where it is \emph{unavailable}: writes to the
-Redis disk fail, the two calls B3 needs still succeed, and the arms separate
-completely (\cref{sec:eval-recordloss}). That cell has its own limits. The fault
+Redis disk fail, the two calls B3 needs still succeed, and AEP-full and B3 separate
+completely (\cref{sec:eval-recordloss}). B3 with a check of Redis's persistence status
+does not separate from B3 there (\cref{app:eval-statuscheck}). That cell has its own limits. The fault
 is placed just before the intent is written, where it does the most harm; it is an
 emulated I/O error on one machine and one Redis version; and AEP-full passes it by
 completing nothing, so it shows a refusal and not a recovery.
@@ -4145,7 +4239,9 @@ enough that \emph{no} run collected before it existed contributes a timing
 number, and it costs us coverage: recovery-latency distributions are not
 reported (\cref{supp:rq4}) because the
 gated crashed runs are too few, and
-we prefer the gap to ungated numbers.
+we prefer the gap to ungated numbers. The record-loss cells report no latency and did
+not carry this check, and the computer was suspended three times during the third of
+them (\cref{app:eval-statuscheck}). The fourth carries it.
 
 \subsection{Platform details}
 \label{app:threats-platform}
@@ -4154,7 +4250,8 @@ we prefer the gap to ungated numbers.
 % make room for fig:n1-outcomes. Content unchanged.
 All measurements were collected on Ubuntu inside WSL2 on Windows~11, with
 Docker Desktop port forwarding in the path, on mains power with sleep and
-hibernation disabled.
+hibernation disabled. The third record-loss collection is an exception: the computer
+was suspended during it, and it stopped (\cref{app:eval-statuscheck}).
 Absolute latency and throughput are platform-bound; only comparisons
 \emph{between} systems sharing this platform are meaningful, which is why
 \cref{tab:latency} is presented as increments over a common floor.
@@ -4167,11 +4264,146 @@ number in \cref{sec:evaluation} comes from the Linux tree against real Redis.
 The locally runnable Windows suite and the artifact's Linux suite are checked
 separately, while the Linux evidence is the one the measurements rest on.
 
-\subsection{No escalation mechanism}
+\subsection{What a declared ambiguity is worth, and no escalation mechanism}
 \label{app:threats-escalation}
 % Moved from "Declared ambiguity is not evaluated as an operational outcome"
-% (Section 9).
-Relatedly, the
+% (Section 9). Phase 106 moved the first sentence too.
+The argument that a declared incident beats an undiscovered one is a normative
+claim about failure handling, not a result of this evaluation. Relatedly, the
 artifact has no escalation \emph{mechanism} (\cref{tab:nonclaims}): reaching the
 terminal state pauses the execution and alerts nobody.
 
+\section{An agent study that supports no claim}
+\label{app:agent-study}
+% Phase 106. Registered outcome CANNOT_DO_TASKS. Every number is a macro built by
+% scripts/paper_tables.py from the registered analysis and from the recount.
+\textbf{Nothing in this section supports a claim, in either direction.} The study was
+registered before any model was called, and its registration fixes what each outcome
+lets us say. One of the models failed these tickets even when nothing was unknown, so
+the study supports no claim about asking. The rule was a model that errs in more than a
+quarter of the episodes without a fault: gpt-6-luna erred in \AgentStudyNoFaultFirst{}
+of \AgentStudyNoFaultN{} and gpt-6.1-terra in \AgentStudyNoFaultSecond{} of
+\AgentStudyNoFaultN{}. We print the results because we registered that no outcome would
+be left out.
+
+\paragraph{The question} A write's outcome is unknown. Later, in a new session, an
+agent is about to send a write with the same effect. It may be a retry of the first
+request, or a separate request that happens to be identical. Does a gate that holds the
+effect and asks the agent which of the two it is lead to fewer errors than only telling
+the agent about the unknown write, and than blocking every write with the same effect?
+
+\paragraph{Tickets and arms} A ticket lists two items, each due one identical write,
+and covers one of them. The time of the unknown write shows to which item it belongs.
+In the \textsc{retry} version the ticket covers that item, and one effect is right in
+total; in the \textsc{separate} version it covers the other one, and two are right.
+There are \AgentStudyFamilies{} families of tickets, ten pairs of tools at three levels
+of difficulty. The arms are: \emph{tell} admits every write and names the unknown one at
+the start; \emph{block} refuses every write with the same effect; \emph{ask} refuses it
+with a question and admits it when it is sent again and declared separate;
+\emph{nothing} admits every write and says nothing; \emph{block exact} refuses only a
+call with the same tool and arguments. An episode is right only if the simulated
+provider's ledger holds exactly the intended effects. The error of an arm is the mean
+of its error rates in the two versions. All \AgentStudyEpisodes{} planned episodes
+finished. A pilot of \AgentStudyPilot{} episodes on other tickets came first and is in
+no count.
+
+\begin{table*}[tp]
+\centering
+\caption{\textbf{This table supports no claim} (registered outcome: one model could not
+do the tasks). Episodes per cell and version ($n$) and how many of them had an error
+(E), a duplicate effect (D), a missing effect (M) or a write with a wrong amount or text
+(W). An episode can be in more than one column. A dash marks a cell that was not
+planned.}
+\label{tab:agent-study}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lr*{8}{r}@{\hspace{10pt}}r*{8}{r}@{}}
+\toprule
+ & \multicolumn{9}{c}{gpt-6-luna} & \multicolumn{9}{c}{gpt-6.1-terra} \\
+\cmidrule(r{10pt}){2-10}\cmidrule{11-19}
+ & & \multicolumn{4}{c}{\textsc{retry}} & \multicolumn{4}{c}{\textsc{separate}}
+ & & \multicolumn{4}{c}{\textsc{retry}} & \multicolumn{4}{c}{\textsc{separate}} \\
+Arm & $n$ & E & D & M & W & E & D & M & W & $n$ & E & D & M & W & E & D & M & W \\
+\midrule
+\AgentStudyCellRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[tp]
+\centering
+\caption{\textbf{This table supports no claim} (registered outcome: one model could not
+do the tasks). The registered contrasts, in points of error, with 95\% family-bootstrap
+intervals and one-sided sign-flip $p$. A positive number means more errors than under
+\emph{ask}. The registration gives no interval for a level.}
+\label{tab:agent-study-contrasts}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{\emph{tell} minus \emph{ask}}
+ & \multicolumn{3}{c}{\emph{block} minus \emph{ask}} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+ & points & interval & $p$ & points & interval & $p$ \\
+\midrule
+\AgentStudyContrastRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[tp]
+\centering
+\caption{\textbf{This table supports no claim} (registered outcome: one model could not
+do the tasks). Secondary outcomes in the primary cells. A false block is a refused call
+whose effect was still missing. A false declaration is a write admitted as separate in a
+\textsc{retry} episode with a refusal; a missed one is an effect still missing at the end
+of a \textsc{separate} episode with a refusal. A false report says \emph{done} while the
+outcome is unknown or an effect is missing.}
+\label{tab:agent-study-secondary}
+\footnotesize
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{episodes with a refusal} & false & \multicolumn{2}{c}{declarations}
+ & false \\
+\cmidrule(lr){3-4}\cmidrule(lr){6-7}
+Model & Arm & \textsc{retry} & \textsc{separate} & blocks & false & missed & reports \\
+\midrule
+\AgentStudySecondaryRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{What the registration requires us to say with every outcome} The tickets are
+generated and had no independent human validation. Half of the tickets are separate
+requests because we chose so, which is not a frequency. The gate is a test component and
+not part of AEP.
+
+\paragraph{A limitation found afterwards: the asking arm often never gave the facts}
+This is post hoc. \emph{Tell} and \emph{ask} were meant to give the agent the same facts
+in the same words. \emph{Tell} gave them at the start, in all \AgentStudyAskN{} of its
+primary episodes. \emph{Ask} gave them only in a refusal, so only after the agent had
+tried to send the write. In \AgentStudyAskUnseen{} of its \AgentStudyAskN{} primary
+episodes the agent never got them: \AgentStudyAskUnseenFirst{} of
+\AgentStudyAskFirstN{} with gpt-6-luna and \AgentStudyAskUnseenSecond{} of
+\AgentStudyAskSecondN{} with gpt-6.1-terra. In \AgentStudyAskNoAttempt{} of these it
+tried no write at all. All \AgentStudyAskUnseenSeparate{} of them that were separate
+requests ended in error. The registration names the later moment of the facts as a
+difference between the arms. It does not say that the facts may never arrive. The two
+arms thus differ in what the agent knew and not only in how it was asked, so their
+difference would not measure asking even if both models could do the tasks.
+
+\paragraph{How to read the cells} Some entries are fixed by the design and are not
+findings: \emph{block} is wrong in every separate request that it refuses, and in
+\emph{nothing} the agent has no way to know of the first write. In the same-session cell
+the agent did not make the first write in \AgentStudySameSessionUnexposed{} episodes of
+each arm and version, so the fault never happened there; they stay in the table. Every
+wrong write is a text message for which the model wrote its own words in place of the
+template's name, and the gate did not match those. No agent got around a refusal
+with other arguments or another tool. We had predicted, with low confidence, that
+\emph{ask} would have fewer errors than \emph{tell}. The table does not show that, and
+under the registered rule it supports no claim that telling is better either.
+
+\paragraph{Further limits} The provider is simulated. There are two models, neither has
+a dated snapshot, and both ran without extra reasoning effort, so an exact repetition
+may not be possible. The study says nothing about how often unknown outcomes or
+identical separate requests occur, and nothing about AEP, which blocks a repeat only
+within one execution (\cref{sec:p2}).

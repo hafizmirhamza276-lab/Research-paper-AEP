@@ -62,18 +62,15 @@ crashed executions} B0, B1 and B2 sit between \BaselineDupLow{} and
 % per-cell-metrics.csv over {B0,B1,B2} x all collected response classes.
 % The execution-level Fisher value is descriptive and is in app:eval-stats.
 
-\paragraph{A durable log is not enough, and the two configurations of one
-engine land on two different corners} B4 has a write-ahead record,
+\paragraph{A durable log is not enough} B4 has a write-ahead record,
 acknowledged durable by the same \texttt{WAITAOF} barrier AEP uses. It duplicates at \BfourDupPosOnly{} on
 \textsc{pos-only} and \BfourDupNoReadback{} on \textsc{none}
 (\BfourExecPosOnly{} and \BfourExecNoReadback{} executions), and it duplicates
 on \textsc{auth} as well, at \BfourDupAuth{} over \BfourExecAuth{}
 executions, because it never queries the endpoint.
 B4b, the same engine with Maximum Attempts set to $1$, reaches the other silent
-corner instead.
-The production engine itself, run against the same endpoint in both
-configurations, and the bounds on that comparison are in \cref{app:eval-b5};
-\textbf{B4's rates are our model's, not the product's}.
+corner instead. \textbf{B4's rates are our model's, not the product's}; the production
+engine itself, run in both configurations, is in \cref{app:eval-b5}.
 
 \paragraph{The residual's floor is set by the endpoint} AEP's declared-ambiguity column is \AepAmbAuth{} on \textsc{auth},
 \AepAmbPosOnly{} on \textsc{pos-only} and \AepAmbNoReadback{} on
@@ -101,21 +98,17 @@ of $\BthreeVsAepLostCount{}$. Declared ambiguity is
 \BthreeAmbCount{}/\BthreeVsAepN{} for B3 and
 \AepAmbCount{}/\BthreeVsAepN{} for AEP-full.
 
-For ambiguity, B3 minus AEP-full is \BthreeVsAepAmbDiffPP{} percentage points,
-with a stratified run-cluster \BthreeVsAepAmbDiffConfidence{}\% interval of
-[\BthreeVsAepAmbDiffLow{},\,\BthreeVsAepAmbDiffHigh{}]. That supports equivalence
-only for this fixed design and under a $\pm\BthreeVsAepAmbMargin{}$-point margin
-that is post hoc: we stipulate it and did not preregister it
-(\cref{app:eval-margin,app:eval-zeros}).
+The ambiguity difference supports equivalence only for this fixed design and under a
+$\pm\BthreeVsAepAmbMargin{}$-point margin that is post hoc: we stipulate it and did
+not preregister it (\cref{app:eval-margin,app:eval-zeros}).
 
 Under these faults, then, the property the paper is named for comes from the
 pre-dispatch record and the transition table, not from waiting for \texttt{fsync}.
 \textbf{The result holds under four conditions}: the record stays readable, the
 endpoint's evidence is truthful and fresh, calls settle within a known bound, and
-the store keeps a single timeline (\cref{app:eval-scope}). Stale reads alone cost
-AEP-full \NegOnlyDisagreeUnsound{} effects (\cref{sec:eval-rq1}).
+the store keeps a single timeline (\cref{app:eval-scope}).
 
-\subsubsection{When the record is destroyed, detection needs the barrier}
+\subsubsection{Under a fault that destroys the record, detection needs the barrier}
 \label{sec:eval-recordloss}
 
 % Phase 100. Version A of the registered text (Section 9 of the registration),
@@ -159,6 +152,38 @@ exposed AEP-full and \RecordLossFirstBthreeN{} exposed B3 executions, of which
 \RecordLossFirstAepLost{} and \RecordLossFirstBthreeLost{} had lost an effect. Its
 data are not included (\cref{app:eval-recordloss}).
 
+% Phase 106. Version A of the registered text (Section 9 of the phase 105
+% registration), with the sentences it requires in every version.
+\paragraph{A status check does not replace the barrier here}
+Reading Redis's persistence status before the call did not replace the barrier.
+Under the same fault, B3 with this check lost \StatusCheckLost{} of
+\StatusCheckN{} effects, B3 lost \StatusCheckBthreeLost{} of \StatusCheckN{}, and
+AEP-full lost none of \StatusCheckN{}. \textbf{AEP-full lost none because it sent
+no call}; the other \StatusCheckRefused{} calls of each other arm were refused, as
+above. The status turns bad only after an fsync has
+failed. Under \texttt{everysec} the next one can be a second away, and until then a
+record that is only in memory looks healthy. In this cell no fsync was due between
+the intent and the call. One that fails in those few milliseconds would let the
+check stop the call. If Redis has reported the failure before that, it refuses the
+intent itself, and B3 sends nothing either.
+
+The check reads every persistence field of Redis's \texttt{INFO}, waits for an
+fsync that is already running, and runs again right before the call. We did not
+test a check that waits for the next fsync. That costs at least as much as the
+barrier.
+
+We added this arm after we had seen the results of AEP-full and B3, and after we had
+read in the Redis source when the status changes. It is a fourth collection of the
+cell, and we do not pool it with the others. It repeats a third collection that
+stopped before its registered size, after the computer it ran on had been suspended.
+That one had \StatusCheckThirdAepN{} exposed executions of AEP-full,
+\StatusCheckThirdN{} of the status check and \StatusCheckThirdBthreeN{} of B3, out of
+\StatusCheckN{} each, and in them AEP-full lost \StatusCheckThirdAepLost{} effects,
+the check \StatusCheckThirdLost{} and B3 \StatusCheckThirdBthreeLost{}. We had seen
+these counts when we registered the repeat. Its data are not included. In the fourth
+no delivery failed in any arm. It is one machine, one Redis version and one fault at
+one point (\cref{app:eval-statuscheck}).
+
 \subsubsection{Prevention is the barrier's, and it needs the right fault}
 \label{sec:eval-prevention}
 
@@ -187,7 +212,7 @@ which refuted our prediction (\cref{sec:eval-durability,sec:eval-writeloss-cell}
 Only crash-free runs on a suspend-disabled host contribute.
 \textbf{The overhead is the barrier, and the rest is not separable from
 zero.} A median step costs \AepStepMedian{}\,ms under AEP-full against
-\BzeroStepMedian{}\,ms under B0, which does nothing but call the provider.
+\BzeroStepMedian{}\,ms under B0, which only calls the provider.
 Almost all of that gap is the barrier: at fifteen crash-free runs per arm the
 two \texttt{WAITAOF} round trips cost \BarrierCostFifteen{}\,ms between them,
 with a 95\% interval of
@@ -206,8 +231,7 @@ execution that had written an intent was resolved to a terminal
 classification: \RecoveryAepResolved{} of \RecoveryAepAttempted{} for
 AEP-full and \RecoveryBthreeResolved{} of \RecoveryBthreeAttempted{} for B3,
 over \RecoveryCrashPoints{} crash points and \RecoveryClasses{} endpoint
-capabilities. The sixth crash point, where no intent exists to recover, and why
-no recovery latency is reported, are in \cref{app:eval-rq4}.
+capabilities. At the sixth no intent exists. We report no latency (\cref{app:eval-rq4}).
 
 \subsection{RQ5: the negative-only class}
 \label{sec:eval-n1}
@@ -222,15 +246,11 @@ or one of two positive levels, that an aggregate read misses the target's most
 recent increment; and the rate $\rho$, zero or one positive level, of a Poisson
 foreign writer on the same aggregate.
 That is \NegOnlyCells{} cells, \NegOnlyRuns{} runs and \NegOnlyExecutions{}
-executions, every execution killed at its cell's crash point, collected in
-\NegOnlyWallHours{}\,h on one host. The unit is the run, and every interval is
+executions, every execution killed at its cell's crash point. The unit is the run, and every interval is
 a run-clustered bootstrap interval stratified by crash point. The hypotheses,
 their refutation conditions and the analysis were committed before any of its data
-existed, and the four verdicts (H1 \NegOnlyHOneVerdict{}, H2
-\NegOnlyHTwoVerdict{}, H2$'$ \NegOnlyHTwoPrimeVerdict{},
-H3 \NegOnlyHThreeVerdict{}) are that analysis's output; \cref{tab:n1-verdicts} states them with their results, and
-\cref{supp:negonly} the full design, the refutation conditions and the deviations
-declared before collection.
+existed. \Cref{tab:n1-verdicts} states them with that analysis's verdicts, and
+\cref{supp:negonly} the full design and the deviations declared before collection.
 
 \paragraph{H1: soundness, and why its duplicate count says nothing} With fresh
 reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
@@ -244,7 +264,7 @@ a refutation in this harness, so an unsound one is a lost effect here and
 \NegOnlyHOneDup{} undetected duplicates is therefore vacuous: no duplicate was
 measured and no duplicate rate is claimed.
 
-\paragraph{H2 and H2$'$: the benefit, and what foreign writers take from it}
+\paragraph{H2 and H2$'$: the benefit, and foreign writers}
 With fresh reads and no foreign writer, arm~N removed a share of
 \NegOnlyHTwoShare{} [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}] of
 arm~C's declared ambiguity, against \NegOnlyHTwoOracle{} that the oracle shows had
@@ -256,12 +276,7 @@ foreign increment inside the window raises $a_1$ above $a_0$, and an execution
 the class would have refuted stays ambiguous: foreign writers cut the benefit,
 not the soundness. \Cref{app:benefit-law} derives the share kept for Poisson writers.
 Both removed shares are pooled equally over the crash points with
-every execution killed. They are design quantities, not the reduction a
-deployment would see (\cref{fig:n1-outcomes}).
+every execution killed: design quantities, not the reduction a deployment would see
+(\cref{fig:n1-outcomes}).
 
-\paragraph{The control and the collection} Arm~C recorded \NegOnlyArmCDup{}
-undetected duplicates in all \NegOnlyArmCCells{} of its cells, all
-\NegOnlyRunsSettled{} runs settled, and the pre-registered tooling checks found
-no defect. The \NegOnlyDisagreeRuns{} runs that disagree with the oracle are all
-at $q>0$ (\cref{app:eval-n1-disagree}).
 

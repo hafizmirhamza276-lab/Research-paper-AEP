@@ -15,7 +15,7 @@ code fails partway is a duplicated effect~\cite{trofimov2026recovery}.
 
 We therefore ask a question about the tool interface: after a call whose outcome
 is unknown, what can a caller, learned or scripted, soundly conclude from the
-evidence the endpoint offers, and what should it record? Our evaluation uses
+evidence the endpoint offers, and what should it record? Our evaluation of AEP uses
 scripted callers, not learned agents. It measures no agent behavior, and
 we make no claim about how an agent would react to the outcomes AEP
 reports.\ifagentstudy{} A separate evaluation in \cref{sec:evaluation} measures
@@ -42,13 +42,11 @@ coordinated-attack problem~\cite{halpern1990knowledge}. We argue for declaration
 \subsection{What AEP does}
 \label{sec:aep-does}
 
-AEP is a fail-closed protocol organised around three enforced properties:
-\emph{fenced state} (one atomic script checks lock ownership and the expected
-version on every coordination write),
-\emph{detectable ambiguity} (every unresolvable outcome leaves a durable, typed
-record that forbids further automated action on that execution), and
-\emph{fail-closed liveness} (recovery either resolves or escalates within a
-bounded, declared delay). What recovery may conclude depends on which of four
+AEP enforces three properties: \emph{fenced state} (one atomic script checks lock
+ownership and the expected version on every coordination write), \emph{detectable
+ambiguity} (every unresolvable outcome leaves a durable, typed record that forbids
+further automated action on that execution), and \emph{fail-closed liveness}
+(recovery resolves or escalates within a bounded, declared delay). What recovery may conclude depends on which of four
 \textbf{capability classes} the endpoint declares (\cref{sec:model-endpoint}).
 
 \subsection{Contributions}
@@ -64,10 +62,11 @@ bounded, declared delay). What recovery may conclude depends on which of four
       timeline; under stale reads AEP lost \NegOnlyDisagreeUnsound{} effects.
       In the crash matrix, with and without the barrier, it recorded \BthreeVsAepDupCount{} undetected
       duplicates and \BthreeVsAepLostCount{} lost effects in \BthreeVsAepN{}
-      crashed executions per arm. \textbf{When a fault destroys the record,
-      detection needs the barrier}: in \RecordLossN{} registered executions per
-      arm, AEP lost \RecordLossAepLost{} effects and the ablation without the
-      barrier \RecordLossBthreeLost{}. AEP completed none of those calls, and the
+      crashed executions per arm. \textbf{Under a fault that destroys the
+      record, detection needs the barrier}: in \RecordLossN{} registered executions
+      per arm, AEP lost \RecordLossAepLost{} effects and the ablation without the
+      barrier \RecordLossBthreeLost{}; a check of Redis's persistence status did not
+      replace it. AEP completed none of those calls, and the
       barrier did not save the record (\cref{sec:eval-recordloss}).
       \emph{Prevention} comes from the barrier and is partial: when the store is killed before the barrier returns, the
       call is still applied at a rate of \ArmAAepRate{} with it and
@@ -76,7 +75,7 @@ bounded, declared delay). What recovery may conclude depends on which of four
 \item[\textbf{C2}] \textbf{What an opaque monotone aggregate can prove.} For the
       \textsc{negative-only-readback} class, an aggregate that rose by less than
       one call's step soundly refutes the call under six assumptions, S0--S5
-      (Proposition~1); when foreign writers may raise the aggregate, no sound
+      (Proposition~1); when foreign writers, callers outside AEP's lock domain, may raise the aggregate, no sound
       rule over the same evidence can refute more (Proposition~2). A per-class
       characterization of reachable observations covers all four classes; the
       other three follow largely from the class definitions
@@ -113,6 +112,5 @@ bounded, declared delay). What recovery may conclude depends on which of four
 
 \paragraph{Scope and limits} The evaluation is on mock endpoints; no production
 deployment, and no real-world duplicate-frequency claim, is made. AEP blocks
-re-dispatch only within one execution (\cref{sec:p2}). Foreign writers (callers
-outside AEP's lock domain) reduce \textsc{negative-only-readback}'s benefit. The
+re-dispatch only within one execution (\cref{sec:p2}). The
 non-claims, each with its reason, are in \cref{tab:nonclaims}.

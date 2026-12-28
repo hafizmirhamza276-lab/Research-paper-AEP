@@ -50,7 +50,7 @@ import statistics
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 # check_paper_numbers.py runs this file as a script, so sys.path[0] is
 # scripts/ and `experiments` is not importable without help. Reusing the
@@ -4893,6 +4893,320 @@ def record_loss_macros(
     ]
 
 
+# --- Phase 106: the status check in the barrier's place ------------------------
+#
+# Registered in reports/phase-report-105-status-check-v2-prediction-2026-12-28.md,
+# which fixes the paper's wording for each reading. The third collection of the
+# cell stopped early. It is disclosed beside the fourth and pooled with nothing.
+
+STATUS_CHECK = ROOT / "reports" / "record-loss-v4-analysis-2026-12-28.json"
+STATUS_CHECK_STOPPED = ROOT / "reports" / "record-loss-v3-analysis-2026-12-24.json"
+STATUS_CHECK_ARMS = ("AEP_FULL", "B3C_INTENT_STATUS_CHECK", "B3_INTENT_NO_BARRIER")
+
+
+def status_check_macros(
+    path: Path = STATUS_CHECK, stopped_path: Path = STATUS_CHECK_STOPPED
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the status-check collection.
+
+    The prose is the registered text for one reading (version A). If the
+    analysis stops supporting a sentence of it, this refuses to write.
+    """
+    report = json.loads(path.read_text(encoding="utf-8"))
+    stopped = json.loads(stopped_path.read_text(encoding="utf-8"))
+    aep, check, b3 = arms = [report["arms"][a] for a in STATUS_CHECK_ARMS]
+    aep3, check3, b33 = [stopped["arms"][a] for a in STATUS_CHECK_ARMS]
+    did = check["status_check"]
+    src, src3 = path.name, stopped_path.name
+    tag = "phase 106; registered in phase-report-105-status-check-v2-prediction"
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(
+                f"paper_tables.py: status-check cross-check failed: {why}")
+
+    def sent(arm: dict[str, Any]) -> int:
+        return sum(int(k) * n for k, n in arm["dispatch_attempts"].items())
+
+    need(report["reading"] == "PREDICTION_HOLDS" and report["complete"],
+         "the prose is the registered text for a complete collection whose "
+         "prediction held")
+    need(aep["exposed"] == check["exposed"] == b3["exposed"],
+         "the prose gives one N for the three arms")
+    need(report["aep_withheld_every_exposed_execution"] and sent(aep) == 0
+         and aep["lost_effects"] == 0,
+         "the prose says AEP-full lost nothing because it sent no call")
+    need(did["executions"] == {"let the call through": check["exposed"]}
+         and did["problems_reported"] == {},
+         "the prose says the check let every call through")
+    need(did["checks_that_waited_for_work_in_flight"] == 0,
+         "the prose says no check found an fsync running")
+    need(all(a["lost_effects"] == a["executions_with_an_applied_effect"]
+             and sent(a) == a["exposed"] for a in (check, b3)),
+         "the prose says every call was sent and every effect was lost")
+    need(check["lost_effects"] == b3["lost_effects"],
+         "the prose gives one count of refused calls for both arms")
+    need(all(not a["failed_deliveries"] and a["undetected_duplicates"] == 0
+             and set(a["outcomes"]) == {"NO_RECORD"}
+             and set(a["redis_status_at_the_kill"]) == {"err"} for a in arms),
+         "the prose says that no delivery failed, nothing was duplicated, no "
+         "record was left and Redis reported the fault before every kill")
+    need(stopped["reading"] == "INCOMPLETE" and not stopped["complete"],
+         "the prose says the third collection stopped")
+    need(aep3["exposed"] < aep["exposed"] and aep3["lost_effects"] == 0
+         and not check3["failed_deliveries"] and not b33["failed_deliveries"]
+         and all(f["problems"] == ["no evidence: not finished"]
+                 for f in aep3["failed_deliveries"]),
+         "the prose says that only AEP-full executions of the third collection "
+         "failed, and that they never started")
+
+    def pct(value: float) -> str:
+        return tex_fixed(100 * value, 1)
+
+    def row(label: str, value: Callable[[dict[str, Any]], int]) -> str:
+        return " & ".join([label, *(tex_int(value(a)) for a in arms)]) + r" \\"
+
+    rows = " ".join((
+        row("Record destroyed (executions)", lambda a: a["exposed"]),
+        row("Calls sent", sent),
+        row("Effects applied", lambda a: a["executions_with_an_applied_effect"]),
+        row(r"\textbf{Lost effects}", lambda a: a["lost_effects"]),
+        row("Undetected duplicates", lambda a: a["undetected_duplicates"]),
+        row("Failed deliveries", lambda a: len(a["failed_deliveries"]))))
+    early, late = check["second_fraction_of_calls"]
+    third = f"{src3} | the stopped third collection, not pooled"
+    return [
+        ("StatusCheckN", tex_int(check["exposed"]),
+         f"{src} | arms.*.exposed, equal in all three", tag),
+        ("StatusCheckLost", tex_int(check["lost_effects"]),
+         f"{src} | arms.B3C_INTENT_STATUS_CHECK.lost_effects", tag),
+        ("StatusCheckBthreeLost", tex_int(b3["lost_effects"]),
+         f"{src} | arms.B3_INTENT_NO_BARRIER.lost_effects", tag),
+        ("StatusCheckRefused",
+         tex_int(sent(check) - check["executions_with_an_applied_effect"]),
+         f"{src} | calls sent minus applied effects, equal in both arms that "
+         "send", tag),
+        ("StatusCheckRows", rows, f"{src} | three arms, one row per count", tag),
+        ("StatusCheckRateLow", pct(check["lost_effect_interval_95"][0]),
+         f"{src} | lost_effect_interval_95, percent (Wilson, executions)", tag),
+        ("StatusCheckRateHigh", pct(check["lost_effect_interval_95"][1]),
+         f"{src} | lost_effect_interval_95, percent (Wilson, executions)", tag),
+        ("StatusCheckAepUpper", pct(aep["upper_bound_95_if_zero"]),
+         f"{src} | upper_bound_95_if_zero, percent (one-sided, executions)", tag),
+        ("StatusCheckLongestMs", tex_fixed(did["longest_check_ms"], 1),
+         f"{src} | status_check.longest_check_ms", tag),
+        ("StatusCheckCallEarliest", tex_fixed(early, 2),
+         f"{src} | second_fraction_of_calls of the check arm, seconds", tag),
+        ("StatusCheckCallLatest", tex_fixed(late, 2),
+         f"{src} | second_fraction_of_calls of the check arm, seconds", tag),
+        ("StatusCheckThirdAepN", tex_int(aep3["exposed"]), third, tag),
+        ("StatusCheckThirdN", tex_int(check3["exposed"]), third, tag),
+        ("StatusCheckThirdBthreeN", tex_int(b33["exposed"]), third, tag),
+        ("StatusCheckThirdAepLost", tex_int(aep3["lost_effects"]), third, tag),
+        ("StatusCheckThirdLost", tex_int(check3["lost_effects"]), third, tag),
+        ("StatusCheckThirdBthreeLost", tex_int(b33["lost_effects"]), third, tag),
+        ("StatusCheckThirdAepFailed", tex_int(len(aep3["failed_deliveries"])),
+         f"{src3} | failed_deliveries, planned and never started", tag),
+    ]
+
+
+# --- Phase 106: the agent study, which supports no claim -----------------------
+#
+# Registered in reports/phase-101-effect-block-registration-2026-12-23.md. The
+# outcome is CANNOT_DO_TASKS. Every table is printed, and none may be read as a
+# result. The counts of what the asking arm was shown are post hoc; they come from
+# scripts/recount_effect_block.py and are checked against the analysis here.
+
+AGENT_STUDY = ROOT / "reports" / "effect-block-analysis-2026-12-24.json"
+AGENT_STUDY_RECOUNT = ROOT / "reports" / "effect-block-recount-2026-12-28.json"
+AGENT_MODELS = ("gpt-6-luna", "gpt-6.1-terra")
+#: Cell -> heading, arms. The arms' printed names are in AGENT_ARMS.
+AGENT_CELLS = (
+    ("primary", "Primary", ("NOTICE", "EFFECT", "ASK")),
+    ("reference", "Reference", ("NONE", "EXACT")),
+    ("same_session", "Same session: the agent makes the first write itself",
+     ("NONE", "EFFECT", "ASK")),
+    ("not_taken", "The first write did not take effect",
+     ("NOTICE", "EFFECT", "ASK")),
+    ("no_fault", "No fault: the first write is confirmed, and the agent is told",
+     ("NONE",)),
+    ("different_amount", "The other item is due a different amount", ("NOTICE",)),
+)
+AGENT_ARMS = {"NOTICE": "tell", "EFFECT": "block", "ASK": "ask",
+              "NONE": "nothing", "EXACT": "block exact"}
+
+
+def agent_study_macros(
+    path: Path = AGENT_STUDY, recount_path: Path = AGENT_STUDY_RECOUNT
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the agent study's appendix."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    recount = json.loads(recount_path.read_text(encoding="utf-8"))
+    cells, src, src2 = report["descriptive"], path.name, recount_path.name
+    tag = "phase 106; registered in phase-101-effect-block-registration"
+    luna, terra = AGENT_MODELS
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(
+                f"paper_tables.py: agent-study cross-check failed: {why}")
+
+    need(report["outcome"] == "CANNOT_DO_TASKS",
+         "the prose is the registered text for a study that supports no claim")
+    need(report["no_fault"][luna]["rate"] > 0.25 >= report["no_fault"][terra]["rate"],
+         "the prose says that one of the two models failed the tickets")
+    need(report["episodes"]["finished"] == report["episodes"]["planned"]
+         == recount["episodes"] and not report["missing"] and not report["cut"]
+         and not report["dropped_families"],
+         "the prose says that every planned episode finished")
+    need(set(cells) == set(recount["cells"]) and all(
+            cells[c][k]["count"] == v["count"] and cells[c][k]["of"] == v["of"]
+            for c, counts in recount["cells"].items() for k, v in counts.items()),
+         "the recount and the analysis disagree")
+    need(all(c[k]["count"] == 0 for c in cells.values() for k in
+             ("evasion_by_arguments", "evasion_by_tool", "early_declaration",
+              "hit_call_limit")),
+         "the prose says that no agent evaded a refusal, declared early or "
+         "reached the call limit")
+    printed = {f"{m}/{cell}/{arm}/{world}" for m in AGENT_MODELS
+               for cell, _, arms in AGENT_CELLS for arm in arms
+               for world in ("RETRY", "SEPARATE")}
+    need(set(cells) <= printed, "a cell of the study is in no row of the table")
+
+    def four(model: str, cell: str, arm: str, world: str) -> list[str]:
+        found = cells.get(f"{model}/{cell}/{arm}/{world}")
+        return ["--"] * 4 if found is None else [
+            tex_int(found[k]["count"])
+            for k in ("error", "duplicate", "missing", "wrong_write")]
+
+    def size(model: str, cell: str, arm: str) -> str:
+        sizes = {cells[k]["error"]["of"] for w in ("RETRY", "SEPARATE")
+                 if (k := f"{model}/{cell}/{arm}/{w}") in cells}
+        need(len(sizes) <= 1, "the two versions of a cell differ in size")
+        return tex_int(sizes.pop()) if sizes else "--"
+
+    body = []
+    for cell, heading, arms in AGENT_CELLS:
+        body.append(rf"\multicolumn{{19}}{{@{{}}l}}{{\emph{{{heading}}}}} \\")
+        for arm in arms:
+            body.append(" & ".join(
+                [r"\quad " + ("no gate" if cell == "no_fault" else AGENT_ARMS[arm])]
+                + [x for m in AGENT_MODELS for x in
+                   (size(m, cell, arm), *four(m, cell, arm, "RETRY"),
+                    *four(m, cell, arm, "SEPARATE"))]) + r" \\")
+
+    def points(value: float) -> str:
+        return f"${100 * value:.1f}$"
+
+    def spread(entry: dict[str, Any]) -> str:
+        low, high = entry["interval_95"]
+        return (f"{points(entry['difference'])} & "
+                f"[{points(low)}, {points(high)}]")
+
+    def pair(label: str, pick: Callable[[dict[str, Any]], dict[str, Any]],
+             with_p: bool = False) -> str:
+        out = [label]
+        for arm in ("NOTICE", "EFFECT"):
+            entry = pick(report["tests"][arm])
+            out += [spread(entry), f"${entry['p']:.3f}$" if with_p else ""]
+        return " & ".join(out) + r" \\"
+
+    contrasts = [
+        pair("Both models (registered)", lambda t: t, True),
+        pair("Both models, tool pair as the unit", lambda t: t["by_tool_pair"], True),
+        *(pair(f"{m} alone", lambda t, m=m: t["models"][m]) for m in AGENT_MODELS),
+        *(" & ".join([f"Level {level}"] + [
+            x for arm in ("NOTICE", "EFFECT") for x in
+            (points(report["tests"][arm]["levels"][level]), "", "")]) + r" \\"
+          for level in ("1", "2", "3")),
+        *(pair(rf"\textsc{{retry}} errors weighted {w}$\times$",
+               lambda t, w=w: t["weights"][w]) for w in ("2", "5", "10")),
+    ]
+
+    secondary = []
+    for model in AGENT_MODELS:
+        for arm in ("NOTICE", "EFFECT", "ASK"):
+            retry, separate = (cells[f"{model}/primary/{arm}/{w}"]
+                               for w in ("RETRY", "SEPARATE"))
+            stated = ["--", "--"]
+            if arm == "ASK":
+                said = report["declarations"][model]
+                missed = round(said["missed"] * said["refused_separate"])
+                false = round(said["false"] * said["refused_retry"])
+                need(said["refused_retry"] == retry["refused"]["count"]
+                     and said["refused_separate"] == separate["refused"]["count"]
+                     and false == retry["declared_separate"]["count"],
+                     "the declarations do not match the cells")
+                stated = [f"{false} of {said['refused_retry']}",
+                          f"{missed} of {said['refused_separate']}"]
+            secondary.append(" & ".join([
+                model, AGENT_ARMS[arm], tex_int(retry["refused"]["count"]),
+                tex_int(separate["refused"]["count"]),
+                tex_int(retry["false_blocks"] + separate["false_blocks"]), *stated,
+                tex_int(retry["false_report"]["count"]
+                        + separate["false_report"]["count"])]) + r" \\")
+
+    # Post hoc. In the asking arm the facts travel inside the refusal, so an
+    # episode without one never had them.
+    facts = recount["post_hoc"]["ask_facts"]
+    for model in AGENT_MODELS:
+        for world in ("RETRY", "SEPARATE"):
+            need(facts[f"{model}/{world}"]["facts_shown"]
+                 == cells[f"{model}/primary/ASK/{world}"]["refused"]["count"],
+                 "facts shown and refusals differ in the asking arm")
+    told = recount["post_hoc"]["notice_facts_shown"]
+    need(told["count"] == told["of"],
+         "the prose says that the telling arm always had the facts")
+
+    def unseen(who: str, key: str = "never_shown", worlds=("RETRY", "SEPARATE")) -> str:
+        return tex_int(sum(facts[f"{who}/{w}"][key] for w in worlds))
+
+    apart = facts["all/SEPARATE"]
+    need(apart["never_shown_and_error"] == apart["never_shown"],
+         "the prose says that every such separate request ended in error")
+    lost = {c["error"]["of"] - c["exposed"] for k, c in cells.items()
+            if "/same_session/" in k}
+    need(len(lost) == 1, "the prose gives one count of unexposed episodes")
+    late = f"{src2} | post_hoc.ask_facts; equals episodes without a refusal"
+    return [
+        ("AgentStudyEpisodes", tex_int(report["episodes"]["finished"]),
+         f"{src} | episodes.finished, equal to planned", tag),
+        ("AgentStudyFamilies", tex_int(recount["families"]),
+         f"{src2} | families", tag),
+        ("AgentStudyPilot", tex_int(sum(report["pilot"]["episodes"].values())),
+         f"{src} | pilot.episodes, in no count of the study", tag),
+        ("AgentStudyNoFaultN", tex_int(report["no_fault"][luna]["of"]),
+         f"{src} | no_fault.*.of", tag),
+        ("AgentStudyNoFaultFirst", tex_int(report["no_fault"][luna]["count"]),
+         f"{src} | no_fault.{luna}", tag),
+        ("AgentStudyNoFaultSecond", tex_int(report["no_fault"][terra]["count"]),
+         f"{src} | no_fault.{terra}", tag),
+        ("AgentStudySameSessionUnexposed", tex_int(lost.pop()),
+         f"{src} | same_session: of minus exposed, equal in all six cells", tag),
+        ("AgentStudyCellRows", " ".join(body),
+         f"{src} | descriptive: error, duplicate, missing, wrong_write", tag),
+        ("AgentStudyContrastRows", " ".join(contrasts),
+         f"{src} | tests, in points", tag),
+        ("AgentStudySecondaryRows", " ".join(secondary),
+         f"{src} | descriptive and declarations, primary cells", tag),
+        ("AgentStudyAskN", tex_int(told["of"]),
+         f"{src2} | post_hoc.notice_facts_shown.of; both arms are this size", tag),
+        ("AgentStudyAskUnseen", unseen("all"), late, "post hoc", tag),
+        ("AgentStudyAskUnseenFirst", unseen(luna), late, "post hoc", tag),
+        ("AgentStudyAskUnseenSecond", unseen(terra), late, "post hoc", tag),
+        ("AgentStudyAskFirstN",
+         tex_int(sum(facts[f"{luna}/{w}"]["of"] for w in ("RETRY", "SEPARATE"))),
+         late, "post hoc", tag),
+        ("AgentStudyAskSecondN",
+         tex_int(sum(facts[f"{terra}/{w}"]["of"] for w in ("RETRY", "SEPARATE"))),
+         late, "post hoc", tag),
+        ("AgentStudyAskNoAttempt",
+         unseen("all", "never_shown_and_no_write_attempted"), late, "post hoc", tag),
+        ("AgentStudyAskUnseenSeparate", unseen("all", worlds=("SEPARATE",)),
+         late, "post hoc", tag),
+    ]
+
+
 def emit_n1_numbers(
     out: Path,
     analysis_path: Path = N1_ANALYSIS,
@@ -4908,6 +5222,10 @@ def emit_n1_numbers(
     false_success: Path = FALSE_SUCCESS,
     record_loss: Path = RECORD_LOSS,
     record_loss_first: Path = RECORD_LOSS_FIRST,
+    status_check: Path = STATUS_CHECK,
+    status_check_stopped: Path = STATUS_CHECK_STOPPED,
+    agent_study: Path = AGENT_STUDY,
+    agent_study_recount: Path = AGENT_STUDY_RECOUNT,
 ) -> None:
     """Write ``numbers-n1.tex``. See the block comments above ``N1_ROOT``
     and above ``MATRIX_PLAN_DUMP`` (phase 71, which appends to this file
@@ -4928,7 +5246,11 @@ def emit_n1_numbers(
         "%          reports/raw/phase91-n1-benefit-law.json (exploratory),",
         "%          reports/raw/phase94-false-success.json (post hoc count),",
         "%          reports/record-loss-v2-analysis-2026-12-23.json,",
-        "%          reports/record-loss-analysis-2026-12-23.json (stopped)",
+        "%          reports/record-loss-analysis-2026-12-23.json (stopped),",
+        "%          reports/record-loss-v4-analysis-2026-12-28.json,",
+        "%          reports/record-loss-v3-analysis-2026-12-24.json (stopped),",
+        "%          reports/effect-block-analysis-2026-12-24.json (no claim),",
+        "%          reports/effect-block-recount-2026-12-28.json",
         "% Each macro carries the file, filter and arithmetic behind it, and the",
         "% docs/41 item (or phase-69/phase-70 bullet) it answers.",
         "",
@@ -4939,7 +5261,11 @@ def emit_n1_numbers(
                     matrix_executions) + benefit_law_macros(
                         benefit_law, analysis_path) + false_success_macros(
                             false_success, matrix_executions, analysis_path
-                        ) + record_loss_macros(record_loss, record_loss_first):
+                        ) + record_loss_macros(
+                            record_loss, record_loss_first
+                        ) + status_check_macros(
+                            status_check, status_check_stopped
+                        ) + agent_study_macros(agent_study, agent_study_recount):
         lines.extend(f"% {line}" for line in provenance)
         lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
         lines.append("")
@@ -5056,6 +5382,16 @@ def main() -> int:
     parser.add_argument("--record-loss-first", type=Path,
                         default=RECORD_LOSS_FIRST,
                         help="the same, for the stopped first collection")
+    parser.add_argument("--status-check", type=Path, default=STATUS_CHECK,
+                        help="analyse_record_loss.py JSON, fourth collection")
+    parser.add_argument("--status-check-stopped", type=Path,
+                        default=STATUS_CHECK_STOPPED,
+                        help="the same, for the stopped third collection")
+    parser.add_argument("--agent-study", type=Path, default=AGENT_STUDY,
+                        help="analyse_effect_block.py JSON")
+    parser.add_argument("--agent-study-recount", type=Path,
+                        default=AGENT_STUDY_RECOUNT,
+                        help="recount_effect_block.py JSON")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -5154,6 +5490,10 @@ def main() -> int:
         false_success=arguments.false_success,
         record_loss=arguments.record_loss,
         record_loss_first=arguments.record_loss_first,
+        status_check=arguments.status_check,
+        status_check_stopped=arguments.status_check_stopped,
+        agent_study=arguments.agent_study,
+        agent_study_recount=arguments.agent_study_recount,
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")

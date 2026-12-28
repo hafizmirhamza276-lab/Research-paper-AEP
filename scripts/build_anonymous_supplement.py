@@ -100,6 +100,11 @@ INCLUDE_PREFIXES: tuple[str, ...] = (
     "reports/raw/phase94-false-success.json",
     "reports/record-loss-v2-analysis-2026-12-23.json",
     "reports/record-loss-analysis-2026-12-23.json",
+    # Phase 106: the status-check and agent-study macros.
+    "reports/record-loss-v4-analysis-2026-12-28.json",
+    "reports/record-loss-v3-analysis-2026-12-24.json",
+    "reports/effect-block-analysis-2026-12-24.json",
+    "reports/effect-block-recount-2026-12-28.json",
     "reports/raw/phase11-archive-build.json",
     "reports/raw/phase11-archive-verify.json",
     "reports/raw/e6-matrix-plan-full.txt",
@@ -518,7 +523,11 @@ uv run python scripts/paper_tables.py \\
     --n1-benefit-law reports/raw/phase91-n1-benefit-law.json \\
     --false-success reports/raw/phase94-false-success.json \\
     --record-loss reports/record-loss-v2-analysis-2026-12-23.json \\
-    --record-loss-first reports/record-loss-analysis-2026-12-23.json
+    --record-loss-first reports/record-loss-analysis-2026-12-23.json \\
+    --status-check reports/record-loss-v4-analysis-2026-12-28.json \\
+    --status-check-stopped reports/record-loss-v3-analysis-2026-12-24.json \\
+    --agent-study reports/effect-block-analysis-2026-12-24.json \\
+    --agent-study-recount reports/effect-block-recount-2026-12-28.json
 diff -q /tmp/regen/numbers-n1.tex paper/generated/numbers-n1.tex
 # → files identical
 ```

@@ -1540,3 +1540,33 @@ the old statements that the case is untested.
 
 The record-loss table is Table 2. The comparison table is now Table 3, so Sections 25 to
 27 mean Table 3 where they say Table 2. `scripts/check_icml_figure_layout.py` checks both.
+
+## 29 Phase 106 (status check and agent study)
+
+### 29.1 Where the numbers come from
+
+| Study | Analysis | Recount |
+|---|---|---|
+| Status check, fourth collection | `reports/record-loss-v4-analysis-2026-12-28.json` | `scripts/recount_record_loss.py` |
+| Third collection, stopped, disclosed and never pooled | `reports/record-loss-v3-analysis-2026-12-24.json` | the same |
+| Agent study | `reports/effect-block-analysis-2026-12-24.json` | `scripts/recount_effect_block.py`, stored in `reports/effect-block-recount-2026-12-28.json` |
+
+`status_check_macros` and `agent_study_macros` in `scripts/paper_tables.py` write the
+macros and the table rows to `numbers-n1.tex`. Both refuse to write if an analysis stops
+supporting a sentence of the text. The anonymous supplement ships the four JSON files.
+
+### 29.2 What the text must keep
+
+- `check_status_check` holds `sec:eval-recordloss` to the registered text of
+  `reports/phase-report-105-status-check-v2-prediction-2026-12-28.md`, with the
+  disclosure of the stopped third collection.
+- `check_agent_study` wants the registered sentence on the agent study once in the main
+  text, in a paragraph of at most three sentences, and nothing about the study in the
+  abstract or the introduction. In the appendix it wants the required statements and
+  every table marked as supporting no claim.
+- `check_callers` excuses only the paragraph that holds the registered sentence.
+
+### 29.3 Layout
+
+Table 3 is now declared before the heading of Section 7. Declared after it, the table
+floats to page 9 and the page gate alone reports a main text that is too short.

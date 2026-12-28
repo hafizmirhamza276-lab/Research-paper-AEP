@@ -67,10 +67,9 @@ and re-checked inside the atomic script. This holds \textbf{within one execution
 only}: the record is keyed by the execution's identifier, so a caller that issues
 the same request again as a new execution is not stopped.
 
-\paragraph{False-positive ambiguity is the price, and it is the right
-direction} A crash after a durable intent but before transmission yields
-an intent that recovery must treat as ambiguous even though no effect
-exists. This inflates the declared-ambiguity rate; it can never inflate the
+\paragraph{False-positive ambiguity is the price} A crash after a durable intent but
+before transmission yields an intent that recovery must treat as ambiguous even
+though no effect exists. This inflates the declared-ambiguity rate, never the
 undetected-duplicate rate.
 
 \subsection{Recovery for the negative-only class}
@@ -80,8 +79,7 @@ For a \textsc{negative-only-readback} intent, recovery compares the $a_1$ it
 reads with the baseline $\{\mathit{aggregate\_key}, a_0, d\}$ in the durable
 record (\cref{sec:model-negonly}), and the rule is the lower block of
 \cref{tab:classification}. A missing baseline or an aggregate-key mismatch
-gives \textsc{permanently-ambiguous}. An $a_1$ below $a_0$ is impossible under
-S1 and S5, so it is treated as a violation: it escalates to
+gives \textsc{permanently-ambiguous}. An $a_1$ below $a_0$ violates S1 or S5: it escalates to
 \textsc{permanently-ambiguous} with a reason that names it, and is never read as
 a refutation. Otherwise the intent is \textsc{refuted}
 (\textsc{failed-confirmed}) if and only if $a_1 - a_0 < d$, and
@@ -125,8 +123,7 @@ retention floor and that nothing alerts, are in \cref{app:protocol-p3}.
 \label{sec:modelchecking}
 
 We specify the protocol in TLA+ and check it with TLC, for one execution with
-two workers, two intents and one step.
-\paragraph{\NumTlcMustFail{} configurations exist to fail} Of the
+two workers, two intents and one step. Of the
 \NumTlcTotal{} configurations, \NumTlcPassing{} check that the properties hold.
 The other \NumTlcMustFail{} must fail: each either removes one stated
 assumption and must produce the declared counterexample, or is a non-vacuity

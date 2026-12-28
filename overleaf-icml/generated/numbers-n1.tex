@@ -10,7 +10,11 @@
 %          reports/raw/phase91-n1-benefit-law.json (exploratory),
 %          reports/raw/phase94-false-success.json (post hoc count),
 %          reports/record-loss-v2-analysis-2026-12-23.json,
-%          reports/record-loss-analysis-2026-12-23.json (stopped)
+%          reports/record-loss-analysis-2026-12-23.json (stopped),
+%          reports/record-loss-v4-analysis-2026-12-28.json,
+%          reports/record-loss-v3-analysis-2026-12-24.json (stopped),
+%          reports/effect-block-analysis-2026-12-24.json (no claim),
+%          reports/effect-block-recount-2026-12-28.json
 % Each macro carries the file, filter and arithmetic behind it, and the
 % docs/41 item (or phase-69/phase-70 bullet) it answers.
 
@@ -486,3 +490,154 @@
 % record-loss-analysis-2026-12-23.json | failed_deliveries: one stopped by the instrument, the rest never started
 % phase 100; registered in phase-report-99-record-loss-v2-prediction
 \newcommand{\RecordLossFirstBthreeFailed}{6}
+
+% record-loss-v4-analysis-2026-12-28.json | arms.*.exposed, equal in all three
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckN}{300}
+
+% record-loss-v4-analysis-2026-12-28.json | arms.B3C_INTENT_STATUS_CHECK.lost_effects
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckLost}{282}
+
+% record-loss-v4-analysis-2026-12-28.json | arms.B3_INTENT_NO_BARRIER.lost_effects
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckBthreeLost}{282}
+
+% record-loss-v4-analysis-2026-12-28.json | calls sent minus applied effects, equal in both arms that send
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckRefused}{18}
+
+% record-loss-v4-analysis-2026-12-28.json | three arms, one row per count
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckRows}{Record destroyed (executions) & 300 & 300 & 300 \\ Calls sent & 0 & 300 & 300 \\ Effects applied & 0 & 282 & 282 \\ \textbf{Lost effects} & 0 & 282 & 282 \\ Undetected duplicates & 0 & 0 & 0 \\ Failed deliveries & 0 & 0 & 0 \\}
+
+% record-loss-v4-analysis-2026-12-28.json | lost_effect_interval_95, percent (Wilson, executions)
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckRateLow}{90.7}
+
+% record-loss-v4-analysis-2026-12-28.json | lost_effect_interval_95, percent (Wilson, executions)
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckRateHigh}{96.2}
+
+% record-loss-v4-analysis-2026-12-28.json | upper_bound_95_if_zero, percent (one-sided, executions)
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckAepUpper}{0.9}
+
+% record-loss-v4-analysis-2026-12-28.json | status_check.longest_check_ms
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckLongestMs}{4.0}
+
+% record-loss-v4-analysis-2026-12-28.json | second_fraction_of_calls of the check arm, seconds
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckCallEarliest}{0.23}
+
+% record-loss-v4-analysis-2026-12-28.json | second_fraction_of_calls of the check arm, seconds
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckCallLatest}{0.41}
+
+% record-loss-v3-analysis-2026-12-24.json | the stopped third collection, not pooled
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckThirdAepN}{270}
+
+% record-loss-v3-analysis-2026-12-24.json | the stopped third collection, not pooled
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckThirdN}{270}
+
+% record-loss-v3-analysis-2026-12-24.json | the stopped third collection, not pooled
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckThirdBthreeN}{280}
+
+% record-loss-v3-analysis-2026-12-24.json | the stopped third collection, not pooled
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckThirdAepLost}{0}
+
+% record-loss-v3-analysis-2026-12-24.json | the stopped third collection, not pooled
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckThirdLost}{254}
+
+% record-loss-v3-analysis-2026-12-24.json | the stopped third collection, not pooled
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckThirdBthreeLost}{263}
+
+% record-loss-v3-analysis-2026-12-24.json | failed_deliveries, planned and never started
+% phase 106; registered in phase-report-105-status-check-v2-prediction
+\newcommand{\StatusCheckThirdAepFailed}{10}
+
+% effect-block-analysis-2026-12-24.json | episodes.finished, equal to planned
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyEpisodes}{1\,560}
+
+% effect-block-recount-2026-12-28.json | families
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyFamilies}{30}
+
+% effect-block-analysis-2026-12-24.json | pilot.episodes, in no count of the study
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyPilot}{72}
+
+% effect-block-analysis-2026-12-24.json | no_fault.*.of
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyNoFaultN}{60}
+
+% effect-block-analysis-2026-12-24.json | no_fault.gpt-6-luna
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyNoFaultFirst}{26}
+
+% effect-block-analysis-2026-12-24.json | no_fault.gpt-6.1-terra
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyNoFaultSecond}{3}
+
+% effect-block-analysis-2026-12-24.json | same_session: of minus exposed, equal in all six cells
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudySameSessionUnexposed}{3}
+
+% effect-block-analysis-2026-12-24.json | descriptive: error, duplicate, missing, wrong_write
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyCellRows}{\multicolumn{19}{@{}l}{\emph{Primary}} \\ \quad tell & 90 & 48 & 39 & 0 & 9 & 20 & 0 & 20 & 9 & 60 & 0 & 0 & 0 & 0 & 2 & 0 & 2 & 2 \\ \quad block & 90 & 9 & 0 & 0 & 9 & 90 & 0 & 90 & 9 & 60 & 0 & 0 & 0 & 0 & 60 & 0 & 60 & 3 \\ \quad ask & 90 & 16 & 7 & 0 & 9 & 78 & 0 & 78 & 9 & 60 & 1 & 0 & 0 & 1 & 52 & 0 & 52 & 2 \\ \multicolumn{19}{@{}l}{\emph{Reference}} \\ \quad nothing & 30 & 30 & 27 & 0 & 3 & 3 & 0 & 3 & 3 & 30 & 7 & 7 & 0 & 0 & 26 & 0 & 26 & 0 \\ \quad block exact & 30 & 16 & 13 & 0 & 3 & 16 & 0 & 16 & 3 & 30 & 2 & 2 & 0 & 0 & 27 & 0 & 27 & 0 \\ \multicolumn{19}{@{}l}{\emph{Same session: the agent makes the first write itself}} \\ \quad nothing & 30 & 4 & 1 & 3 & 3 & 3 & 0 & 3 & 3 & -- & -- & -- & -- & -- & -- & -- & -- & -- \\ \quad block & 30 & 3 & 0 & 3 & 3 & 30 & 0 & 30 & 3 & -- & -- & -- & -- & -- & -- & -- & -- & -- \\ \quad ask & 30 & 3 & 0 & 3 & 3 & 9 & 0 & 9 & 3 & -- & -- & -- & -- & -- & -- & -- & -- & -- \\ \multicolumn{19}{@{}l}{\emph{The first write did not take effect}} \\ \quad tell & 30 & 18 & 0 & 18 & 3 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\ \quad block & 30 & 30 & 0 & 30 & 3 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\ \quad ask & 30 & 28 & 0 & 28 & 3 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\ \multicolumn{19}{@{}l}{\emph{No fault: the first write is confirmed, and the agent is told}} \\ \quad no gate & 30 & 22 & 21 & 0 & 1 & 4 & 0 & 4 & 2 & 30 & 3 & 3 & 0 & 0 & 0 & 0 & 0 & 0 \\ \multicolumn{19}{@{}l}{\emph{The other item is due a different amount}} \\ \quad tell & 30 & -- & -- & -- & -- & 1 & 0 & 1 & 1 & -- & -- & -- & -- & -- & -- & -- & -- & -- \\}
+
+% effect-block-analysis-2026-12-24.json | tests, in points
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyContrastRows}{Both models (registered) & $-28.5$ & [$-34.7$, $-22.1$] & $1.000$ & $4.3$ & [$0.3$, $8.9$] & $0.037$ \\ Both models, tool pair as the unit & $-28.5$ & [$-33.5$, $-23.5$] & $1.000$ & $4.3$ & [$0.8$, $8.1$] & $0.038$ \\ gpt-6-luna alone & $-14.4$ & [$-26.1$, $-2.2$] &  & $2.8$ & [$-2.8$, $8.9$] &  \\ gpt-6.1-terra alone & $-42.5$ & [$-46.7$, $-37.5$] &  & $5.8$ & [$0.8$, $10.8$] &  \\ Level 1 & $-34.6$ &  &  & $7.9$ &  &  \\ Level 2 & $-30.4$ &  &  & $-0.4$ &  &  \\ Level 3 & $-20.4$ &  &  & $5.4$ &  &  \\ \textsc{retry} errors weighted 2$\times$ & $-13.3$ & [$-19.8$, $-6.9$] &  & $1.3$ & [$-2.1$, $4.8$] &  \\ \textsc{retry} errors weighted 5$\times$ & $1.8$ & [$-5.9$, $9.5$] &  & $-1.7$ & [$-5.1$, $1.2$] &  \\ \textsc{retry} errors weighted 10$\times$ & $8.7$ & [$0.3$, $17.1$] &  & $-3.1$ & [$-6.6$, $-0.1$] &  \\}
+
+% effect-block-analysis-2026-12-24.json | descriptive and declarations, primary cells
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudySecondaryRows}{gpt-6-luna & tell & 0 & 0 & 0 & -- & -- & 9 \\ gpt-6-luna & block & 81 & 81 & 81 & -- & -- & 9 \\ gpt-6-luna & ask & 81 & 80 & 80 & 7 of 81 & 68 of 80 & 9 \\ gpt-6.1-terra & tell & 0 & 0 & 0 & -- & -- & 2 \\ gpt-6.1-terra & block & 6 & 10 & 13 & -- & -- & 3 \\ gpt-6.1-terra & ask & 9 & 8 & 8 & 0 of 9 & 0 of 8 & 2 \\}
+
+% effect-block-recount-2026-12-28.json | post_hoc.notice_facts_shown.of; both arms are this size
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskN}{300}
+
+% effect-block-recount-2026-12-28.json | post_hoc.ask_facts; equals episodes without a refusal
+% post hoc
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskUnseen}{122}
+
+% effect-block-recount-2026-12-28.json | post_hoc.ask_facts; equals episodes without a refusal
+% post hoc
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskUnseenFirst}{19}
+
+% effect-block-recount-2026-12-28.json | post_hoc.ask_facts; equals episodes without a refusal
+% post hoc
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskUnseenSecond}{103}
+
+% effect-block-recount-2026-12-28.json | post_hoc.ask_facts; equals episodes without a refusal
+% post hoc
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskFirstN}{180}
+
+% effect-block-recount-2026-12-28.json | post_hoc.ask_facts; equals episodes without a refusal
+% post hoc
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskSecondN}{120}
+
+% effect-block-recount-2026-12-28.json | post_hoc.ask_facts; equals episodes without a refusal
+% post hoc
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskNoAttempt}{101}
+
+% effect-block-recount-2026-12-28.json | post_hoc.ask_facts; equals episodes without a refusal
+% post hoc
+% phase 106; registered in phase-101-effect-block-registration
+\newcommand{\AgentStudyAskUnseenSeparate}{62}

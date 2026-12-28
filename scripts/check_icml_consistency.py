@@ -869,6 +869,63 @@ def main_text(src: Sources) -> dict[str, str]:
             or name.startswith("sections/")}
 
 
+#: Phase 106. The registered sentence for the outcome CANNOT_DO_TASKS
+#: (reports/phase-101-effect-block-registration-2026-12-23.md, Section 9).
+AGENT_STUDY_SENTENCE = (
+    "One of the models failed these tickets even when nothing was unknown, so the "
+    "study supports no claim about asking.")
+#: Said of the agent study in its appendix, whatever the result.
+AGENT_STUDY_MUST_SAY = (
+    r"had no independent human validation",
+    r"because we chose so, which is not a frequency",
+    r"The gate is a test component and not part of AEP",
+    r"supports a claim, in either direction",
+    r"This is post hoc\.",
+    r"\\AgentStudyAskUnseen\{\} of its \\AgentStudyAskN\{\} primary episodes the "
+    r"agent never got them",
+)
+
+
+def agent_study_paragraph(text: str) -> str:
+    """The one paragraph that reports the agent study, or nothing.
+
+    It is found by the registered sentence, word for word, so a paragraph that
+    says anything else about agents is not excused from ``check_callers``.
+    """
+    return next((p for p in re.split(r"\n\s*\n", text)
+                 if AGENT_STUDY_SENTENCE in flat(p)), "")
+
+
+def check_agent_study(src: Sources) -> None:
+    """Phase 106: the agent study is disclosed once, briefly, and claims nothing."""
+    bad = src.problems.append
+    body = main_text(src)
+    found = {name: p for name, text in body.items()
+             if (p := agent_study_paragraph(text))}
+    if len(found) != 1:
+        bad("the registered sentence on the agent study is in "
+            f"{len(found)} places of the main text, not in one")
+    for name, paragraph in found.items():
+        if name in ("abstract", "sections/01-introduction.tex"):
+            bad(f"{name}: the agent study belongs in neither the abstract nor "
+                "the contributions")
+        text = re.sub(r"\\paragraph\{[^}]*\}", "", flat(paragraph))
+        if len(sentences(text)) > 3:
+            bad(f"{name}: more than three sentences on the agent study")
+    for name, text in body.items():
+        rest = text.replace(found.get(name, "\0"), "")
+        if re.search(r"AgentStudy|agent-study", rest):
+            bad(f"{name}: mentions the agent study outside its paragraph")
+    section = flat(src.files["appendix.tex"]).partition(
+        r"\label{app:agent-study}")[2]
+    for need in AGENT_STUDY_MUST_SAY:
+        if not re.search(need, section):
+            bad(f"app:agent-study: does not say /{need[:60]}/")
+    captions = re.findall(r"\\caption\{(.{40})", section)
+    if len(captions) != 3 or not all("supports no claim" in c for c in captions):
+        bad("app:agent-study: a table is not marked as supporting no claim")
+
+
 def check_callers(src: Sources) -> None:
     """Phase 93: the paper opens on agents and evaluates none, so it says so.
 
@@ -884,6 +941,8 @@ def check_callers(src: Sources) -> None:
             if not re.search(pattern, flat(body[name])):
                 bad(f"{where}: {complaint}")
     for name, text in body.items():
+        # The registered paragraph on the agent study has its own check.
+        text = text.replace(agent_study_paragraph(text) or "\0", "")
         for sentence in sentences(text):
             for clause in re.split(r";\s+|\\\\\s", sentence):   # or table row
                 rest = clause
@@ -962,9 +1021,54 @@ def check_record_loss(src: Sources) -> None:
                     f"/{need[:60]}/")
 
 
+#: Phase 106. Version A and the sentences every version needs, from Section 9 of
+#: reports/phase-report-105-status-check-v2-prediction-2026-12-28.md.
+STATUS_CHECK_TEXT = (
+    r"Reading Redis's persistence status before the call did not replace the barrier\. "
+    r"Under the same fault, B3 with this check lost \\StatusCheckLost\{\} of "
+    r"\\StatusCheckN\{\} effects, B3 lost \\StatusCheckBthreeLost\{\} of "
+    r"\\StatusCheckN\{\}, and AEP-full lost none of \\StatusCheckN\{\}\.",
+    r"AEP-full lost none because it sent no call",
+    r"The status turns bad only after an fsync has failed\. Under "
+    r"\\texttt\{everysec\} the next one can be a second away, and until then a record "
+    r"that is only in memory looks healthy\.",
+    r"In this cell no fsync was due between the intent and the call\. One that fails in "
+    r"those few milliseconds would let the check stop the call\. If Redis has reported "
+    r"the failure before that, it refuses the intent itself, and B3 sends nothing "
+    r"either\.",
+    r"The check reads every persistence field of Redis's \\texttt\{INFO\}, waits for "
+    r"an fsync that is already running, and runs again right before the call\. We did "
+    r"not test a check that waits for the next fsync\. That costs at least as much as "
+    r"the barrier\.",
+    r"We added this arm after we had seen the results of AEP-full and B3, and after we "
+    r"had read in the Redis source when the status changes\. It is a fourth collection "
+    r"of the cell, and we do not pool it with the others\.",
+    r"It repeats a third collection that stopped before its registered size, after the "
+    r"computer it ran on had been suspended\. That one had "
+    r"\\StatusCheckThirdAepN\{\} exposed executions of AEP-full, "
+    r"\\StatusCheckThirdN\{\} of the status check and \\StatusCheckThirdBthreeN\{\} "
+    r"of B3, out of \\StatusCheckN\{\} each, and in them AEP-full lost "
+    r"\\StatusCheckThirdAepLost\{\} effects, the check \\StatusCheckThirdLost\{\} and "
+    r"B3 \\StatusCheckThirdBthreeLost\{\}\. We had seen these counts when we registered "
+    r"the repeat\. Its data are not included\.",
+    r"no delivery failed in any arm",
+    r"one machine, one Redis version and one fault at one point",
+)
+
+
+def check_status_check(src: Sources) -> None:
+    """Phase 106: the registered text for the status check stays whole."""
+    result = flat(block(src, "sec:eval-recordloss") or "")
+    for need in STATUS_CHECK_TEXT:
+        if not re.search(need, result):
+            src.problems.append("sec:eval-recordloss: the status check is reported "
+                                f"without /{need[:70]}/")
+
+
 CHECKS = (
     ("scoped claims", check_claims),
     ("the record-loss result carries its registered text", check_record_loss),
+    ("the status check carries its registered text", check_status_check),
     ("tightness claims as wide as Proposition 2", check_tightness),
     ("per-class characterization names every capability the enum declares",
      check_theorem_class_list),
@@ -977,6 +1081,7 @@ CHECKS = (
     ("every cell of the comparison table has its source", check_comparison),
     ("pointers from the main text stay within budget", check_pointer_budget),
     ("the main text does not imply that agents were evaluated", check_callers),
+    ("the agent study claims nothing and says what it must", check_agent_study),
     ("no internal experiment name in the main text", check_internal_names),
 )
 

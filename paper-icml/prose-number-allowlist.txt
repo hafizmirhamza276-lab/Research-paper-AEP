@@ -21,11 +21,14 @@ paper-icml/appendix.tex | Redis 7.2.5 | software version
 paper-icml/appendix.tex | (7.2.5, | software version
 paper-icml/appendix.tex | Windows~11 | software version (host operating system)
 
+paper-icml/appendix.tex | gpt-6.1-terra | name of a model in the agent study, not a number
+
 # --- statistical conventions --------------------------------------------
 paper-icml/appendix.tex | 95\% Wilson | confidence level, a chosen convention
 paper-icml/appendix.tex | 97.5th quantile | the normal quantile a two-sided 95% interval uses; a mathematical constant
 paper-icml/appendix.tex | not 95\% | confidence level, a chosen convention
 paper-icml/appendix.tex | 95\% interval | confidence level, a chosen convention
+paper-icml/appendix.tex | 95\% family-bootstrap | confidence level, a chosen convention
 paper-icml/sections/06-evaluation.tex | 95\% interval | confidence level, a chosen convention
 paper-icml/appendix.tex | at least 80\% | Bonferroni joint coverage implied by the stated 95% intervals; derived from the design, not measured
 paper-icml/appendix.tex | =0.05$ | significance level, a chosen convention
@@ -50,6 +53,9 @@ paper-icml/appendix.tex | at least 24 hours | constant of the cited specificatio
 paper-icml/appendix.tex | a $30\%$ crash probability | design parameter: the crash-probability regime's name
 paper-icml/appendix.tex | The $30\%$ crash-probability | design parameter: the crash-probability regime's name
 paper-icml/appendix.tex | at $30\%$ and | design parameter: the crash-probability regime's name
+
+# --- layout -------------------------------------------------------------
+paper-icml/appendix.tex | {2-10} {11-19} | column numbers of a table rule
 
 # --- dates ----------------------------------------------------------------
 paper-icml/appendix.tex | 2026-09-03 | archive build date, an identifier

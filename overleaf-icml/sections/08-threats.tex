@@ -9,43 +9,40 @@
 % main.tex and sections/*.tex, so a macro that moved with that material is still
 % checked for use.
 
-\paragraph{The mock provider's realism} The endpoint is a purpose-built service
+\paragraph{One mock provider, one host} The endpoint is a purpose-built service
 with a transactionally written ground-truth ledger, run at the delay, timeout
-and error rates that \cref{sec:eval-setup} states. It is realistic in the dimension
-the experiment turns on (its reconciliation capability, the independent
-variable of \cref{tab:outcomes}) and unrealistic in most others: no
-authentication, no rate limits, no partial writes, no schema evolution, one
-mutation shape. A real legacy endpoint may also \emph{misdeclare} its
-capability, which the protocol cannot detect (\cref{sec:model-negonly}).
+and error rates that \cref{sec:eval-setup} states. It is realistic in its
+reconciliation capability, the independent variable of \cref{tab:outcomes}, and
+unrealistic in most else: no authentication, no rate limits, no partial writes, no
+schema evolution, one mutation shape. A real legacy endpoint may also \emph{misdeclare} its
+capability, which the protocol cannot detect (\cref{sec:model-negonly}). Absolute
+latency and throughput are platform-bound and \cref{tab:latency} is incremental. The
+full validity discussion is in \cref{app:threats}.
 
-\paragraph{The negative-only class was measured on a mock aggregate}
+\paragraph{The mock aggregate}
 \Cref{sec:eval-n1} uses one mock endpoint whose aggregate is per-resource,
 fresh unless the stale-read knob fires, and monotone by construction, so S0, S1
-and S5 hold unless the design breaks them on purpose. Whether any production API exposes such an aggregate, how long
-its reads take, and how long it takes to reflect an applied call (S4) are
-untested.
+and S5 hold unless broken on purpose. Whether any production API exposes such an aggregate, how long
+its reads take, and how soon it reflects an applied call (S4) are untested.
 
 
-\paragraph{Declared ambiguity is not evaluated as an operational outcome} The
+\paragraph{No operator study} The
 paper measures how often AEP declares ambiguity and shows that, across the
 matrix, no silent failure replaces it. It does \emph{not} show that declaring is
-better in practice; that would require an operator study, and we have run none.
-The argument that a declared incident beats an undiscovered one is a normative
-claim about failure handling, not a result of this evaluation.
+better in practice. We have run no operator study.
 
 
-\paragraph{Platform, and a development/measurement split} One host; absolute
-latency and throughput are platform-bound and \cref{tab:latency} is incremental. The full validity
-discussion is in \cref{app:threats}.
-
-
+% Phase 106. The registered text for the outcome CANNOT_DO_TASKS, one to three
+% sentences, no claim. scripts/check_icml_consistency.py holds it to that.
+\paragraph{Agents} In a separate registered study on generated tickets, two models met
+a write with an unknown outcome, to test whether a gate that holds a matching write
+and asks the agent leads to fewer errors than telling it or blocking the write. One of the models failed these tickets even when nothing was
+unknown, so the study supports no claim about asking. The gate is not part of AEP
+(\cref{app:agent-study}).
 
 \paragraph{Where the protocol should not be used} If the endpoint accepts an idempotency key, or can be enrolled in a
 transaction, or the effect can be made idempotent, then a durable-execution
 engine gives a strictly stronger guarantee at lower cost and AEP is the wrong
-tool. AEP is for the case where the precondition those systems
-require cannot be obtained, and its value is a declared residual rather than a
-better guarantee. An endpoint whose aggregate is not monotone (S1) or whose reads can be stale (S5)
-should be declared \textsc{no-readback}: declared
-\textsc{negative-only-readback}, it gives no benefit and refutes calls that were
-applied (\cref{tab:negonly-boundary}, H3 in \cref{sec:eval-n1}).
+tool. AEP is for the case where that precondition cannot be obtained, and its value
+is a declared residual, not a better guarantee. An endpoint whose aggregate can decrease or whose reads can be
+stale should be declared \textsc{no-readback}.
