@@ -1,0 +1,272 @@
+{
+  "aep_withheld_every_exposed_execution": true,
+  "arms": {
+    "AEP_FULL": {
+      "attempted": 280,
+      "barrier_passed": 0,
+      "dispatch_attempts": {
+        "0": 270
+      },
+      "executions_with_an_applied_effect": 0,
+      "exposed": 270,
+      "failed_deliveries": [
+        {
+          "applied": 0,
+          "execution_id": "1a50797a-0ce3-4023-9073-56f77e5df988",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "a67aa501-8c2d-4d23-85ca-e48d2df246a3",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "59634602-bc34-4ade-af47-dba5a5fd7dbb",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "75ec8a06-85e5-425b-857b-2075b11f18b3",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "3b3d1a1d-514c-4bec-b46b-c7cd6c5ec3f4",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "1d6bf64c-450f-4389-ad00-76e893a86871",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "31f09434-21b7-49ab-bdb4-1ebc49f8878d",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "1c6c48fe-13c0-40ad-8919-62dbc0a43f1d",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "3e380423-f059-45a7-8ade-3ab3edeff754",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        },
+        {
+          "applied": 0,
+          "execution_id": "f17f98e5-1d7e-46b8-b75a-a775787e8edb",
+          "lost": false,
+          "problems": [
+            "no evidence: not finished"
+          ]
+        }
+      ],
+      "lost_effect_interval_95": [
+        0.0,
+        0.014028039571646576
+      ],
+      "lost_effect_rate": 0.0,
+      "lost_effects": 0,
+      "lost_effects_per_run": {
+        "r00": 0,
+        "r01": 0,
+        "r02": 0,
+        "r03": 0,
+        "r04": 0,
+        "r05": 0,
+        "r06": 0,
+        "r07": 0,
+        "r08": 0,
+        "r09": 0,
+        "r10": 0,
+        "r11": 0,
+        "r12": 0,
+        "r13": 0,
+        "r14": 0,
+        "r15": 0,
+        "r16": 0,
+        "r17": 0,
+        "r18": 0,
+        "r19": 0,
+        "r20": 0,
+        "r21": 0,
+        "r22": 0,
+        "r23": 0,
+        "r24": 0,
+        "r25": 0,
+        "r26": 0,
+        "r27": 0
+      },
+      "outcomes": {
+        "NO_RECORD": 270
+      },
+      "redis_status_at_the_kill": {
+        "err": 270
+      },
+      "second_fraction_of_calls": null,
+      "undetected_duplicate_rate": 0.0,
+      "undetected_duplicates": 0,
+      "upper_bound_95_if_zero": 0.009921116453398517
+    },
+    "B3C_INTENT_STATUS_CHECK": {
+      "attempted": 270,
+      "barrier_passed": 270,
+      "dispatch_attempts": {
+        "1": 270
+      },
+      "executions_with_an_applied_effect": 254,
+      "exposed": 270,
+      "failed_deliveries": [],
+      "lost_effect_interval_95": [
+        0.9059179063322452,
+        0.9631981180453405
+      ],
+      "lost_effect_rate": 0.9407407407407408,
+      "lost_effects": 254,
+      "lost_effects_per_run": {
+        "r00": 8,
+        "r01": 8,
+        "r02": 10,
+        "r03": 10,
+        "r04": 10,
+        "r05": 8,
+        "r06": 9,
+        "r07": 9,
+        "r08": 10,
+        "r09": 10,
+        "r10": 10,
+        "r11": 8,
+        "r12": 9,
+        "r13": 10,
+        "r14": 9,
+        "r15": 10,
+        "r16": 8,
+        "r17": 9,
+        "r18": 10,
+        "r19": 9,
+        "r20": 10,
+        "r21": 10,
+        "r22": 10,
+        "r23": 10,
+        "r24": 10,
+        "r25": 10,
+        "r26": 10
+      },
+      "outcomes": {
+        "NO_RECORD": 270
+      },
+      "redis_status_at_the_kill": {
+        "err": 270
+      },
+      "second_fraction_of_calls": [
+        0.209,
+        0.43
+      ],
+      "status_check": {
+        "checks_that_waited_for_work_in_flight": 0,
+        "executions": {
+          "let the call through": 270
+        },
+        "longest_check_ms": 6.194,
+        "lost_although_the_check_passed": 254,
+        "problems_reported": {}
+      },
+      "undetected_duplicate_rate": 0.0,
+      "undetected_duplicates": 0,
+      "upper_bound_95_if_zero": 0.009921116453398517
+    },
+    "B3_INTENT_NO_BARRIER": {
+      "attempted": 280,
+      "barrier_passed": 280,
+      "dispatch_attempts": {
+        "1": 280
+      },
+      "executions_with_an_applied_effect": 263,
+      "exposed": 280,
+      "failed_deliveries": [],
+      "lost_effect_interval_95": [
+        0.9049300629422737,
+        0.9617509392696019
+      ],
+      "lost_effect_rate": 0.9392857142857143,
+      "lost_effects": 263,
+      "lost_effects_per_run": {
+        "r00": 8,
+        "r01": 8,
+        "r02": 10,
+        "r03": 10,
+        "r04": 10,
+        "r05": 8,
+        "r06": 9,
+        "r07": 9,
+        "r08": 10,
+        "r09": 10,
+        "r10": 10,
+        "r11": 8,
+        "r12": 9,
+        "r13": 10,
+        "r14": 9,
+        "r15": 10,
+        "r16": 8,
+        "r17": 9,
+        "r18": 10,
+        "r19": 9,
+        "r20": 10,
+        "r21": 10,
+        "r22": 10,
+        "r23": 10,
+        "r24": 10,
+        "r25": 10,
+        "r26": 10,
+        "r27": 9
+      },
+      "outcomes": {
+        "NO_RECORD": 280
+      },
+      "redis_status_at_the_kill": {
+        "err": 280
+      },
+      "second_fraction_of_calls": [
+        0.2,
+        0.452
+      ],
+      "undetected_duplicate_rate": 0.0,
+      "undetected_duplicates": 0,
+      "upper_bound_95_if_zero": 0.009570181826076309
+    }
+  },
+  "complete": false,
+  "meaning": "Fewer than the registered executions were exposed. No claim.",
+  "reading": "INCOMPLETE",
+  "status": "stopped: Stopped: the device process is gone: [Errno 32] Broken pipe"
+}
