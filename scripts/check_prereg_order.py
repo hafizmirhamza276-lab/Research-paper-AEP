@@ -226,6 +226,21 @@ EXPECTED: dict[str, Cell] = {
              "prediction and analysis are the same. New: it stops when the "
              "clocks show that the computer was suspended.",
     ),
+    # Phase 107: one registration, two collections. Both inert until discover() finds
+    # their roots.
+    "reports/raw/record-loss-v5-2026-12-28": Cell(
+        "reports/phase-report-107-reviewer-baselines-prediction-2026-12-28.md",
+        "prompts/phase-107-reviewer-baselines-2026-12-28.md",
+        note="The record-loss cell with B3 on a Redis with appendfsync always, and "
+             "B3 on everysec beside it. Not pooled with the four collections above.",
+    ),
+    "experiments/results/reviewer-baselines-2026-12-28": Cell(
+        "reports/phase-report-107-reviewer-baselines-prediction-2026-12-28.md",
+        "prompts/phase-107-reviewer-baselines-2026-12-28.md",
+        note="B4c (B4b that records a timeout as unknown) and B4r (B4 that reads "
+             "back before it retries), with AEP-full beside them, at the four crash "
+             "points all systems share and crash-free. Not pooled with the matrix.",
+    ),
     "reports/raw/effect-block-2026-12-23": Cell(
         "reports/phase-101-effect-block-registration-2026-12-23.md",
         "prompts/phase-101-agent-study-harness-2026-12-23.md",
