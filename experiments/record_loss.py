@@ -1,13 +1,15 @@
 r"""The record-loss cell: every execution loses its intent record.
 
-Registration: ``reports/phase-report-104-status-check-prediction-2026-12-24.md``.
+Registration: ``reports/phase-report-105-status-check-v2-prediction-2026-12-28.md``.
 Started by ``scripts/record_loss_device.py``, which holds the only root
 privilege and answers six fixed words (build, arm, sham, probe, cycle, remove).
 Everything in this file runs as an ordinary user.
 
-This is the third collection, and the first with the arm ``B3C_INTENT_STATUS_CHECK``.
-The first (``reports/raw/record-loss-2026-12-22``) was stopped by the instrument, the
-second (``reports/raw/record-loss-v2-2026-12-23``) is complete. Nothing is pooled.
+This is the fourth collection. It repeats the third
+(``reports/raw/record-loss-v3-2026-12-24``), which stopped before its registered size
+after the computer had been suspended. The first (``reports/raw/record-loss-2026-12-22``)
+was stopped by the instrument, the second (``reports/raw/record-loss-v2-2026-12-23``) is
+complete and has two arms. Nothing is pooled.
 
 **One execution, one device, one fault.** Each execution gets a new filesystem
 and a new Redis. The device starts failing writes at the checkpoint just before
@@ -23,6 +25,9 @@ branches on it. ``build_system`` turns it into the barrier. A barrier that keeps
 **Exposure is judged without the outcome.** :func:`exposure_failures` reads only
 device, Redis and ledger-placement evidence. It is given neither the arm nor
 whether an effect was applied.
+
+**A suspension stops the session.** :class:`HostClock` looks at the clocks before and
+after every execution, and at nothing else.
 """
 
 from __future__ import annotations
@@ -75,8 +80,9 @@ from experiments.mock_api.supervisor import render_config, start_mock_api
 from experiments.run_matrix import FAULTS
 
 REPO = Path(__file__).resolve().parents[1]
-REGISTRATION = "reports/phase-report-104-status-check-prediction-2026-12-24.md"
-RESULTS_ROOT = "reports/raw/record-loss-v3-2026-12-24"
+REGISTRATION = "reports/phase-report-105-status-check-v2-prediction-2026-12-28.md"
+RESULTS_ROOT = "reports/raw/record-loss-v4-2026-12-28"
+#: Where the root part, unchanged since phase 104, writes its log.
 SCRATCH = REPO / ".scratch" / "phase-104"
 CONF = REPO / "redis" / "phase2.conf"
 TEMPLATE = REPO / "experiments" / "configs" / "matrix.yaml"
@@ -90,6 +96,8 @@ TARGET_EXPOSED = RUNS_PER_ARM * EXECUTIONS_PER_RUN
 MAX_FAILED_PER_ARM = 30
 #: Redis is killed no earlier than this after the switch, in every arm.
 HOLD_SECONDS = 3.0
+#: The wall clock may move this far against the monotonic clock before the session stops.
+MAX_CLOCK_JUMP_SECONDS = 1.0
 
 #: The names the control script uses, so its cleanup and leftover checks apply.
 CONTAINER = "aep-p96-redis"
@@ -119,6 +127,48 @@ class InstrumentError(Exception):
 
 class Stopped(Exception):
     """The session cannot continue. What was collected is kept."""
+
+
+# ------------------------------------------------------------ a suspended computer
+
+
+class HostClock:
+    """Notices that the computer was suspended.
+
+    The monotonic clock stands still then, and the wall clock is ahead afterwards. A
+    wall clock that somebody set looks the same, so the message names both.
+    """
+
+    def __init__(self) -> None:
+        self.jumps: list[dict[str, Any]] = []
+        self._ahead, self._looked = self._read()
+
+    @staticmethod
+    def _read() -> tuple[float, float]:
+        wall = time.time()
+        return wall - time.monotonic(), wall
+
+    def look(self) -> None:
+        """Note a jump since the last one, or since the session began."""
+        ahead, wall = self._read()
+        if abs(ahead - self._ahead) > MAX_CLOCK_JUMP_SECONDS:
+            self.jumps.append({"seconds": round(ahead - self._ahead, 1),
+                               "after": _utc(self._looked), "before": _utc(wall)})
+            self._ahead = ahead
+        self._looked = wall
+
+    def __str__(self) -> str:
+        return "the computer was suspended, or its clock was set: " + ", ".join(
+            f"{j['seconds']} s between {j['after']} and {j['before']}" for j in self.jumps)
+
+    def stop_if_suspended(self) -> None:
+        self.look()
+        if self.jumps:
+            raise Stopped(str(self))
+
+
+def _utc(seconds: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(seconds))
 
 
 # --------------------------------------------------------- the privileged half
@@ -538,7 +588,7 @@ def seal_ledger(path: Path) -> None:
 
 
 async def run_arm(root: Path, arm: str, run_id: str, *, executions: int, armed: bool,
-                  device) -> list[dict[str, Any]]:
+                  device, clock: HostClock) -> list[dict[str, Any]]:
     """One run: its own provider, its own ledger, one device per execution."""
     config = run_config(root, arm, run_id, executions)
     config.results_dir.mkdir(parents=True)
@@ -559,6 +609,7 @@ async def run_arm(root: Path, arm: str, run_id: str, *, executions: int, armed: 
                               "has_sigkill": HAS_SIGKILL},
                  hold_seconds=HOLD_SECONDS)
         for item in plan:
+            clock.stop_if_suspended()
             evidence = await run_execution(config, item, armed=armed, device=device,
                                            log=log)
             collected.append(evidence)
@@ -567,6 +618,7 @@ async def run_arm(root: Path, arm: str, run_id: str, *, executions: int, armed: 
             print(f"  {run_id} {arm:<23} {item.execution_index + 1}/{executions} "
                   + ("delivered" if not problems else "FAILED: " + "; ".join(problems)),
                   flush=True)
+            clock.stop_if_suspended()
     finally:
         log.emit("run_finished")
         log.close()
@@ -598,7 +650,9 @@ async def session(device, root: Path, *, mode: str, rounds: int, executions: int
     exposed = dict.fromkeys(ARMS, 0)
     failed = dict.fromkeys(ARMS, 0)
     target = rounds * executions
-    manifest.update(mode=mode, arms=list(ARMS), target_exposed=target, runs=[], status="running")
+    clock = HostClock()
+    manifest.update(mode=mode, arms=list(ARMS), target_exposed=target, runs=[],
+                    status="running", clock_jumps=clock.jumps)
 
     def save() -> None:
         manifest.update(exposed=exposed, failed=failed)
@@ -612,7 +666,8 @@ async def session(device, root: Path, *, mode: str, rounds: int, executions: int
                                      "executions": count})
             save()
             for evidence in await run_arm(root, arm, run_id, executions=count,
-                                          armed=kind != "sham", device=device):
+                                          armed=kind != "sham", device=device,
+                                          clock=clock):
                 problems = exposure_failures(evidence)
                 if kind == "sham":
                     if problems:
@@ -638,6 +693,9 @@ async def session(device, root: Path, *, mode: str, rounds: int, executions: int
         manifest["status"] = "complete"
     except BaseException as error:  # noqa: BLE001 -- the reason is part of the record
         manifest["status"] = f"stopped: {type(error).__name__}: {error}"
+        clock.look()
+        if clock.jumps and str(clock) not in manifest["status"]:
+            manifest["status"] += f" ({clock})"
         if not isinstance(error, (Stopped, asyncio.CancelledError, KeyboardInterrupt)):
             raise
     finally:

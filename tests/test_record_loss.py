@@ -465,9 +465,9 @@ class MemoryDevice:
 
 
 def harness_collection(top: Path, broken_build: int | None = None, mode="collect",
-                       **status) -> Path:
+                       device=None, **status) -> Path:
     """One round of two executions, and the controls, written by the real session."""
-    device = MemoryDevice(top / "device", broken_build, **status)
+    device = device or MemoryDevice(top / "device", broken_build, **status)
     root = top / "collection"
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
@@ -597,7 +597,7 @@ async def scripted_session(tmp_path, monkeypatch, bad, mode="collect"):
     """The session logic with executions replaced by scripted evidence."""
     calls = []
 
-    async def run_arm(root, arm, run_id, *, executions, armed, device):
+    async def run_arm(root, arm, run_id, *, executions, armed, device, clock):
         calls.append((run_id, arm, executions, armed))
         return [evidence(armed, **bad(run_id, arm, i)) for i in range(executions)]
 
@@ -640,6 +640,144 @@ async def test_a_failed_control_stops_before_any_exposed_execution(tmp_path, mon
     done, calls, _ = await scripted_session(
         tmp_path, monkeypatch, lambda run_id, arm, i: {"record_after": False})
     assert not done and all(run_id == "sham-start" for run_id, *_ in calls)
+
+
+# ---------------------------------------------------------- a suspended computer
+
+
+class Computer:
+    """Stands in for the harness's ``time``. A test can suspend it."""
+
+    def __init__(self):
+        import time
+        self._time, self.asleep = time, 0.0
+
+    def __getattr__(self, name):
+        return getattr(self._time, name)
+
+    def time(self):
+        return self._time.time() + self.asleep
+
+
+@pytest.fixture
+def computer(monkeypatch):
+    computer = Computer()
+    monkeypatch.setattr(cell, "time", computer)
+    return computer
+
+
+class LaptopDevice(MemoryDevice):
+    """Suspends the computer when the harness asks for one step of one device."""
+
+    def __init__(self, top, computer, step, build, seconds=862.0):
+        super().__init__(top)
+        self.computer, self.at, self.seconds, self.count = computer, (step, build), seconds, 0
+
+    def _asked(self, step):
+        self.count += step == "build"
+        if (step, self.count) == self.at:
+            self.computer.asleep += self.seconds
+
+    def build(self):
+        self._asked("build")
+        return super().build()
+
+    def cycle(self):
+        self._asked("cycle")
+        return super().cycle()
+
+    def remove(self):
+        self._asked("remove")
+        return super().remove()
+
+
+def suspended_session(tmp_path, computer, step, build, seconds=862.0):
+    root = harness_collection(tmp_path, device=LaptopDevice(
+        tmp_path / "device", computer, step, build, seconds))
+    evidence_seen = [e for run in root.glob("*/*/events.jsonl")
+                     for e in analysis.events_of(analysis.read_events(run),
+                                                 "exposure_evidence")]
+    return root, json.loads((root / "manifest.json").read_text()), evidence_seen
+
+
+@pytest.mark.parametrize("step", ["build", "cycle", "remove"])
+def test_a_suspension_inside_an_execution_stops_before_the_next(
+        tmp_path, monkeypatch, computer, step):
+    """Build 4 is the first exposed execution, after three controls."""
+    root, manifest, evidence_seen = suspended_session(tmp_path, computer, step, 4)
+    assert manifest["status"].startswith(
+        "stopped: Stopped: the computer was suspended, or its clock was set: 862.0 s between ")
+    assert [j["seconds"] for j in manifest["clock_jumps"]] == [862.0]
+    # The execution is finished, kept and judged as before, and no other one starts.
+    assert len(evidence_seen) == 4
+    monkeypatch.setattr(analysis, "TARGET_EXPOSED", 2)
+    report = analysis.analyse(root)
+    assert report["reading"] == "INCOMPLETE" and not report["complete"]
+    assert sum(a["exposed"] for a in report["arms"].values()) == 1
+
+
+def test_a_suspension_between_two_runs_stops_before_the_next_execution(
+        tmp_path, monkeypatch, computer):
+    """What the third collection met last. It is noticed before a device is asked for."""
+    started = cell.start_mock_api
+
+    def start(*arguments, **options):
+        if "/r00/" in str(arguments[0]):
+            computer.asleep = 191801.1
+        return started(*arguments, **options)
+
+    monkeypatch.setattr(cell, "start_mock_api", start)
+    _, manifest, evidence_seen = suspended_session(tmp_path, computer, "never", 0)
+    assert "191801.1 s between" in manifest["status"]
+    assert len(evidence_seen) == 3  # the controls
+
+
+def test_a_suspension_in_the_last_control_leaves_the_collection_incomplete(
+        tmp_path, computer):
+    _, manifest, _ = suspended_session(tmp_path, computer, "remove", 12)
+    assert manifest["status"].startswith("stopped") and manifest["clock_jumps"]
+
+
+@pytest.mark.parametrize("seconds, stops", [(0.0, False), (0.5, False), (1.5, True),
+                                            (-1.5, True)])
+def test_only_a_jump_of_more_than_a_second_stops(tmp_path, computer, seconds, stops):
+    _, manifest, _ = suspended_session(tmp_path, computer, "cycle", 5, seconds)
+    assert manifest["status"].startswith("stopped") is stops
+    assert bool(manifest["clock_jumps"]) is stops
+
+
+async def test_another_stop_after_a_suspension_names_the_suspension(
+        tmp_path, monkeypatch, computer):
+    """The third collection's status gave a broken pipe and nothing else."""
+    async def run_arm(*arguments, **options):
+        computer.asleep = 862.0
+        raise cell.Stopped("the device process is gone")
+
+    monkeypatch.setattr(cell, "run_arm", run_arm)
+    manifest: dict = {}
+    assert not await cell.session(None, tmp_path / "root", mode="collect", rounds=1,
+                                  executions=1, manifest=manifest)
+    assert "the device process is gone (the computer was suspended" in manifest["status"]
+
+
+def test_the_clock_rule_is_given_neither_the_arm_nor_the_outcome():
+    source = inspect.getsource(cell.HostClock)
+    for word in ("arm", "AEP", "B3", "evidence", "applied", "outcome", "lost", "dispatch"):
+        assert word not in source
+
+
+def test_the_third_collection_would_have_stopped_at_its_first_suspension():
+    """The rule on its recorded clocks: three jumps, and no other step above 3 ms."""
+    root = cell.REPO / "reports" / "raw" / "record-loss-v3-2026-12-24"
+    if not root.is_dir():
+        pytest.skip("raw collection not here")
+    clocks = sorted((e["monotonic_ns"] / 1e9, e["wall_ms"] / 1e3)
+                    for run in root.glob("*/*/events.jsonl")
+                    for e in analysis.read_events(run) if e.get("source") == "runner")
+    ahead = [wall - monotonic for monotonic, wall in clocks]
+    steps = [abs(b - a) for a, b in zip(ahead, ahead[1:])]
+    assert [round(s) for s in steps if s > cell.MAX_CLOCK_JUMP_SECONDS] == [8368, 862, 191801]
+    assert max(s for s in steps if s < cell.MAX_CLOCK_JUMP_SECONDS) < 0.003
 
 
 # ------------------------------------------------------------ the root process
@@ -877,7 +1015,8 @@ def test_the_stress_run_has_no_protocol_in_it():
 # ------------------------------------------------------ the earlier collections
 
 EARLIER = {"record-loss-2026-12-22": "record-loss-analysis-2026-12-23.json",
-           "record-loss-v2-2026-12-23": "record-loss-v2-analysis-2026-12-23.json"}
+           "record-loss-v2-2026-12-23": "record-loss-v2-analysis-2026-12-23.json",
+           "record-loss-v3-2026-12-24": "record-loss-v3-analysis-2026-12-24.json"}
 
 
 @pytest.mark.parametrize("name", EARLIER)
