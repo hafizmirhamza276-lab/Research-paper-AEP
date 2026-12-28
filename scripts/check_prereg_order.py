@@ -213,7 +213,18 @@ EXPECTED: dict[str, Cell] = {
         note="The record-loss cell with the arm B3C_INTENT_STATUS_CHECK: no "
              "barrier, but dispatch is withheld if Redis's INFO reports a "
              "persistence problem. AEP-full and B3 run again beside it. Not "
-             "pooled with the two collections above.",
+             "pooled with the two collections above. STOPPED after 270, 270 and "
+             "280 exposed executions, once the computer had been suspended; kept "
+             "as it is and not pooled with its repeat below.",
+    ),
+    # Phase 105, the repeat of that collection, under its own registration.
+    # Inert until discover() finds the root.
+    "reports/raw/record-loss-v4-2026-12-28": Cell(
+        "reports/phase-report-105-status-check-v2-prediction-2026-12-28.md",
+        "prompts/phase-105-status-check-v2-2026-12-28.md",
+        note="The phase 104 cell again: arms, question, size, seed, fault, "
+             "prediction and analysis are the same. New: it stops when the "
+             "clocks show that the computer was suspended.",
     ),
     "reports/raw/effect-block-2026-12-23": Cell(
         "reports/phase-101-effect-block-registration-2026-12-23.md",
