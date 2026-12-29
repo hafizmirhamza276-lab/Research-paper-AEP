@@ -7,8 +7,8 @@ tools have three properties that together defeat retries: they are \emph{non-ide
 idempotency key, and they cannot be queried afterwards to decide whether a
 mutation was applied. We have no data on how common they are; large payment APIs,
 for example, do accept keys~\cite{stripe-idempotency,adyen-idempotency}. When the caller crashes around the call or the call times
-out, a blind retry can duplicate a real effect, and declining to retry can orphan
-one. Studies of
+out, a blind retry can duplicate a real effect, and not retrying can leave one that no
+record accounts for. Studies of
 tool-calling agents measure this harm: when a read-back cannot reveal the
 outcome, duplicates depend mostly on the tool's contract and not on the
 model~\cite{li2026exactlyonce}, and most harm after generated
@@ -54,23 +54,27 @@ further automated action on that execution), and \emph{fail-closed liveness}
 % it. C1 is the central one. Numbers are macros only.
 \begin{enumerate}
 \item[\textbf{C1}] \textbf{Central result: detection and prevention come from
-      different mechanisms.} \emph{Detection}, no undetected duplicate and no
-      lost effect, comes from the pre-dispatch record and the rule that nothing
-      re-enters dispatch. It needs a record that stays readable, truthful and
-      fresh evidence, calls that settle within a known bound, and a single store
-      timeline; over all runs with stale reads AEP lost \NegOnlyDisagreeUnsound{} effects.
-      In the crash matrix, with and without the barrier, it recorded \BthreeVsAepDupCount{} undetected
-      duplicates and \BthreeVsAepLostCount{} lost effects in \BthreeVsAepN{}
-      crashed executions per arm. \textbf{Under a fault that destroys the
-      record, detection needs a record that is on disk before the call}: in \RecordLossN{} registered executions
-      per arm, AEP lost \RecordLossAepLost{} effects and the ablation without the
-      barrier \RecordLossBthreeLost{}. AEP completed none of those calls, and the
-      barrier did not save the record. Redis's \texttt{appendfsync always} is another way
+      different mechanisms.} \emph{Detection} means no undetected duplicate and no
+      lost effect. It comes from the record written before the call and from the rule
+      that nothing re-enters dispatch. In the crash matrix, AEP with its durability
+      barrier and AEP without it each recorded \BthreeVsAepDupCount{} undetected
+      duplicates and \BthreeVsAepLostCount{} lost effects in \BthreeVsAepN{} crashed
+      executions. Detection holds under four conditions: the record stays readable, the
+      endpoint's evidence is truthful and fresh, calls settle within a known bound,
+      and the store keeps a single timeline. Over all runs with stale reads, which
+      break the second condition, AEP lost \NegOnlyDisagreeUnsound{} effects.
+      \textbf{Under a fault that destroys the
+      record, detection needs a record that is on disk before the call}: in
+      \RecordLossN{} registered executions per arm, AEP lost \RecordLossAepLost{}
+      effects, and AEP without the barrier \RecordLossBthreeLost{}. The
+      barrier did not save the record. AEP sent no call, and so completed none.
+      Redis's \texttt{appendfsync always} is another way
       to get such a record, and was cheaper here (\cref{sec:eval-recordloss}).
-      \emph{Prevention} comes from the barrier and is partial: when the store is killed before the barrier returns, the
-      call is still applied at a rate of \ArmAAepRate{} with it and
-      \ArmABthreeRate{} without it, and at \AepUnwantedRate{} with it under a
-      less controlled kill (\cref{sec:eval-prevention}).
+      \emph{Prevention} means not sending a call whose record may not be on disk. It
+      comes from the barrier and is partial. When the store is killed before the
+      barrier returns, the call is still applied at a rate of \ArmAAepRate{} with the
+      barrier and \ArmABthreeRate{} without it. Under a less controlled kill the rate
+      with it is \AepUnwantedRate{} (\cref{sec:eval-prevention}).
 
 \item[\textbf{C2}] \textbf{What an opaque monotone aggregate can prove.} For the
       \textsc{negative-only-readback} class, an aggregate that rose by less than
@@ -110,10 +114,11 @@ further automated action on that execution), and \emph{fail-closed liveness}
 \end{enumerate}
 
 \paragraph{What is specific to AEP, and what is not} Recording an unknown outcome is
-not, and neither is looking before a retry. In a later registered session a durable
-workflow with the first had no silent failure, but declared far more ambiguity wherever
-the endpoint can confirm a call; one with the second had none except where the endpoint
-cannot answer (\cref{sec:eval-closer}). AEP combines the two, with a rule per endpoint
+not specific to AEP, and neither is looking before a retry. In a later registered
+session we ran a durable workflow with each. The one that records unknown outcomes had no
+silent failure, but declared far more ambiguity wherever the endpoint can confirm a call.
+The one that looks first failed silently only where the endpoint cannot answer
+(\cref{sec:eval-closer}). AEP combines the two, with a rule per endpoint
 class for what an answer may prove. We did not build a workflow with both and claim no
 advantage over one.
 

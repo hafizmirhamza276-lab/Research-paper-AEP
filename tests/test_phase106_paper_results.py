@@ -148,8 +148,8 @@ DEFECTS = {
         "Telling did well. The gate is not part of AEP",
         "more than three sentences"),
     "agents: in the abstract": (
-        "main.tex", "No\nproduction deployment is claimed",
-        "See \\cref{app:agent-study}. No\nproduction deployment is claimed",
+        "main.tex", "That is one machine,",
+        "See \\cref{app:agent-study}. That is one machine,",
         "mentions the agent study outside its paragraph"),
     "agents: tickets not validated": (
         "appendix.tex", "no independent", "an independent",

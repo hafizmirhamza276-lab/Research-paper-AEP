@@ -15,9 +15,9 @@
 call. \emph{Detection} comes from the record and the transition table (solid
 blue), under the conditions of \cref{sec:eval-detection}; \emph{prevention},
 which is partial, from the barrier whose acknowledgment
-dispatch needs (dashed orange). B3, whose barriers acknowledge without waiting, keeps the
-first under those conditions and loses the second; under \texttt{everysec}, when the
-record is destroyed, it loses both (\cref{sec:eval-rq2}).}
+dispatch needs (dashed orange). B3, whose barriers return without waiting, keeps
+detection under those conditions and loses prevention. If the record is destroyed under
+\texttt{everysec}, it loses both (\cref{sec:eval-rq2}).}
 \label{fig:protocol}
 \end{figure*}
 

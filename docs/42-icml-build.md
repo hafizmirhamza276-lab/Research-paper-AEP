@@ -1600,3 +1600,17 @@ the IEEE paper does not input `numbers-n1.tex`.
 The record-loss table moved to the appendix. The comparison of works is Table 2 again, so
 Sections 28.3 and 29.3 mean Table 2 where they say Table 3. The main text ends at the foot
 of page 8, with no space left: an added line fails the page gate.
+
+## 31 Phase 109 (polish)
+
+- The abstract is at most 250 words, counted by `scripts/make_openreview_metadata.py`. No
+  gate enforces the count; `scripts/check_icml_consistency.py` holds its limits.
+- Short appendix subsections were merged. Every label was kept and now points at the merged
+  subsection, so `\cref` still works. Do not put two merged labels in one `\cref`: it prints
+  the same number twice.
+- The registered sentence on B4r has the template "lost one in [k]". With k = 0 it was
+  unreadable, so the paper and the gate say "lost an effect in 0 of them".
+- `tests/test_count_false_success.py` recounts against
+  `reports/raw/phase109-false-success-2026-12-29.json`. The generator still reads
+  `reports/raw/phase94-false-success.json`. The two differ only in the list of sessions, and
+  a test checks that they give the same macros. After a new session, write a new dated file.

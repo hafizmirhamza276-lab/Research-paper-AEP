@@ -59,21 +59,20 @@ EVAL, APPENDIX = "paper/sections/06-evaluation.tex", "paper/appendix.tex"
 DEFECTS = {
     # Phase 94: the detection claim carries all four conditions, everywhere.
     "a-abstract-record": (
-        ABSTRACT, "provided that the\nrecord stays readable, the endpoint's",
-        "provided that the\nendpoint's",
+        ABSTRACT, "if the record stays\nreadable, evidence", "if\nevidence",
         "abstract: the detection claim omits a condition (a readable record)"),
     "a-abstract-fresh": (
         ABSTRACT, "evidence is truthful and fresh", "evidence is truthful",
         "abstract: the detection claim omits a condition (truthful and fresh"),
     "a-abstract-settled": (
-        ABSTRACT, "calls\nsettle within a known bound, and the", "and the",
+        ABSTRACT, "calls settle within a known bound, and the", "and the",
         "abstract: the detection claim omits a condition (bounded settlement"),
     "a-abstract-timeline": (
         ABSTRACT, "keeps a single timeline", "is trusted",
         "abstract: the detection claim omits a condition (a single store"),
     "a-c1": (
-        INTRO, "calls that settle within a known bound, and a single store\n"
-        "      timeline", "and calls that settle within a known bound",
+        INTRO, "calls settle within a known bound,\n      and the store keeps a "
+        "single timeline", "and calls settle within a known bound",
         "contribution C1: the detection claim omits a condition"),
     "a-section": (
         EVAL, "evidence is truthful and fresh, calls", "evidence is truthful, calls",
@@ -89,7 +88,7 @@ DEFECTS = {
         "paper/main.tex", "one machine, one Redis version and a fault",
         "a fault", "the record-loss result is stated without"),
     "record-loss-cost-dropped": (
-        INTRO, "AEP completed none of those calls, and the", "The",
+        INTRO, "AEP sent no call, and so completed none.", "",
         "the record-loss result is stated without"),
     "record-loss-first-collection-dropped": (
         APPENDIX, "This is the second collection of this cell.", "",
@@ -164,7 +163,7 @@ DEFECTS = {
         APPENDIX, r"\emph{No invariant covers a", r"\emph{The model covers a",
         "no invariant covers false success"),
     "j-bound-per-run": (
-        EVAL, r"is \NegOnlyHOneRuleOfThreeRun{} per run, the unit, and",
+        EVAL, "is \\NegOnlyHOneRuleOfThreeRun{} per run,\nwhich is our unit, and",
         "is", "not per run"),
     "k-who-queries": (
         EVAL, "No baseline does, on any class", "Baselines vary",
@@ -176,7 +175,7 @@ DEFECTS = {
         APPENDIX, "the declared ambiguities of crashes before that barrier",
         "one crash point's declared ambiguities", "third barrier"),
     "any-protocol-abstract": (
-        ABSTRACT, "We characterize what recovery may conclude for four",
+        ABSTRACT, "We characterize what recovery can conclude for four",
         "We characterize what any protocol can decide for four",
         "'any protocol' claim"),
     "tightness-unnamed-class": (
@@ -189,7 +188,7 @@ DEFECTS = {
         "Hence no sound rule concludes on", "without the evidence"),
     # Phase 90: the phase-89 overclaims, each put back into the current text.
     "p90-theorem-in-abstract": (
-        ABSTRACT, "We characterize what recovery may conclude for four",
+        ABSTRACT, "We characterize what recovery can conclude for four",
         "We give a per-class characterization theorem for four", "not a theorem"),
     "p90-theorem-in-body": (
         PROTOCOL, "extends this to a per-class characterization",
@@ -321,10 +320,10 @@ DEFECTS = {
         "LogAct: 2 dashes; a row with two or more"),
     # Phase 93: who called the endpoint, and names only we know.
     "p93-abstract-scripted-gone": (
-        ABSTRACT, "This evaluation uses scripted callers, not learned agents, and",
-        "This evaluation", "abstract: does not say that the callers are scripted"),
+        ABSTRACT, "with scripted callers, not learned agents; this", "this",
+        "abstract: does not say that the callers are scripted"),
     "p93-abstract-behavior-gone": (
-        ABSTRACT, "not learned agents, and\nmeasures no agent behavior",
+        ABSTRACT, "not learned agents; this measures no agent behavior",
         "not learned agents", "abstract: does not say that no agent behavior"),
     "p93-intro-scripted-gone": (
         INTRO, "uses\nscripted callers, not learned agents, and",
@@ -403,8 +402,8 @@ def test_the_scope_rules_follow_the_model_and_the_data(tree: Path) -> None:
     """The abstract needs its scope BECAUSE a configuration expects failure."""
     main = tree / ABSTRACT
     text = main.read_text(encoding="utf-8")
-    assert "the\nrecord stays readable, " in text
-    main.write_text(text.replace("\nrecord stays readable, ", " "),
+    assert "the record stays\nreadable, evidence is" in text
+    main.write_text(text.replace("the record stays\nreadable, evidence", "evidence"),
                     encoding="utf-8")
     assert any("(a readable record)" in p for p in problems(tree))
     cfg = tree / "formal" / "configs" / "b3-no-barrier-restart.cfg"

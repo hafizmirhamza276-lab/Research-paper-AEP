@@ -120,7 +120,7 @@ DEFECTS = {
         EVAL, "Everything in", "Under that fault detection needs the barrier. "
         "Everything in", "lost nothing either"),
     "the abstract without the alternative": (
-        "main.tex", "With Redis's \\texttt{appendfsync always}", "With another setting",
+        "main.tex", "Redis's \\texttt{appendfsync always}", "Another setting",
         "given without its alternative"),
 }
 

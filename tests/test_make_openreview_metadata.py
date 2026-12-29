@@ -176,10 +176,10 @@ def test_abstract_mismatch_fails_on_modified_source(tmp_path: Path) -> None:
     # the abstract. The real tree is untouched.
     scratch_main = tmp_path / "main.tex"
     source = MAIN_TEX.read_text(encoding="utf-8")
-    opening = "\nLearned agents and ML-driven automation"
+    opening = "\nAgents and automation call"
     assert source.count(opening) == 1, "the abstract's opening words changed"
     scratch_main.write_text(
-        source.replace(opening, "\nTOTALLY DIFFERENT automation"),
+        source.replace(opening, "\nTOTALLY DIFFERENT automation calls"),
         encoding="utf-8",
     )
     out = tmp_path / "meta.txt"
@@ -198,7 +198,7 @@ def test_abstract_mismatch_fails_on_modified_source(tmp_path: Path) -> None:
     # The diff should mention both the added phrase and the removed one.
     combined = result.stderr
     assert "TOTALLY" in combined or "DIFFERENT" in combined
-    assert "Learned" in combined
+    assert "Agents" in combined
 
 
 def test_script_exits_2_when_main_tex_is_missing(tmp_path: Path) -> None:

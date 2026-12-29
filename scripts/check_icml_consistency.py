@@ -1106,10 +1106,11 @@ REVIEWER_TEXT = (
     ("sec:eval-closer",
      r"\(B4r\) had no silent failure on \\textsc\{auth\} and \\textsc\{pos-only\}\. "
      r"There AEP-full shows no advantage in detection\."),
+    # Phase 109: registered as "lost one in [k]", which k = 0 made unreadable.
     ("sec:eval-closer",
      r"B4r duplicated an effect undetected in \\BfourrDup\{\} of "
-     r"\\ReviewerClassN\{\} executions and lost one in \\BfourrLost\{\}; AEP-full "
-     r"did neither\. Our provider applies calls at once and answers truthfully\. That "
+     r"\\ReviewerClassN\{\} executions and lost an effect in \\BfourrLost\{\} of "
+     r"them; AEP-full did neither\. Our provider applies calls at once and answers truthfully\. That "
      r"favors B4r: on \\textsc\{pos-only\} it sends again when the provider cannot "
      r"confirm the first call, which is safe only under that condition\. AEP-full "
      r"declares an ambiguity there\."),

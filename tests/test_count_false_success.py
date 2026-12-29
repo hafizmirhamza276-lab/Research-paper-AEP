@@ -18,6 +18,10 @@ from scripts import count_false_success as count
 from scripts.paper_tables import FALSE_SUCCESS, false_success_macros
 
 ROOT = Path(__file__).resolve().parents[1]
+#: Phase 109. FALSE_SUCCESS lists the sessions that existed in phase 94, and frozen
+#: files are not rewritten. This one is the same count with the phase 107 session.
+#: The review supplement does not ship it; the marks below skip its two tests there.
+RECOUNT = ROOT / "reports" / "raw" / "phase109-false-success-2026-12-29.json"
 needs_runs = pytest.mark.skipif(
     not any(count.NEGATIVE_ONLY.glob("*/summary.json")),
     reason="the frozen run directories are absent")
@@ -32,8 +36,20 @@ def stored() -> dict:
 
 @needs_runs
 @needs_engine
-def test_the_stored_counts_are_what_the_data_give(stored) -> None:
-    assert count.count_all() == stored
+def test_the_stored_counts_are_what_the_data_give() -> None:
+    assert count.count_all() == json.loads(RECOUNT.read_text(encoding="utf-8"))
+
+
+@needs_engine
+def test_the_recount_changes_no_number_of_the_paper(stored) -> None:
+    newer = json.loads(RECOUNT.read_text(encoding="utf-8"))
+    added = [s for s in newer["sessions"] if s not in stored["sessions"]]
+    assert [s for s in newer["sessions"] if s not in added] == stored["sessions"]
+    assert added and all(s["false_success"] == 0 for s in added)
+    assert {k: v for k, v in newer.items() if k != "sessions"} == {
+        k: v for k, v in stored.items() if k != "sessions"}
+    assert [m[:2] for m in false_success_macros(counts_path=RECOUNT)] == [
+        m[:2] for m in false_success_macros()]
 
 
 def _matrix_with_one_false_success(tmp_path: Path) -> Path:
