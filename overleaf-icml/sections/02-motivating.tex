@@ -3,24 +3,28 @@
 
 % Phase 93: self-contained. Each outcome below is the one tab:trilemma and the
 % traces of app:traces record for that system at this crash point
-% (after_response_before_resolution); the harness's step is a card charge.
-A worker charges a card. The provider applies the charge and answers, and the
-worker is killed before it records the outcome. A supervisor finds an unfinished
-step. Our harness runs this crash with a scripted caller, a mock provider and a
-ledger of what was really applied (\cref{app:traces}):
+% (after_response_before_resolution); ledger_postings is one of the harness's three
+% mock endpoints. Phase 108: every system is defined here, before its first use.
+A worker posts an entry to a ledger API that accepts no key. The provider applies it
+and answers, and the worker is killed before it records the outcome. A supervisor
+finds an unfinished step. Our harness runs this crash with a scripted caller, a mock
+provider and a record of what was really applied (\cref{app:traces}). The systems
+are:
 \begin{itemize}
 \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-\item \emph{Retry} (B0) charges twice, and its records show one successful step.
-  A lease (B1) or a fenced state write (B2) does not help: both protect the
-  store, not the provider.
-\item \emph{A durable log} (B4) also charges twice: it knows that the step was
-  scheduled, not that the charge was applied. Limited to one attempt (B4b), it
-  records a failure for a charge that exists.
-\item \emph{AEP} finds its intent, never re-sends, and asks what the endpoint can
-  answer. A lookup that finds the charge confirms it. With no read-back, AEP
-  declares the charge ambiguous and stops.
+\item \emph{Retry} (\textbf{B0}) posts twice, and its records show one successful step.
+  Adding a lease (\textbf{B1}) or a fenced state write (\textbf{B2}) does not help:
+  both protect the store, not the provider.
+\item \emph{A durable workflow} (\textbf{B4}, our model of such an engine) logs the step
+  before it runs and retries without limit. It also posts twice: it knows that the
+  step was scheduled, not that the entry was applied. Limited to one attempt
+  (\textbf{B4b}), it records a failure for an entry that exists. \textbf{B4c} is B4b
+  recording ``unknown'' instead, and \textbf{B4r} is B4 reading back before it retries.
+\item \emph{AEP} (\textbf{AEP-full}) finds its intent, never re-sends, and asks what the
+  endpoint can answer. A lookup that finds the entry confirms it. With no read-back,
+  AEP declares the outcome ambiguous and stops. \textbf{B3} is AEP-full without its
+  durability barrier, the wait for the intent to be on disk.
 \end{itemize}
 
-Whether the provider applied the effect is in no log the caller can write, so the
-achievable outcome is bounded by what the endpoint can be asked
-(\cref{sec:eval-rq1}).
+No log the caller writes can hold whether the provider applied the effect, so what is
+achievable is bounded by what the endpoint can be asked.

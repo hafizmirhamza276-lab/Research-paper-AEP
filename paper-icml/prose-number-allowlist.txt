@@ -56,6 +56,7 @@ paper-icml/appendix.tex | at $30\%$ and | design parameter: the crash-probabilit
 
 # --- layout -------------------------------------------------------------
 paper-icml/appendix.tex | {2-10} {11-19} | column numbers of a table rule
+paper-icml/appendix.tex | (lr){3-6} (l){7-10} | column numbers of a table rule
 
 # --- dates ----------------------------------------------------------------
 paper-icml/appendix.tex | 2026-09-03 | archive build date, an identifier

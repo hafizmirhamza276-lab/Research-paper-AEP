@@ -218,13 +218,15 @@
 
 % Running title used on each page header. ICML style requires this to be
 % set BEFORE \begin{document}; icml2027.sty throws an error otherwise.
-\icmltitlerunning{AEP: Declared Ambiguity for Non-Idempotent APIs}
+% Phase 108: B4c showed that declaring an unknown outcome is not specific to AEP, so
+% the title names both halves: resolve where the endpoint can answer, declare otherwise.
+\icmltitlerunning{AEP: Resolve or Declare Unknown Outcomes of API Calls}
 
 \begin{document}
 
 \twocolumn[
-  \icmltitle{AEP: Declared Ambiguity for Non-Idempotent\\
-    APIs Without Idempotency Keys}
+  \icmltitle{AEP: Resolve or Declare Unknown Outcomes of\\
+    Non-Idempotent API Calls Without Idempotency Keys}
 
   \icmlsetsymbol{equal}{*}
 
@@ -282,31 +284,32 @@
 % Phase 93. One paragraph, opened on tool calls. The sentence on scripted
 % callers is required by scripts/check_icml_consistency.py, and it is worded to
 % stay true when \agentstudytrue adds the sentence at the end.
-Learned agents and ML-driven automation act through tool calls, and the APIs
-they call are often non-idempotent, accept
-no idempotency key, and cannot be queried to learn whether a call was applied.
-A caller that crashes around such a call has no safe option: retrying risks an
-unobserved second effect; not retrying can leave a real effect no record
-accounts for. We present AEP, a fail-closed protocol that brings to such calls
-what databases already do for commits, an explicit unknown outcome:
-\emph{declared, durable, bounded ambiguity} an operator can act on.
-AEP writes a durably acknowledged intent before every external effect, fences
-every state write, and escalates every outcome it cannot resolve. What recovery may conclude depends on what the
-endpoint can be asked; we give a per-class characterization proposition for four
-capability classes, one of them new to our knowledge: an endpoint that exposes
-only an opaque monotone aggregate, which under stated assumptions can refute a
-call but never confirm it. The protocol is model-checked in TLA+ within small
-bounds and evaluated on mock endpoints under process kills at six crash points. This evaluation uses scripted callers, not learned agents, and
-measures no agent behavior. The central result separates two claims. \emph{Detection} (no undetected duplicate and no lost effect) comes from the pre-dispatch record and a transition
+Learned agents and ML-driven automation act through tool calls, and some of the
+APIs they call are non-idempotent, accept no idempotency key, and cannot be queried
+to learn whether a call was applied. A caller that crashes around such a call has no
+safe option: a retry risks an unobserved second effect, and no retry can leave a
+real effect that no record accounts for. The Agent Execution Protocol (AEP)
+writes a durably acknowledged intent before every external
+effect, never re-sends, resolves what the endpoint can answer, and records the rest
+as \emph{declared ambiguity}. We characterize what recovery may conclude for four
+classes of endpoint. For one, an opaque aggregate that other writers also move, we
+found no earlier treatment: under stated assumptions it can refute a call but never
+confirm it. The protocol is model-checked in TLA+ within small
+bounds and evaluated on mock endpoints under process kills. This evaluation uses scripted callers, not learned agents, and
+measures no agent behavior. \emph{Detection} (no undetected duplicate and no lost effect) comes from the pre-dispatch record and a transition
 table that forbids re-entry, not from the durability barrier, provided that the
 record stays readable, the endpoint's evidence is truthful and fresh, calls
-settle within a known bound, and the store keeps a single timeline. Under a fault that destroys the record, detection needs the barrier: in a
-registered test, AEP lost \RecordLossAepLost{} effects in \RecordLossN{} executions
-and, without the barrier, \RecordLossBthreeLost{}; a check of Redis's own
-persistence status did not replace it. The barrier did not save the
-record; it withheld the call, so AEP completed none of the \RecordLossN{}. That is
-one machine, one Redis version and a fault placed where it does the most harm. \emph{Prevention} is the barrier's, against a
-narrower fault than it appears. No production deployment is claimed.%
+settle within a known bound, and the store keeps a single timeline. Under a fault that destroys the record, detection needs a record that is on disk
+before the call: in a registered test, AEP lost \RecordLossAepLost{} effects in
+\RecordLossN{} executions and, without the barrier, \RecordLossBthreeLost{}. The
+barrier did not save the record; it withheld the call, so AEP completed none of the
+\RecordLossN{}. With Redis's \texttt{appendfsync always} the call was withheld without the barrier too. That is
+one machine, one Redis version and a fault placed where it does the most harm.
+Declaring the unknown is not what sets AEP apart: a durable workflow that does so
+also had no silent failure, but declared far more ambiguity where the endpoint can answer. One
+that reads back before a retry failed silently only where it cannot. \emph{Prevention}
+of a call whose record may not be on disk is the barrier's, and is partial. No
+production deployment is claimed.%
 \ifagentstudy
 \ A separate, pre-registered agent-in-the-loop evaluation measures how LLM-based
 callers react to the typed ambiguity.
@@ -351,8 +354,9 @@ The protocol in this paper targets two silent failure modes that arise
 when automated callers drive enterprise APIs that were not designed to
 be called twice: an unobserved second effect, and a real effect that no
 record accounts for. Making the ambiguity between those two outcomes
-explicit, durable and bounded gives an operator something to resolve,
-instead of a silent artifact to discover later.
+explicit and durable is meant to give an operator something to resolve,
+instead of a silent artifact to discover later. We have not tested whether
+operators act on it, and nothing in the artifact alerts them.
 
 The same mechanism can cause harm. Fail-closed declaration can delay or
 block legitimate operations an operator must then resolve by hand. A

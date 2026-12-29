@@ -1,0 +1,776 @@
+{
+  "crashed": {
+    "AEP_FULL": {
+      "AUTHORITATIVE_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 115,
+        "ambiguous": 0,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 5,
+        "exactly_one_effect": 115
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 117,
+        "ambiguous": 3,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 117
+      },
+      "NO_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 45,
+        "ambiguous": 75,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 114
+      },
+      "ALL": {
+        "executions": 360,
+        "runs": 36,
+        "completed": 277,
+        "ambiguous": 78,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 5,
+        "exactly_one_effect": 346
+      }
+    },
+    "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN": {
+      "AUTHORITATIVE_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 51,
+        "ambiguous": 69,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 114
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 50,
+        "ambiguous": 70,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 116
+      },
+      "NO_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 51,
+        "ambiguous": 69,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 116
+      },
+      "ALL": {
+        "executions": 360,
+        "runs": 36,
+        "completed": 152,
+        "ambiguous": 208,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 346
+      }
+    },
+    "B4R_DURABLE_WORKFLOW_READBACK": {
+      "AUTHORITATIVE_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 120,
+        "ambiguous": 0,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 120
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 120,
+        "ambiguous": 0,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 120
+      },
+      "NO_READBACK": {
+        "executions": 120,
+        "runs": 12,
+        "completed": 53,
+        "ambiguous": 0,
+        "undetected_duplicates": 67,
+        "lost_effects": 0,
+        "silent_failures": 67,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 53
+      },
+      "ALL": {
+        "executions": 360,
+        "runs": 36,
+        "completed": 293,
+        "ambiguous": 0,
+        "undetected_duplicates": 67,
+        "lost_effects": 0,
+        "silent_failures": 67,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 293
+      }
+    }
+  },
+  "crash_free": {
+    "AEP_FULL": {
+      "AUTHORITATIVE_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 27,
+        "ambiguous": 0,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 3,
+        "exactly_one_effect": 27
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 27,
+        "ambiguous": 3,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 27
+      },
+      "NO_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 24,
+        "ambiguous": 6,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 29
+      },
+      "ALL": {
+        "executions": 90,
+        "runs": 9,
+        "completed": 78,
+        "ambiguous": 9,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 3,
+        "exactly_one_effect": 83
+      }
+    },
+    "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN": {
+      "AUTHORITATIVE_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 27,
+        "ambiguous": 3,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 29
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 28,
+        "ambiguous": 2,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 28
+      },
+      "NO_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 25,
+        "ambiguous": 5,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 29
+      },
+      "ALL": {
+        "executions": 90,
+        "runs": 9,
+        "completed": 80,
+        "ambiguous": 10,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 86
+      }
+    },
+    "B4R_DURABLE_WORKFLOW_READBACK": {
+      "AUTHORITATIVE_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 30,
+        "ambiguous": 0,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 30
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 30,
+        "ambiguous": 0,
+        "undetected_duplicates": 0,
+        "lost_effects": 0,
+        "silent_failures": 0,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 30
+      },
+      "NO_READBACK": {
+        "executions": 30,
+        "runs": 3,
+        "completed": 25,
+        "ambiguous": 0,
+        "undetected_duplicates": 5,
+        "lost_effects": 1,
+        "silent_failures": 5,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 25
+      },
+      "ALL": {
+        "executions": 90,
+        "runs": 9,
+        "completed": 85,
+        "ambiguous": 0,
+        "undetected_duplicates": 5,
+        "lost_effects": 1,
+        "silent_failures": 5,
+        "false_successes": 0,
+        "known_not_applied": 0,
+        "exactly_one_effect": 85
+      }
+    }
+  },
+  "by_point": {
+    "AEP_FULL": {
+      "before_intent_write": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 29,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 1,
+          "exactly_one_effect": 29
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 25,
+          "ambiguous": 5,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 29
+        }
+      },
+      "mid_dispatch": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 29,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 1,
+          "exactly_one_effect": 29
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 28
+        }
+      },
+      "after_response_before_resolution": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 28,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 2,
+          "exactly_one_effect": 28
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 29,
+          "ambiguous": 1,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 29
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        }
+      },
+      "after_resolution_before_barrier": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 29,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 1,
+          "exactly_one_effect": 29
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 28,
+          "ambiguous": 2,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 28
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 20,
+          "ambiguous": 10,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 27
+        }
+      }
+    },
+    "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN": {
+      "before_intent_write": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 25,
+          "ambiguous": 5,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 26,
+          "ambiguous": 4,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 26,
+          "ambiguous": 4,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        }
+      },
+      "mid_dispatch": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 27
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 28
+        }
+      },
+      "after_response_before_resolution": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 29
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 28
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 0,
+          "ambiguous": 30,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 29
+        }
+      },
+      "after_resolution_before_barrier": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 26,
+          "ambiguous": 4,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 28
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 24,
+          "ambiguous": 6,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 28
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 25,
+          "ambiguous": 5,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 29
+        }
+      }
+    },
+    "B4R_DURABLE_WORKFLOW_READBACK": {
+      "before_intent_write": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 25,
+          "ambiguous": 0,
+          "undetected_duplicates": 5,
+          "lost_effects": 0,
+          "silent_failures": 5,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 25
+        }
+      },
+      "mid_dispatch": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 2,
+          "ambiguous": 0,
+          "undetected_duplicates": 28,
+          "lost_effects": 0,
+          "silent_failures": 28,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 2
+        }
+      },
+      "after_response_before_resolution": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 3,
+          "ambiguous": 0,
+          "undetected_duplicates": 27,
+          "lost_effects": 0,
+          "silent_failures": 27,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 3
+        }
+      },
+      "after_resolution_before_barrier": {
+        "AUTHORITATIVE_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "POSITIVE_ONLY_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 30,
+          "ambiguous": 0,
+          "undetected_duplicates": 0,
+          "lost_effects": 0,
+          "silent_failures": 0,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 30
+        },
+        "NO_READBACK": {
+          "executions": 30,
+          "runs": 3,
+          "completed": 23,
+          "ambiguous": 0,
+          "undetected_duplicates": 7,
+          "lost_effects": 0,
+          "silent_failures": 7,
+          "false_successes": 0,
+          "known_not_applied": 0,
+          "exactly_one_effect": 23
+        }
+      }
+    }
+  },
+  "rule_for_never_started": {
+    "executions": 360,
+    "run_again": 90,
+    "completed": 277,
+    "completed_under_the_old_rule": 193
+  }
+}

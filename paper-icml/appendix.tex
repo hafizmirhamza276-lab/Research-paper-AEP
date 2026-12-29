@@ -57,7 +57,7 @@ picture.
 \begin{figure}[h]
 \centering
 \includegraphics[width=\columnwidth]{figures/icml-fig-trade-by-system.pdf}
-\caption{The trade, per system. Crashed regime only, pooled over crash points
+\caption{The trade, for the seven systems of the matrix. Crashed regime only, pooled over crash points
 and endpoint capabilities weighted by executions. AEP-full, B3 and B4b have no
 left bar; only AEP-full and its ablation B3 have a right
 bar at all. Interval is Wilson on the pooled counts. The cluster-aware
@@ -286,7 +286,7 @@ since been closed and are recorded here with what closing them changed:
       was wrong, and a partial cell being unrepresentative rather than merely
       imprecise is the more general lesson. Every other cell in the outcomes
       table spans all the crash points that apply to its system: six for the
-      systems that run \texttt{aep\_core}'s workflow, five for B4 and B4b, and
+      systems that run AEP's own workflow, five for B4 and B4b, and
       four for B0--B2, which have no window between writing a record and
       acknowledging it durable because they write no record.
 
@@ -450,7 +450,7 @@ fixed.
 
 While collecting the B4/B4b cells we ran the project's own integration suite
 against the same Redis. The suite is destructive by design: it deletes the
-\texttt{aep:*} namespace in the database the matrix is using, and one of its
+protocol's key namespace in the database the matrix is using, and one of its
 durability tests \texttt{docker restart}s the matrix's Redis container by name to
 prove the AOF survives. Several runs died with connection errors, and the server
 the batch was collecting against was replaced underneath it.
@@ -482,17 +482,18 @@ a measurement error that produces ordinary-looking data.
 % costs with their intervals and does not depend on this table. Every
 % number and provenance comment below is unchanged from the manuscript.
 % ---------------------------------------------------------------------
-\section{What the barrier costs, at three measured points}
+\section{What the barrier costs, at the measured points}
 \label{supp:deployment}
 
 The $\approx 2$-second barrier cost of \cref{sec:eval-rq3} is the figure a
 reader would carry away as ``AEP's overhead''. It is not: it is the price of
-prevention, and of detection when the record is destroyed, under one of the
-durability settings they can be bought at. \Cref{tab:deployment} is the decision as a deployment actually faces it.
+prevention, and of one way to keep detection when the record is destroyed, under one
+of the durability settings it can be paid at. \Cref{tab:deployment} is the decision as a deployment actually faces it.
 
 \input{generated/table-deployment-choice}
 
-Three points, and the third is the one a single overhead figure conceals.
+Four points, and the two without the barrier are the ones a single overhead figure
+conceals.
 
 \paragraph{\texttt{everysec} with the barrier} The default, and the expensive
 one. An acknowledgment must wait for the next scheduled fsync, up to a second
@@ -564,7 +565,7 @@ stipulation. \emph{We do not make that claim per capability class, and the
 reason is a number rather than an oversight}: six simultaneous bounds instead of
 two, over a third as many run clusters, puts the Bonferroni width at
 \AblationZeroUpperPerClass{} percentage points, and a band that wide is not a
-detection guarantee. What B3-mode forfeits is the prevention result, and detection when the record is
+detection guarantee. What B3-mode on \texttt{everysec} forfeits is the prevention result, and detection when the record is
 destroyed. Under
 a hard Redis kill it will put an effect on the wire that AEP-full withholds, at
 \BthreeUnwantedRate{} against \AepUnwantedRate{}. When the Redis disk fails every
@@ -578,16 +579,22 @@ reports, but there the barrier does not help: when the storage discarded the
 writes while reporting success, neither arm withheld, because the barrier was
 handed an acknowledgment that looked good (\cref{sec:eval-writeloss-cell}).
 
+\paragraph{B3-mode with \texttt{always}} This is the cheap way to keep detection when the
+Redis disk fails. Under the fault of \cref{sec:eval-recordloss} it lost
+\AlwaysLossLost{} of \AlwaysLossN{} effects, because Redis exited instead of accepting
+the intent (\cref{app:eval-always}). In our crash-free cells, which are separate
+sessions, its median step took \StepBthreeAlways{}\,s, against \StepAepEverysec{}\,s for
+AEP-full with \texttt{everysec}. The price is elsewhere: \texttt{always} syncs every
+write of every client, and a failed sync ends Redis for all of them.
+
 \textbf{So the question a deployment answers is not ``can we afford AEP'' but
-``do we need prevention, or detection when the record is lost, and at which fsync
-policy''.} If losing Redis or its disk is the
-fault to worry about (an instance on the same host as the workers, an
-unreplicated instance, a VM that can vanish), the barrier is the point of the
-protocol, and under \texttt{always} its cost at this workload's shape is not
-distinguishable from zero. We measured that cost under \texttt{always} and neither
-the prevention nor the record-loss result: every \texttt{always} run is crash-free. If
-Redis is well protected and worker crashes are the concern, B3-mode gives the
-paper's headline result for a cost this evaluation cannot distinguish from zero.
+``which fault do we fear, and at which fsync policy''.} If the Redis disk may report
+errors, detection needs the intent on disk before the call, and either the barrier or
+\texttt{always} gives that. If Redis may die between the intent and the call, only the
+barrier withheld calls in our measurements, all of them on \texttt{everysec}; we did not
+measure prevention under \texttt{always}, for either system. If
+Redis is well protected and worker crashes are the concern, B3-mode on \texttt{everysec} gives the
+paper's detection result for a cost this evaluation cannot distinguish from zero.
 
 \textbf{One measurement this table does not support} is what \texttt{always}
 costs under load. The Redis
@@ -648,10 +655,10 @@ either direction. Counting it would let a broken ground truth set a baseline's
 rate; discarding it without saying so and keeping the re-run would be
 re-running until
 the number looks right. So the re-run is what the paper's outcome table contains,
-the voided attempt must ship in the external raw archive, in a
+the voided attempt is kept in the raw archive, in a
 directory reserved for voided runs, with this explanation beside it; it is not
-present in the current Git repository. The count above is one rather than zero.
-Recovery latency is not reported as an absolute figure: the E5 gate leaves too
+in the code repository. The count above is one rather than zero.
+Recovery latency is not reported as an absolute figure: the timing gate of \cref{app:eval-setup} leaves too
 few gated crashed runs to support a distribution, and \cref{app:threats-conclusion}
 records this as a gap rather than filling it with ungated numbers.
 
@@ -1043,7 +1050,11 @@ restarted unexpectedly, and all \NegOnlyRunsSettled{} runs settled.
 \subsection{What foreign writers take from the benefit: a derivation}
 \label{app:benefit-law}
 
-Foreign writes cost the class refutations and never soundness. This subsection
+Foreign writes cost the class refutations and never soundness. A
+foreign increment inside the window raises $a_1$ above $a_0$, so an execution
+the class would have refuted stays ambiguous. Without foreign writers, almost all of
+the share that arm~N removed comes from the two crash points before dispatch
+(\cref{tab:crashpoints}). This subsection
 derives how many refutations are left, and then compares the result with the N1
 data. The derivation is ours and uses no data. The comparison is exploratory and
 post hoc.
@@ -1262,8 +1273,8 @@ What it produces instead is the other silent failure. Where the provider
 applied the mutation before the worker died, B4b's history records an activity
 that timed out, the workflow fails, and the effect exists while the records
 deny it. That record is an ordinary failure and not a declared
-ambiguity. B4b has no outcome class in which the engine can say that it does
-not know, so nothing escalates and no operator is told that a
+ambiguity. B4b as documented does not say that it does not know; B4c shows that it
+could. In B4b nothing escalates and no operator is told that a
 real-world effect may be unaccounted for.
 
 \subsection{The trilemma table}
@@ -1272,8 +1283,8 @@ real-world effect may be unaccounted for.
 \centering
 \caption{The trilemma, as the systems under comparison instantiate it. A
 durable write-ahead record is necessary (Traces 1, 2) and not sufficient
-(Trace 3); what distinguishes AEP is an outcome class in which it can decline
-to decide. B3, which is AEP with the durability barrier removed and nothing
+(Trace 3). Declining to decide is not what sets AEP apart: B4c declines too, and
+\cref{sec:eval-closer} gives what it lacks. B3, which is AEP with the durability barrier removed and nothing
 else, reaches the same corner under the four conditions of
 \cref{sec:eval-detection}, so the barrier is
 not what buys declared ambiguity (\cref{sec:eval-detection} measures the
@@ -1294,6 +1305,8 @@ B1 lease-only             & \textbf{yes} & --- & no \\
 B2 CAS-only               & \textbf{yes} & --- & no \\
 B4 durable, max attempts $\infty$  & \textbf{yes} & --- & no \\
 B4b durable, max attempts $=1$     & no & \textbf{yes} & no \\
+B4c B4b, records ``unknown''       & no & no & \textbf{yes} \\
+B4r B4, reads back first           & \textbf{on \textsc{none}} & no & no \\
 \midrule
 B3 AEP minus the barrier  & no & no & \shortstack{\textbf{yes,}\\\textbf{bounded}} \\
 AEP-full                  & no & no & \shortstack{\textbf{yes,}\\\textbf{bounded}} \\
@@ -1306,6 +1319,10 @@ AEP-full                  & no & no & \shortstack{\textbf{yes,}\\\textbf{bounded
 \label{app:model}
 \subsection{The formal model behind this section}
 \label{app:model-formal}
+Out of model, besides what \cref{sec:model} lists, are a Byzantine Redis and a provider whose
+declared evidence contradicts its own effects. There is no replica, no Sentinel and no
+Cluster, and RDB snapshots are disabled.
+
 This section condenses a formal model held in the
 artifact, which states every claim below with a citation to the enforcing
 code by file and line. The citations, not the claims, are checked in CI: a script fails the build if a
@@ -1459,6 +1476,8 @@ happen''.
 
 \subsection{Endpoint reconciliation capability, in full}
 \label{app:model-capabilities}
+\Cref{tab:capabilities} lists, for each declared class, what recovery may conclude.
+
 % Phase 74 (ICML-7): moved from the body of sections/03-model.tex to make room
 % for fig:capability-lattice. The table's content is unchanged; only its
 % caption was shortened (the lead-in sentence on where it is referenced moved
@@ -1971,9 +1990,12 @@ One code path in the runner applies this
 configuration to every run, which means it holds in every regime below,
 including the crash-free one.
 
+The oracle's SQLite ledger runs in WAL mode with \texttt{synchronous=FULL} and one
+transaction per mutation. Fisher's exact tests are reported descriptively.
+
 \paragraph{What was delivered at \texttt{after\_barrier\_before\_dispatch}}
 \Cref{tab:crashpoints} names the position each crash point is meant to
-interrupt, and for two of the seven systems that is what was delivered.
+interrupt, and for two of the matrix's seven systems that is what was delivered.
 AEP-full and B3 resolve \texttt{after\_barrier\_before\_dispatch} and
 \texttt{mid\_dispatch} to different positions, and the kill at the first
 arrives before any byte is sent: in the crashed regime neither system records
@@ -2108,7 +2130,7 @@ like-for-like with B4's.
 That is the sharpest form of the argument the paper can make \emph{against our
 model of a durable-execution engine}. That qualification carries the argument, and
 the paragraphs above are why: B4 is our implementation
-of the pattern, not a product, and we registered before collecting B5 that a
+of the pattern, not a product, and we registered before running the engine that a
 large gap between the two would oblige us to re-scope every B4 claim. The
 argument is nonetheless made against a system that has everything the
 write-ahead pattern is supposed to provide. The record is necessary and it is
@@ -2575,6 +2597,21 @@ for no other.
 \Cref{sec:eval-recordloss} gives the result. This is how the cell was run and what
 bounds it.
 
+\begin{table}[tp]
+\centering
+\caption{The intent record destroyed, \texttt{appendfsync everysec}. B3 is AEP-full
+without the barrier. AEP-full loses nothing because it sends nothing.}
+\label{tab:record-loss}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & AEP-full & B3 \\
+\midrule
+\RecordLossRows
+\bottomrule
+\end{tabular}
+\end{table}
+
 \paragraph{One execution} Each execution has its own new filesystem, Redis
 container and fault. A baseline key is written and confirmed by \texttt{WAITAOF}.
 The protocol runs up to the point just before it writes the intent. A
@@ -2624,13 +2661,21 @@ received the provider's answer to most calls before the kill, and then stopped
 with an error from Redis. The effect is lost to the records, which are all that a
 successor has; a caller that keeps its own log of answers could still know of it.
 
-\paragraph{The first collection} This is the second collection of this cell, and
-its registration was written after the results of the first had been seen. The
-first was stopped by a fault in the test instrument: a system service had taken
-its own copy of the mounted test filesystem, so the device could not be closed. By
-then \RecordLossFirstAepN{} AEP-full and \RecordLossFirstBthreeN{} B3 executions
-were exposed, of which \RecordLossFirstAepLost{} and \RecordLossFirstBthreeLost{}
-had lost an effect. Another \RecordLossFirstBthreeFailed{} B3 executions failed or
+\paragraph{Five collections} The cell was collected five times, and nothing is pooled.
+The first was stopped. The second is \cref{tab:record-loss}. The third was stopped, and
+the fourth repeats it with a status check (\cref{app:eval-statuscheck}). The fifth has
+B3 with \texttt{appendfsync always} (\cref{app:eval-always}). All use one seed, so they
+repeat amounts and provider faults. That is why B3 on \texttt{everysec} lost the same number in the
+second, fourth and fifth: it is one draw seen three times, not three that agree.
+
+\paragraph{The first collection} This is the second collection of this cell. The first
+was stopped by a fault in the test instrument after \RecordLossFirstAepN{} exposed
+AEP-full and \RecordLossFirstBthreeN{} exposed B3 executions, of which
+\RecordLossFirstAepLost{} and \RecordLossFirstBthreeLost{} had lost an effect. Its data
+are not included. The registration of the second
+was written after these results had been seen. The fault was this: a system service had taken
+its own copy of the mounted test filesystem, so the device could not be closed.
+Another \RecordLossFirstBthreeFailed{} B3 executions failed or
 never started; one of them had applied an effect, and it is counted neither as lost
 nor as not lost. These data are not included in any count here. The second
 collection detaches such copies; otherwise the prediction, the design, the exposure
@@ -2649,9 +2694,39 @@ succeeds and AEP-full does send the call.
 \label{app:eval-statuscheck}
 % Phase 106. Registered in phases 104 and 105; every number is a macro built from
 % the two analysis files by scripts/paper_tables.py.
-\Cref{sec:eval-recordloss} gives the result. The cell, the fault, the exposure
+The cell, the fault, the exposure
 checks and the seed are those of \cref{app:eval-recordloss}; what is new is a third
 arm, which is B3 with a check in the barrier's place.
+
+% Phase 108 moved the next three paragraphs here from Section 6, word for word.
+\paragraph{The result} Reading Redis's persistence status before the call did not replace the barrier.
+Under the same fault, B3 with this check lost \StatusCheckLost{} of
+\StatusCheckN{} effects, B3 lost \StatusCheckBthreeLost{} of \StatusCheckN{}, and
+AEP-full lost none of \StatusCheckN{}. \textbf{AEP-full lost none because it sent
+no call}; the other \StatusCheckRefused{} calls of each other arm were refused by the
+provider. The status turns bad only after an fsync has
+failed. Under \texttt{everysec} the next one can be a second away, and until then a
+record that is only in memory looks healthy. In this cell no fsync was due between
+the intent and the call. One that fails in those few milliseconds would let the
+check stop the call. If Redis has reported the failure before that, it refuses the
+intent itself, and B3 sends nothing either.
+
+The check reads every persistence field of Redis's \texttt{INFO}, waits for an
+fsync that is already running, and runs again right before the call. We did not
+test a check that waits for the next fsync. That costs at least as much as the
+barrier.
+
+We added this arm after we had seen the results of AEP-full and B3, and after we had
+read in the Redis source when the status changes. It is a fourth collection of the
+cell, and we do not pool it with the others. It repeats a third collection that
+stopped before its registered size, after the computer it ran on had been suspended.
+That one had \StatusCheckThirdAepN{} exposed executions of AEP-full,
+\StatusCheckThirdN{} of the status check and \StatusCheckThirdBthreeN{} of B3, out of
+\StatusCheckN{} each, and in them AEP-full lost \StatusCheckThirdAepLost{} effects,
+the check \StatusCheckThirdLost{} and B3 \StatusCheckThirdBthreeLost{}. We had seen
+these counts when we registered the repeat. Its data are not included. In the fourth
+no delivery failed in any arm. It is one machine, one Redis version and one fault at
+one point.
 
 \begin{table}[tp]
 \centering
@@ -2704,8 +2779,7 @@ and report none.
 collection, which stopped before its registered size. The computer is a laptop, and it
 was suspended three times while the collection ran. The collection went
 on after the first two. After the third, the process that holds the test device was
-gone. That the suspension ended it is likely but not shown. \Cref{sec:eval-recordloss}
-gives the counts. The \StatusCheckThirdAepFailed{} AEP-full executions of the run in
+gone. That the suspension ended it is likely but not shown. The \StatusCheckThirdAepFailed{} AEP-full executions of the run in
 which it stopped never started; no other delivery failed. Two of its exposed
 executions ran across a suspension and stay in those counts: the AEP-full one lost
 nothing, and the B3 one lost its effect.
@@ -2721,9 +2795,57 @@ suspension.
 \paragraph{What the cell does not show} It does not show that a status check is
 useless. A check can see a fault that lasts longer, and Redis itself refuses writes
 then. It does not show that AEP-full completes a call that the check would lose: it
-completed none. It says nothing about \texttt{appendfsync always}, where Redis exits
-when an fsync fails, about other Redis versions, or about storage that hides failed
+completed none. It says nothing about \texttt{appendfsync always}, which
+\cref{app:eval-always} tests, about other Redis versions, or about storage that hides failed
 writes, where neither the status nor the acknowledgment sees the loss.
+
+\subsection{RQ2: the record-loss fault with \texttt{appendfsync always}}
+\label{app:eval-always}
+% Phase 108. Registered in phase 107; every number is a macro built from the analysis
+% file by scripts/paper_tables.py.
+This is the fifth collection of the cell of \cref{app:eval-recordloss}, registered to
+test an alternative to the barrier: B3, which has no barrier, on a Redis whose only
+changed setting is \texttt{appendfsync always}. B3 on \texttt{everysec} ran beside it as
+the control. We predicted that B3 would lose effects on \texttt{everysec} and none with
+\texttt{always}, and both held (\cref{tab:always-loss}).
+
+\begin{table}[tp]
+\centering
+\caption{B3 under the record-loss fault, two settings of \texttt{appendfsync}, fifth
+collection. With \texttt{always} no record was ever accepted, so none was lost. AEP-full
+was not run in this session. Not pooled with
+\cref{tab:record-loss,tab:status-check}.}
+\label{tab:always-loss}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & \texttt{always} & \texttt{everysec} \\
+\midrule
+\AlwaysLossRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The same disk fault, not the same event} On \texttt{everysec} Redis accepts
+the intent, the disk refuses it, and the record is lost. With \texttt{always} Redis has
+to sync the intent before it answers. The sync failed, Redis named the failure in its log and exited by
+itself in all \AlwaysLossN{} executions, and B3, with no answer, sent nothing. The arm
+therefore does not show how B3 copes with a lost record. It shows that B3 sends nothing
+when Redis dies in place of an answer. Like AEP-full in \cref{tab:record-loss}, it
+completed none of these calls.
+
+\paragraph{What had to differ in the harness} In the other arms a canary key is written
+just before the intent. With \texttt{always} that key would have ended Redis first, so
+this arm has none. An execution counts whether Redis accepted the intent or not, because
+counting only refusals would drop the executions that could refute the prediction.
+
+\paragraph{Intervals and limits} With no loss in \AlwaysLossN{} executions the one-sided
+95\% Wilson bound is \AlwaysLossUpper{}\%; the loss rate on \texttt{everysec} has the
+95\% interval [\AlwaysLossEverysecLow{}, \AlwaysLossEverysecHigh{}]\%. The seed is that of the earlier
+collections. A disk that reports a sync it did not do would defeat \texttt{always} and the
+barrier alike (\cref{sec:eval-writeloss-cell}). We ran neither prevention nor the crash
+matrix with \texttt{always}, and measured no cost under load.
 
 \subsection{RQ3: what the barrier's cost buys, and the deployment points}
 \label{app:eval-rq3}
@@ -2732,9 +2854,10 @@ stronger than ``AEP costs two seconds''. Whatever the detection guarantee
 costs, it is the difference between B0 and B3, since B3 already has that
 guarantee under these faults, and it is small enough that fifteen runs
 cannot separate it from zero. The \BarrierCostFifteen{}\,ms buys the prevention
-guarantee of \cref{sec:eval-prevention}. Under the fault of
-\cref{sec:eval-recordloss}, which destroys the record, it bought detection as
-well, at the price of completing no call.
+result of \cref{sec:eval-prevention}. Under the fault of
+\cref{sec:eval-recordloss}, which destroys the record, it kept detection as
+well, at the price of completing no call. There \texttt{appendfsync always} did the same
+without the barrier (\cref{app:eval-always}).
 
 That figure is also a property of a \emph{configuration}, not of AEP. Under
 \texttt{appendfsync everysec} an acknowledgment cannot return until the next
@@ -2743,11 +2866,9 @@ second and the protocol pays that twice. The measured total sits near the top
 of that range rather than in the middle of it; the reason is unmeasured.
 
 \paragraph{What the barrier costs, and where it is priced} The $\approx 2$-second figure above is the one a reader would
-carry away as ``AEP's overhead''. It is not: it is the price of prevention, and
-of detection when the record is destroyed, under one of the durability settings
-they can be bought at. \Cref{supp:deployment} gives the three measured points as a deployment faces them:
-\texttt{everysec} with the barrier, \texttt{always} with the barrier, and the
-barrier removed. Its table is built from the three-run cells, so its
+carry away as ``AEP's overhead''. It is not: it is the price of the barrier under one
+durability setting. \Cref{supp:deployment} gives the measured points as a deployment faces them:
+\texttt{everysec} and \texttt{always}, each with the barrier and without it. Its table is built from the three-run cells, so its
 \texttt{always} column and the \BarrierCostAlwaysFortyFive{}\,ms quoted here
 differ in sign; they are two cells, not two readings of one. The claim this
 section rests on takes the later collections: the barrier costs
@@ -2845,7 +2966,7 @@ commitment about how the outcome would have been written up. It did not occur.
 \subsection{RQ2: what B4's record shows}
 \label{app:eval-b4record}
 This also sharpens what B4 shows. B4 has a durable record, acknowledged by the
-same barrier, and is the only system holding one that duplicates at all; B3 has
+same barrier, and is the only system of the matrix that holds one and duplicates; B3 has
 a durable record, no barrier, and duplicates at zero. What separates them is not
 durability but that the record is written \emph{before} the call and that no
 path re-enters the dispatching state. Both kept their record throughout, which
@@ -2955,7 +3076,7 @@ The detection result needs four conditions, and the data or the model show what
 happens without each.
 \begin{itemize}
 \item \emph{A readable record.} If the record is destroyed, recovery has nothing
-      to act on. Without the barrier the effect is then lost
+      to act on. If the call was sent, its effect is then lost
       (\cref{sec:eval-recordloss}).
 \item \emph{Truthful and fresh evidence.} Under stale reads AEP-full refuted
       \NegOnlyDisagreeUnsound{} applied calls with every record intact, each a
@@ -2979,12 +3100,15 @@ log, \emph{no lost effect} fails at eight steps; with the barrier enabled under
 the same restart, version monotonicity breaks and \emph{no lost effect} holds
 over the complete bounded state space. So
 the model predicts that under a fault which destroys the record the barrier is
-what separates them, and that detection without it fails. The record-loss cell
+what separates them, and that detection without it fails. The model has no setting like
+\texttt{appendfsync always}, under which a record is on disk before Redis answers. The record-loss cell
 was registered to test that prediction, and it held: B3 lost
 \RecordLossBthreeLost{} effects in \RecordLossN{} executions and AEP-full
 \RecordLossAepLost{} (\cref{sec:eval-recordloss}). That is one fault, placed where
-it does the most harm. The other collections of that cell are in
-\cref{app:eval-recordloss,app:eval-statuscheck}. Every other detection cell we
+it does the most harm. With \texttt{always}, B3 lost \AlwaysLossLost{} of
+\AlwaysLossN{} under the same fault, so what detection needs there is a record on disk
+before the call and not the barrier as such. The other collections of that cell are in
+\cref{app:eval-recordloss,app:eval-statuscheck,app:eval-always}. Every other detection cell we
 collected either left the record readable or never restarted the store.
 
 \subsection{RQ3: the protocol's cost apart from the barrier}
@@ -3012,23 +3136,114 @@ distinguishable from zero is not a measurement.
 % lower-mode boundary is the splitter's own lower_max, fixed before this arm
 % was collected.
 
-\subsection{RQ1: no baseline queries the endpoint}
+\subsection{RQ1: two closer baselines, B4c and B4r}
 \label{app:eval-b4readback}
-% Phase 94: checked in experiments/baselines. This subsection used to say that a
-% read-back would not rescue B4, which nothing here measured.
-Only AEP-full and B3 have a recovery service, and only that service reads back.
-B0, B1, B2, B4 and B4b send the mutation and never ask the endpoint what it
+% Phase 94 checked in experiments/baselines which systems read back. Phase 108 replaced
+% "we did not build or run one" with the cell registered in phase 107.
+In the matrix only AEP-full and B3 have a recovery service, and only that service reads
+back. B0, B1, B2, B4 and B4b send the mutation and never ask the endpoint what it
 holds, whatever capability the cell declares; the activity we ran on the
 production engine does not ask either. The capability of a cell therefore changes
-nothing for a baseline, and B4 duplicates on \textsc{auth} because it re-sends
-without looking.
+nothing for those baselines, and B4 duplicates on \textsc{auth} because it re-sends
+without looking. The \textsc{auth} columns above the rule of \cref{tab:outcomes} are thus no
+evidence against verify-before-retry designs~\cite{mansoor2026verified}.
 
-A baseline that looks before it retries could do better. On \textsc{auth} a
-truthful, settled read-back answers the question, and we would expect such a
-baseline to avoid most or all of these duplicates. On \textsc{none} it has
-nothing to ask. We did not build or run one, so the \textsc{auth} columns of
-\cref{tab:outcomes} compare AEP with systems that do not look, and are no evidence
-against verify-before-retry designs~\cite{mansoor2026verified}.
+\paragraph{The two systems} Both are built on B4. B4c is B4b that records ``unknown''
+where B4b records a timeout or a failure; its calls are identical. B4r sends a stable
+reference, asks the provider before every further attempt, and sends again unless the
+effect is confirmed. B0 to B2 cannot have such a variant: they keep no record before the
+call, so after a crash they cannot tell a retry from a first attempt.
+
+\paragraph{The cell} It was registered before collection and holds B4c, B4r and AEP-full
+on the matrix's three capability classes, at the four crash points that all systems
+share, with \ReviewerClassN{} crashed and \ReviewerFreeClassN{} crash-free executions per
+system and class. It is a later session and is not pooled with the matrix.
+\Cref{tab:closer-fates} gives every outcome. No system recorded a false success. With no
+silent failure in \ReviewerN{} crashed executions, the one-sided 95\% Wilson bound for
+AEP-full and for B4c is \ReviewerUpper{}\%, over executions.
+
+\begin{table*}[tp]
+\centering
+\caption{How the executions of the later session ended. Every execution is in one column
+of its regime. ``Duplicate'' means undetected, ``ambiguous'' means declared, and ``not
+applied'' is a record that proves there was no effect. One of B4r's
+crash-free duplicates also counts as a lost effect.}
+\label{tab:closer-fates}
+\footnotesize
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{4}{c}{crashed} & \multicolumn{4}{c}{crash-free} \\
+\cmidrule(lr){3-6}\cmidrule(l){7-10}
+ & & com- & dupli- & ambig- & not & com- & dupli- & ambig- & not \\
+System & Class & pleted & cate & uous & applied & pleted & cate & uous & applied \\
+\midrule
+\ReviewerFateRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{What favors B4r} The provider applies a call at once and answers truthfully.
+When \textsc{pos-only} cannot confirm a call, that call was in fact not applied, and
+sending again is safe. With a slow provider or stale answers it would duplicate. The cell
+cannot show that difference. On \textsc{none} it duplicates without any crash too:
+\BfourrFreeDup{} of \ReviewerFreeClassN{} crash-free executions, after a timeout.
+
+\paragraph{What the cell does not show} We did not build a workflow that records
+``unknown'' and also reads back, and so claim no advantage of AEP-full over one. None of
+the three met a fault of the store here.
+
+\subsection{RQ1: completion, for every system}
+\label{app:eval-completion}
+An execution is \emph{completed} if the ledger holds exactly one effect and the system's
+own record says it was applied. A duplicate is not a completion. The counts for the
+matrix are post hoc, from data collected earlier.
+
+\begin{table*}[tp]
+\centering
+\caption{Completed executions, percent, with 95\% Wilson intervals over executions.
+The later session of \cref{app:eval-b4readback}, crashed
+(\ReviewerClassN{} per class) and crash-free (\ReviewerFreeClassN{} per class). There an AEP-full
+execution that crashed before its intent was written was run again.}
+\label{tab:completion-later}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \textsc{auth} & \textsc{pos-only} & \textsc{none} & all \\
+\midrule
+\ReviewerCompletionRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[tp]
+\centering
+\caption{Completed executions, percent, with 95\% Wilson intervals over executions, for
+the matrix: the four crash points that all seven systems share, \EarlierDoneN{} crashed
+executions per system. The last column is a separate crash-free session on
+\textsc{auth}, \EarlierFreeN{} executions per system. AEP-full and B3 executions that
+crashed before the intent were never run again.}
+\label{tab:completion-matrix}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{crashed} & crash-free \\
+\cmidrule(lr){2-5}\cmidrule(l){6-6}
+ & \textsc{auth} & \textsc{pos-only} & \textsc{none} & all & \textsc{auth} \\
+\midrule
+\EarlierCompletionRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{The rule that differs} In this cell, unlike in the matrix, an AEP-full
+execution that crashed before its intent was written was run again after recovery
+(\ReviewerRerun{} of \ReviewerN{} crashed ones). This is safe when only workers fail:
+without an intent, no call was sent. It would not be safe if the store could lose the
+intent. We made this change before collecting the cell, after seeing completion in the
+earlier data. AEP-full completed \ReviewerAepDone{}\% of its crashed executions; under
+the matrix's rule it would have been \ReviewerAepOldRule{}\%. B4c and B4r are run again
+after every crash, as durable workflows are. Because the rules differ,
+\cref{tab:completion-later,tab:completion-matrix} are not to be compared for AEP-full.
 
 \subsection{RQ2: prevention, the metric, the fault and the spread}
 \label{app:eval-prevention}
@@ -3068,6 +3283,10 @@ see, collapses to \ArmASpreadMax{} count per class across the
 \ArmASessions{} sessions. B3 stays at its ceiling throughout, never below
 \ArmABthreeFloor{} of \AepKillRuns{} in any class in any session, which is what
 rules out the reading that the injector simply disabled both arms.
+
+The word \emph{unwanted} is about the record and not about harm. Under this fault the
+records survived wherever we looked (\cref{app:threats-construct}), so the barrier
+withheld calls whose records would have been there afterwards.
 
 \subsection{RQ5: the outcomes figure}
 \label{app:eval-n1-figure}
@@ -3146,7 +3365,9 @@ reported but did not decide a verdict.
 \paragraph{Runs that disagree with the oracle} \NegOnlyDisagreeRuns{} of the
 \NegOnlyRuns{} runs disagree with the oracle, and every one of them is an
 arm-N run at $q>0$ containing unsound refutations, \NegOnlyDisagreeUnsound{} in
-all, each a confirmed failure that the oracle's ledger contradicts.
+all, each a confirmed failure that the oracle's ledger contradicts. Those of H3,
+\NegOnlyHThreeUnsoundLow{} and \NegOnlyHThreeUnsoundHigh{} (\cref{app:eval-n1-h3}), are
+the runs without the foreign writer; the rest are in the runs with it.
 
 \subsection{RQ5: H3, the boundary, observed}
 \label{app:eval-n1-h3}
@@ -3231,7 +3452,9 @@ arm-N run has a paired control.
 % limitation" of Section 6 (RQ2, detection).
 A reader who wants the detection guarantee and not the
 barrier's cost can have it where the four conditions of \cref{sec:eval-detection}
-hold, and \cref{supp:deployment} prices that configuration explicitly.
+hold, and \cref{supp:deployment} prices that configuration explicitly. If the Redis disk
+may fail, \texttt{appendfsync always} kept detection without the barrier in the one cell
+that tests it (\cref{app:eval-always}).
 
 \subsection{RQ1: the gap between B1/B2 and B0}
 \label{app:eval-gap}
@@ -3596,9 +3819,16 @@ did not run CapLease.
 \paragraph{Concurrent work on ambiguous agent actions} Four recent works, found
 after our experiments, are close. \citet{xu2026idempotency} reserves an action and marks
 it in flight before dispatch, and reports a repeated request for an unfinished
-action as ambiguous. Its ablations, scored by an oracle at the target, show that
-suppressing duplicates and resolving outcomes are separate properties. That is the
-closest result to C1. It differs in what is removed: that study removes
+action as ambiguous. Its recovery consults evidence at the target, whose idempotency
+key it also uses.
+% Phase 108, from the full text (v2, 20 November 2026): Sections I, III and IV.
+It covers ten classes of injected fault, scored by an oracle at the
+target, and its ablations show that
+suppressing duplicates and resolving outcomes are separate properties: with the ledger
+but without reconciliation, every known crash after the effect stayed ambiguous and none
+was duplicated. That is the
+closest result to C1. B4c agrees with it in our setting: a workflow that declares and
+does not look left more than half of its crashed executions ambiguous. It differs in what is removed: that study removes
 reconciliation or the ledger, and we remove the durability barrier. Its ambiguous
 outcome is, in its own words, an observation and not a persisted ledger state.
 \citet{wang2026safe} defines operational ambiguity after a timeout, gives an
@@ -3728,31 +3958,50 @@ readback: capability-specific recovery; a terminal declared-ambiguity outcome
 when no query can settle the effect; real process and durability-fault evaluation
 with an independent ground-truth ledger; and an ablation that, under the four
 conditions of \cref{sec:eval-detection}, assigns detection to the pre-dispatch record plus no re-entry, and
-prevention to the durability barrier.
+prevention to the durability barrier. Two closer baselines narrow it further
+(\cref{sec:eval-closer}). A workflow that records ``unknown'' also has no silent failure,
+and one that looks before it retries has none where the endpoint can answer. What AEP-full
+adds to each is the other half, and we did not test a workflow that has both. A record on
+disk before the call does not need our barrier either: \texttt{appendfsync always} gives
+one (\cref{app:eval-always}).
 
 
 \section{Artifact availability, in full}
 \label{app:artifact}
-\paragraph{The raw evidence archive} Two archives under one DOI: the
+\paragraph{The raw evidence archive}
+% Phase 108: counts, dates and digests would let a reader search for the deposit, so the
+% anonymous build withholds them.
+\ifanonymous
+The raw runs are in two archives. Their sizes, dates, digests and location are withheld
+for review. Between
+\else
+Two archives under one DOI: the
 2026-09-03 build (\ArchiveOneRoots{} collection roots, \ArchiveOneRunDirs{} run directories, \ArchiveOneFiles{}
 files) and a 2026-09-15 extension covering the trees it did not reach (11
 roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
 and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
+\fi
 them they carry the \RunsCollected{}-run evaluation, the \texttt{appendfsync=always} arm,
 the deployment sweep of \cref{sec:eval-rq3}, the real-Temporal baseline, the
 write-loss cell, the voided oracle-disagreement run, every prevention
 replication, and the arms voided for having run against the wrong container
 runtime. Every file carries a SHA-256 in its own archive's
-checksum manifest, and that manifest's own digest
-(\texttt{87fa2d53\ldots} and \texttt{54d1ab0f\ldots}) attests that archive;
-the two share no path and each is verified only against its own. Both were
+checksum manifest\ifanonymous.\else, and that manifest's own digest
+(\texttt{87fa2d53\ldots} and \texttt{54d1ab0f\ldots}) attests that archive.\fi{}
+The two share no path and each is verified only against its own. Both were
+\ifanonymous
+extracted and checked file-by-file before deposit, none failing or missing.
+\else
 extracted and checked file-by-file before deposit, 26\,300 and 18\,494
-entries, none failing or missing. The 2026-09-03 archive was additionally
+entries, none failing or missing.
+\fi
+The first archive was additionally
 re-analyzed (\ArchiveReanalysisIdentical{} tracked analysis products byte-identical, \ArchiveReanalysisNormalised{} identical
 after two declared normalizations recorded with the deposit, none differing),
-and \emph{that re-analysis has not been repeated for the extension}.
-The raw files of the four record-loss collections
-(\cref{app:eval-recordloss,app:eval-statuscheck}) and of the agent study
+and \emph{that re-analysis has not been repeated for the second}.
+The raw files of the five record-loss collections
+(\cref{app:eval-recordloss,app:eval-statuscheck,app:eval-always}), of the later session
+with B4c and B4r (\cref{app:eval-b4readback}) and of the agent study
 (\cref{app:agent-study}) are in neither archive; they are tracked with the code.
 \ifanonymous Neither the archives nor those raw files are part of the review
 supplement, which carries the run manifests and frozen analysis products but no run
@@ -3925,7 +4174,10 @@ rates are measured where durability is \emph{raced for} and lost. The
 record-loss cell covers the case where it is \emph{unavailable}: writes to the
 Redis disk fail, the two calls B3 needs still succeed, and AEP-full and B3 separate
 completely (\cref{sec:eval-recordloss}). B3 with a check of Redis's persistence status
-does not separate from B3 there (\cref{app:eval-statuscheck}). That cell has its own limits. The fault
+does not separate from B3 there (\cref{app:eval-statuscheck}). B3 with
+\texttt{appendfsync always} does: it lost nothing, as AEP-full, because Redis exited
+instead of accepting the intent (\cref{app:eval-always}). The cell thus supports a record
+on disk before the call, and not this barrier over that setting. That cell has its own limits. The fault
 is placed just before the intent is written, where it does the most harm; it is an
 emulated I/O error on one machine and one Redis version; and AEP-full passes it by
 completing nothing, so it shows a refusal and not a recovery.
@@ -3992,7 +4244,8 @@ and not to the barrier
 machinery behind the prevention half of contribution C1. The two claims therefore rest on different
 evidence. Detection rests on write-ahead logging plus a state-machine property
 that is a few lines of Lua, measured across the whole matrix, while the record stays readable. When a fault
-destroys the record, detection rests on the barrier too, shown in one cell under one
+destroys the record, detection rests on a record that is on disk before the call, which
+the barrier or \texttt{appendfsync always} gives, shown in one cell under one
 fault (\cref{sec:eval-recordloss}). Prevention rests
 on the barrier, and is evaluated at one crash point on one host, a narrower
 scope. Within it the effect replicated across \ReplicationSessions{}
@@ -4064,8 +4317,9 @@ harness is a stronger verification tool than a unit suite, which cuts both
 ways: there may be defects it has not found.
 
 \paragraph{Ambiguity is counted from the oracle, not from self-report} A system
-that declared ambiguity liberally could otherwise score well by saying ``I do
-not know'' about everything. Duplicates and lost effects are counted by
+that declares ambiguity liberally, or sends nothing, has no silent failure. The two silent
+columns therefore do not rank systems by themselves, and \cref{app:eval-completion} gives
+completion beside them. Duplicates and lost effects are counted by
 comparing the provider's independently written ledger against the system's
 records; the analysis is prevented by a parsed source gate from reading live
 protocol state.
@@ -4076,8 +4330,8 @@ against it, but the provider and ledger share one implementation and one host.
 One voided run demonstrates that this oracle can fail: its event log and ledger
 disagreed while sibling and repeated runs agreed. The repository retains the
 aggregate record of that exclusion, and the voided run's raw directory (its
-event log, its ledger and a \texttt{README} giving the reason) is in the
-published archive under \texttt{voided/}, so the disagreement can be read
+event log, its ledger and a \texttt{README} giving the reason) is kept in the
+raw archive, so the disagreement can be read
 rather than taken on trust. A second provider
 % The run is archive root 'voided' of the 2026-09-03 archive (manifest
 % 87fa2d53...): 1 run directory, 24 files, at
@@ -4095,7 +4349,7 @@ small enough to inspect, each carries a machine-readable descriptor that tests
 check against its implementation, and B4's re-execution policy is defended
 against the vendor's own documentation in the artifact. That is mitigation, not
 elimination: a baseline written by the people proposing the alternative is a
-structural conflict, and the artifact is released partly so the baselines can be
+structural conflict, B4c and B4r included, and the artifact is released partly so the baselines can be
 re-implemented by someone else.
 
 \subsection{External validity}

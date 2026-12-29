@@ -92,7 +92,7 @@ DEFECTS = {
         INTRO, "AEP completed none of those calls, and the", "The",
         "the record-loss result is stated without"),
     "record-loss-first-collection-dropped": (
-        EVAL, "This is the second collection of this cell.", "",
+        APPENDIX, "This is the second collection of this cell.", "",
         "the record-loss result is stated without"),
     "record-loss-untested-again": (
         APPENDIX, "was registered to test that prediction, and it held",
@@ -103,7 +103,7 @@ DEFECTS = {
         "'everywhere measured'"),
     "b-never-substitutes": (
         "paper/sections/08-threats.tex",
-        "across the\nmatrix, no silent failure replaces it",
+        "across the\nmatrix, no silent failure replaces a declared ambiguity",
         "it never substitutes a silent failure for it",
         "never substitutes a silent failure"),
     "b-stale-read-loss-unnamed": (
@@ -176,8 +176,8 @@ DEFECTS = {
         APPENDIX, "the declared ambiguities of crashes before that barrier",
         "one crash point's declared ambiguities", "third barrier"),
     "any-protocol-abstract": (
-        ABSTRACT, "we give a per-class characterization proposition for four",
-        "we characterize what any protocol can decide for four",
+        ABSTRACT, "We characterize what recovery may conclude for four",
+        "We characterize what any protocol can decide for four",
         "'any protocol' claim"),
     "tightness-unnamed-class": (
         INTRO, "A per-class\n      characterization of reachable",
@@ -189,8 +189,8 @@ DEFECTS = {
         "Hence no sound rule concludes on", "without the evidence"),
     # Phase 90: the phase-89 overclaims, each put back into the current text.
     "p90-theorem-in-abstract": (
-        ABSTRACT, "characterization proposition for four",
-        "characterization theorem for four", "not a theorem"),
+        ABSTRACT, "We characterize what recovery may conclude for four",
+        "We give a per-class characterization theorem for four", "not a theorem"),
     "p90-theorem-in-body": (
         PROTOCOL, "extends this to a per-class characterization",
         "extends this to a per-class characterization theorem",
@@ -293,8 +293,8 @@ DEFECTS = {
         "EXPECT: pass", "write-loss.cfg"),
     # Phase 92: the comparison table, and pointers to the appendix.
     "p92-only-aep": (
-        RELATED, "AEP is not alone in recording",
-        "Only AEP reports unknown, though others record",
+        RELATED, "Olive and LogAct also record",
+        "Only AEP reports unknown, though Olive and LogAct record",
         "only AEP has a property"),
     "p92-dash-unexplained": (
         RELATED,
@@ -327,12 +327,12 @@ DEFECTS = {
         ABSTRACT, "not learned agents, and\nmeasures no agent behavior",
         "not learned agents", "abstract: does not say that no agent behavior"),
     "p93-intro-scripted-gone": (
-        INTRO, "uses\nscripted callers, not learned agents. It",
-        "uses\nmock endpoints. It",
+        INTRO, "uses\nscripted callers, not learned agents, and",
+        "uses\nmock endpoints and",
         "introduction: does not say that the callers are scripted"),
     "p93-intro-behavior-gone": (
-        INTRO, "It measures no agent behavior, and\nwe make",
-        "We make", "introduction: does not say that no agent behavior"),
+        INTRO, "not learned agents, and measures no agent behavior",
+        "not learned agents", "introduction: does not say that no agent behavior"),
     "p93-we-evaluate-agents": (
         EVAL, "\\subsection{Setup}",
         "We evaluate LLM agents on mock endpoints.\n\n\\subsection{Setup}",
@@ -357,7 +357,7 @@ DEFECTS = {
         "The evaluation covers LLM agents on mock endpoints; no",
         "impact statement: reads as if agents were evaluated here"),
     "p93-internal-name": (
-        EVAL, "were committed before any of its data",
+        EVAL, "were committed before any data",
         "were committed before any N1 data", "internal name 'N1'"),
     "p92-cell-without-source": (
         RELATED, '% source evidence: "in a simulated fault environment"\n', "",

@@ -247,7 +247,9 @@ def latex_to_plain(latex: str, macros: dict[str, str]) -> str:
     text = "\n".join(lines)
 
     # 2. Macro expansion, bounded.
-    _MACRO = re.compile(r"\\([A-Za-z]+)(?![A-Za-z])")
+    # The ``{}`` that ends a macro name goes with it. Left in, the form showed
+    # "300{} executions", and the comparison below ignores punctuation.
+    _MACRO = re.compile(r"\\([A-Za-z]+)(?![A-Za-z])(?:\{\})?")
     for _ in range(8):
         def repl(m: re.Match[str]) -> str:
             name = m.group(1)

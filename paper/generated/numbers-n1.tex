@@ -14,7 +14,11 @@
 %          reports/record-loss-v4-analysis-2026-12-28.json,
 %          reports/record-loss-v3-analysis-2026-12-24.json (stopped),
 %          reports/effect-block-analysis-2026-12-24.json (no claim),
-%          reports/effect-block-recount-2026-12-28.json
+%          reports/effect-block-recount-2026-12-28.json,
+%          reports/record-loss-v5-analysis-2026-12-28.json,
+%          reports/reviewer-baselines-analysis-2026-12-28.json,
+%          reports/completion-by-system-2026-12-28.json,
+%          and two latency-and-throughput.csv files, fifteen runs per arm
 % Each macro carries the file, filter and arithmetic behind it, and the
 % docs/41 item (or phase-69/phase-70 bullet) it answers.
 
@@ -641,3 +645,171 @@
 % post hoc
 % phase 106; registered in phase-101-effect-block-registration
 \newcommand{\AgentStudyAskUnseenSeparate}{62}
+
+% record-loss-v5-analysis-2026-12-28.json | arms.*.exposed, equal in both
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossN}{300}
+
+% record-loss-v5-analysis-2026-12-28.json | arms.B3_APPENDFSYNC_ALWAYS.lost_effects
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossLost}{0}
+
+% record-loss-v5-analysis-2026-12-28.json | upper_bound_95_if_zero, percent (one-sided, executions)
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossUpper}{0.9}
+
+% record-loss-v5-analysis-2026-12-28.json | arms.B3_INTENT_NO_BARRIER.lost_effects
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossEverysecLost}{282}
+
+% record-loss-v5-analysis-2026-12-28.json | calls sent minus applied effects
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossEverysecRefused}{18}
+
+% record-loss-v5-analysis-2026-12-28.json | lost_effect_interval_95, percent
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossEverysecLow}{90.7}
+
+% record-loss-v5-analysis-2026-12-28.json | lost_effect_interval_95, percent
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossEverysecHigh}{96.2}
+
+% record-loss-v5-analysis-2026-12-28.json | both arms, one row per count
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AlwaysLossRows}{Record absent after the fault (executions) & 300 & 300 \\ Intents accepted by Redis & 0 & 300 \\ Redis exited by itself & 300 & 0 \\ Calls sent & 0 & 300 \\ Effects applied & 0 & 282 \\ \textbf{Lost effects} & 0 & 282 \\ Undetected duplicates & 0 & 0 \\ Failed deliveries & 0 & 0 \\}
+
+% experiments/results/fsync-always-2026-09-14/analysis/latency-and-throughput.csv | step_latency_ms_median, seconds, 15 runs
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\StepBthreeAlways}{2.09}
+
+% experiments/results/ws5-2026-09-10/t1-p0-everysec/analysis/latency-and-throughput.csv | step_latency_ms_median, seconds, 15 runs
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\StepAepEverysec}{4.01}
+
+% reviewer-baselines-analysis-2026-12-28.json | crashed executions per system
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerN}{360}
+
+% reviewer-baselines-analysis-2026-12-28.json | crashed executions per system and class
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerClassN}{120}
+
+% reviewer-baselines-analysis-2026-12-28.json | crash-free executions per system and class
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerFreeClassN}{30}
+
+% reviewer-baselines-analysis-2026-12-28.json | upper_bound_95_if_zero over ALL, percent (one-sided, executions)
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerUpper}{0.7}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4c ambiguous on AUTH and POS-ONLY, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourcAmbAnswered}{57.92}
+
+% reviewer-baselines-analysis-2026-12-28.json | AEP-full ambiguous on AUTH and POS-ONLY, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AepAmbAnswered}{1.25}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4c ambiguous on NONE, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourcAmbNone}{57.5}
+
+% reviewer-baselines-analysis-2026-12-28.json | AEP-full ambiguous on NONE, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AepAmbNone}{62.5}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4r completed on AUTH and POS-ONLY, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourrDoneAnswered}{100.0}
+
+% reviewer-baselines-analysis-2026-12-28.json | AEP-full completed on AUTH and POS-ONLY, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AepDoneAnswered}{96.7}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4r completed on NONE, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourrDoneNone}{44.2}
+
+% reviewer-baselines-analysis-2026-12-28.json | AEP-full completed on NONE, percent of crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\AepDoneNone}{37.5}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4r undetected duplicates on NONE, crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourrDup}{67}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4r lost effects on NONE, crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourrLost}{0}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4r undetected duplicates on NONE, crash-free
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourrFreeDup}{5}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4r lost effects on NONE, crash-free; also counted as duplicates
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\BfourrFreeLost}{1}
+
+% reviewer-baselines-analysis-2026-12-28.json | AEP-full completed, percent of all crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerAepDone}{76.9}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4c completed, percent of all crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerBfourcDone}{42.2}
+
+% reviewer-baselines-analysis-2026-12-28.json | B4r completed, percent of all crashed
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerBfourrDone}{81.4}
+
+% reviewer-baselines-analysis-2026-12-28.json | rule_for_never_started.run_again
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerRerun}{90}
+
+% reviewer-baselines-analysis-2026-12-28.json | rule_for_never_started.completed_under_the_old_rule, percent
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerAepOldRule}{53.6}
+
+% reviewer-baselines-analysis-2026-12-28.json | crashed, Table 1's nine columns
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerOutcomeRows}{\textbf{AEP-full} & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0250 & 0.6250\\ B4c: B4b, records ``unknown'' & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.5750 & 0.5833 & 0.5750\\ B4r: B4, reads back first & 0.0000 & 0.0000 & 0.5583 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000\\}
+
+% reviewer-baselines-analysis-2026-12-28.json | crashed then crash-free: completed, duplicate, ambiguous, known_not_applied
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerFateRows}{\textbf{AEP-full} & \textsc{auth} & 115 & 0 & 0 & 5 & 27 & 0 & 0 & 3 \\  & \textsc{pos-only} & 117 & 0 & 3 & 0 & 27 & 0 & 3 & 0 \\  & \textsc{none} & 45 & 0 & 75 & 0 & 24 & 0 & 6 & 0 \\ \midrule B4c: B4b, records ``unknown'' & \textsc{auth} & 51 & 0 & 69 & 0 & 27 & 0 & 3 & 0 \\  & \textsc{pos-only} & 50 & 0 & 70 & 0 & 28 & 0 & 2 & 0 \\  & \textsc{none} & 51 & 0 & 69 & 0 & 25 & 0 & 5 & 0 \\ \midrule B4r: B4, reads back first & \textsc{auth} & 120 & 0 & 0 & 0 & 30 & 0 & 0 & 0 \\  & \textsc{pos-only} & 120 & 0 & 0 & 0 & 30 & 0 & 0 & 0 \\  & \textsc{none} & 53 & 67 & 0 & 0 & 25 & 5 & 0 & 0 \\}
+
+% reviewer-baselines-analysis-2026-12-28.json | completed share with 95% Wilson interval, by class and overall
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\ReviewerCompletionRows}{\textbf{AEP-full}, crashed & 95.8 [90.6, 98.2] & 97.5 [92.9, 99.1] & 37.5 [29.4, 46.4] & 76.9 [72.3, 81.0] \\ B4c: B4b, records ``unknown'', crashed & 42.5 [34.0, 51.4] & 41.7 [33.2, 50.6] & 42.5 [34.0, 51.4] & 42.2 [37.2, 47.4] \\ B4r: B4, reads back first, crashed & 100.0 [96.9, 100.0] & 100.0 [96.9, 100.0] & 44.2 [35.6, 53.1] & 81.4 [77.0, 85.1] \\ \textbf{AEP-full}, crash-free & 90.0 [74.4, 96.5] & 90.0 [74.4, 96.5] & 80.0 [62.7, 90.5] & 86.7 [78.1, 92.2] \\ B4c: B4b, records ``unknown'', crash-free & 90.0 [74.4, 96.5] & 93.3 [78.7, 98.2] & 83.3 [66.4, 92.7] & 88.9 [80.7, 93.9] \\ B4r: B4, reads back first, crash-free & 100.0 [88.6, 100.0] & 100.0 [88.6, 100.0] & 83.3 [66.4, 92.7] & 94.4 [87.6, 97.6] \\}
+
+% completion-by-system-2026-12-28.json | matrix, four shared crash points, by class and overall; then the crash-free cell of 10 September (AUTH)
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierCompletionRows}{B0 naive retry & 21.7 [15.2, 29.9] & 23.3 [16.7, 31.7] & 25.8 [18.8, 34.3] & 23.6 [19.5, 28.3] & 85.3 [78.8, 90.1] \\ B1 lease-only & 22.5 [15.9, 30.8] & 22.5 [15.9, 30.8] & 21.7 [15.2, 29.9] & 22.2 [18.2, 26.8] & 82.0 [75.1, 87.3] \\ B2 CAS-only & 21.7 [15.2, 29.9] & 24.2 [17.4, 32.6] & 25.8 [18.8, 34.3] & 23.9 [19.8, 28.6] & 86.0 [79.5, 90.7] \\ B4 durable, $\infty$ attempts & 45.0 [36.4, 53.9] & 40.0 [31.7, 48.9] & 42.5 [34.0, 51.4] & 42.5 [37.5, 47.7] & 83.3 [76.6, 88.4] \\ B4b durable, 1 attempt & 37.5 [29.4, 46.4] & 44.2 [35.6, 53.1] & 37.5 [29.4, 46.4] & 39.7 [34.8, 44.9] & 79.3 [72.2, 85.0] \\ B3 intent, no barrier & 71.7 [63.0, 79.0] & 70.0 [61.3, 77.5] & 17.5 [11.7, 25.3] & 53.1 [47.9, 58.2] & 95.3 [90.7, 97.7] \\ \textbf{AEP-full} & 71.7 [63.0, 79.0] & 72.5 [63.9, 79.7] & 16.7 [11.1, 24.3] & 53.6 [48.4, 58.7] & 94.0 [89.0, 96.8] \\}
+
+% completion-by-system-2026-12-28.json | matrix, shared points, AEP-full, percent
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierDoneAep}{53.6}
+
+% completion-by-system-2026-12-28.json | matrix, shared points, B3, percent
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierDoneBthree}{53.1}
+
+% completion-by-system-2026-12-28.json | matrix, shared points, lowest of B0-B4b, percent
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierDoneLow}{22.2}
+
+% completion-by-system-2026-12-28.json | matrix, shared points, highest of B0-B4b, percent
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierDoneHigh}{42.5}
+
+% completion-by-system-2026-12-28.json | matrix, shared points, AEP-full on NONE, percent; the lowest
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierDoneAepNone}{16.7}
+
+% completion-by-system-2026-12-28.json | matrix, shared points, executions per system
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierDoneN}{360}
+
+% completion-by-system-2026-12-28.json | crash-free cell of 10 September, executions per system
+% phase 108; registered in phase-report-107-reviewer-baselines-prediction
+\newcommand{\EarlierFreeN}{150}

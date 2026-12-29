@@ -1570,3 +1570,33 @@ supporting a sentence of the text. The anonymous supplement ships the four JSON 
 
 Table 3 is now declared before the heading of Section 7. Declared after it, the table
 floats to page 9 and the page gate alone reports a main text that is too short.
+
+## 30 Phase 108 (closer baselines and `appendfsync always`)
+
+### 30.1 Where the numbers come from
+
+| Cell | Analysis | Recount |
+|---|---|---|
+| Record loss with `appendfsync always` | `reports/record-loss-v5-analysis-2026-12-28.json` | `scripts/recount_record_loss.py` |
+| B4c, B4r and AEP-full | `reports/reviewer-baselines-analysis-2026-12-28.json` | `scripts/recount_reviewer_baselines.py`, stored in `reports/reviewer-baselines-recount-2026-12-28.json` |
+| Completion for every system | `reports/completion-by-system-2026-12-28.json` | `scripts/completion_by_system.py` |
+
+`always_loss_macros` and `reviewer_baseline_macros` in `scripts/paper_tables.py` write the
+macros and table rows to `numbers-n1.tex`. Both refuse to write if a reading changes. The
+rows that only the ICML paper has stand under `\ifdefined` in the shared tables, because
+the IEEE paper does not input `numbers-n1.tex`.
+
+### 30.2 What the text must keep
+
+- `check_reviewer_baselines` holds the registered text of Section 9 of
+  `reports/phase-report-107-reviewer-baselines-prediction-2026-12-28.md`, with the cost
+  sentence and the disclosure of the re-run rule. It also rejects the statements that the
+  two cells made untrue.
+- The registered text of the status check moved to `app:eval-statuscheck`, and the
+  disclosure of the first record-loss collection to `app:eval-recordloss`.
+
+### 30.3 Table numbers and layout
+
+The record-loss table moved to the appendix. The comparison of works is Table 2 again, so
+Sections 28.3 and 29.3 mean Table 2 where they say Table 3. The main text ends at the foot
+of page 8, with no space left: an added line fails the page gate.

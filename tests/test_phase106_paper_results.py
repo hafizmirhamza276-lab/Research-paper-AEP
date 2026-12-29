@@ -135,10 +135,10 @@ EVAL, THREATS = "sections/06-evaluation.tex", "sections/08-threats.tex"
 SENTENCE = "study supports no claim about"
 DEFECTS = {
     "status check: why AEP-full lost nothing": (
-        EVAL, "AEP-full lost none because it sent\nno call",
+        "appendix.tex", "AEP-full lost none because it sent\nno call",
         "AEP-full lost none", "the status check is reported without"),
     "status check: third collection not included": (
-        EVAL, "It repeats a third collection", "It repeats a collection",
+        "appendix.tex", "It repeats a third collection", "It repeats a collection",
         "the status check is reported without"),
     "agents: a claim in place of the registered sentence": (
         THREATS, SENTENCE, "study favors telling over",
@@ -148,7 +148,8 @@ DEFECTS = {
         "Telling did well. The gate is not part of AEP",
         "more than three sentences"),
     "agents: in the abstract": (
-        "main.tex", "No production", "See \\cref{app:agent-study}. No production",
+        "main.tex", "No\nproduction deployment is claimed",
+        "See \\cref{app:agent-study}. No\nproduction deployment is claimed",
         "mentions the agent study outside its paragraph"),
     "agents: tickets not validated": (
         "appendix.tex", "no independent", "an independent",

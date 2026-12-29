@@ -1,4 +1,4 @@
-"""Layout gate for ICML Figures 1, 2 and 4 and Table 3 (phases 83, 84, 92).
+"""Layout gate for ICML Figures 1, 2 and 4 and Table 2 (phases 83, 84, 92, 108).
 
 Fails when the capability-lattice (Figure 1) or the intent state
 machine (Figure 4) has text that collides with other text, with a
@@ -646,8 +646,9 @@ def _check_text_block(
 #: past it is body content the page gate does not count, because that gate looks
 #: at the heading after the body and not at the floats (phase 93).
 MAIN_TEXT_PAGES = 8
-MAIN_TEXT_FLOATS = (
-    "Figure 1.", "Figure 2.", "Table 1.", "Table 2.", "Table 3.")
+#: Phase 108 moved the record-loss table to the appendix, so the comparison of
+#: works, the last float of the main text, is Table 2.
+MAIN_TEXT_FLOATS = ("Figure 1.", "Figure 2.", "Table 1.", "Table 2.")
 
 
 def _check_inside_main_text(
@@ -741,7 +742,7 @@ def main(argv: list[str] | None = None) -> int:
         for number in (1, 2, 4):
             fails += _check_figure(
                 pdf, pages, number, not arguments.no_pixel_check)
-        for caption in ("Figure 2.", "Table 3."):
+        for caption in ("Figure 2.", "Table 2."):
             fails += _check_text_block(pdf, pages, caption)
         fails += _check_inside_main_text(pdf, pages)
         if fails:
@@ -750,7 +751,7 @@ def main(argv: list[str] | None = None) -> int:
             for msg in fails:
                 print(f"  {msg}")
         else:
-            print(f"PASS  {pdf}: Figures 1, 2 and 4 and Table 3 layout OK")
+            print(f"PASS  {pdf}: Figures 1, 2 and 4 and Table 2 layout OK")
     return 1 if any_fail else 0
 
 

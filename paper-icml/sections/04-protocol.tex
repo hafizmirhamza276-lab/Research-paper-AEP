@@ -1,8 +1,7 @@
 \section{The AEP Protocol}
 \label{sec:protocol}
 
-\Cref{fig:protocol} follows one call. The runner's full ordering, and the two
-refusals that happen before any provider bytes exist, are in
+\Cref{fig:protocol} follows one call; the full ordering is in
 \cref{app:protocol-ordering}.
 
 % Phase 92. Drawn by scripts/gen_icml_protocol_figure.py from the main path of
@@ -17,8 +16,8 @@ call. \emph{Detection} comes from the record and the transition table (solid
 blue), under the conditions of \cref{sec:eval-detection}; \emph{prevention},
 which is partial, from the barrier whose acknowledgment
 dispatch needs (dashed orange). B3, whose barriers acknowledge without waiting, keeps the
-first under those conditions and loses the second; when the record is destroyed it
-loses both (\cref{sec:eval-rq2}).}
+first under those conditions and loses the second; under \texttt{everysec}, when the
+record is destroyed, it loses both (\cref{sec:eval-rq2}).}
 \label{fig:protocol}
 \end{figure*}
 
@@ -33,11 +32,9 @@ key, and (b)~the stored version equals the caller's expected version and the
 candidate's version equals expected${}+1$.
 \end{property}
 
-The pairing is the fencing-token argument made against lease-only
-locking~\cite{kleppmann2016locking}, with the token check and the write placed
-inside one script so they cannot interleave. Why both are needed, what else the script freezes, and
-P1's declared residuals (no ACL, expiry, and an AOF rewind that can un-fence),
-are in \cref{app:protocol-p1,app:protocol-p1-freeze}.
+This is the fencing-token argument against lease-only
+locking~\cite{kleppmann2016locking}, in one script; P1's declared residuals
+are in \cref{app:protocol-p1}.
 
 \subsection{P2: Detectable ambiguity}
 \label{sec:p2}
@@ -47,30 +44,27 @@ If a \emph{durable} \textsc{about-to-fire} intent exists, then under F1--F5 it
 eventually reaches exactly one \emph{terminal automated} state
 (\textsc{fired-confirmed}, \textsc{failed-confirmed} or
 \textsc{permanently-ambiguous}) and no automated transition moves it
-afterwards; it is never silently re-dispatched and never silently dropped.
+afterwards. It is never silently re-dispatched, and it is not dropped before its
+retention floor has passed (\cref{sec:p3}).
 This holds provided the recovery loop runs, survives its own pass, can
 eventually obtain the lease, and is not made eligible before the dispatch
 window closes.
 \end{property}
 
-What makes ``barrier before dispatch'' a checked precondition rather than a
-convention, the gap Redis leaves irreducible, and the reconciliation delay P2's
-soundness needs are in \cref{app:protocol-p2}.
+What makes ``barrier before dispatch'' a checked precondition, the gap Redis leaves,
+and the reconciliation delay P2 needs are in \cref{app:protocol-p2}.
 
 \paragraph{Recovery classification} For an eligible intent, under a freshly
 acquired lease and after re-validating status and version, the mapping from
 observation to outcome is total (\cref{tab:classification}). Recovery has no
 reference to the mutation call at all and can only read back. The
-transition table, exported from the implementation in \cref{fig:statemachine}, has
-no edge back to \textsc{about-to-fire}, checked in Python
-and re-checked inside the atomic script. This holds \textbf{within one execution
+transition table (\cref{fig:statemachine}) has
+no edge back to \textsc{about-to-fire}, checked inside the atomic script. This holds \textbf{within one execution
 only}: the record is keyed by the execution's identifier, so a caller that issues
 the same request again as a new execution is not stopped.
 
-\paragraph{False-positive ambiguity is the price} A crash after a durable intent but
-before transmission yields an intent that recovery must treat as ambiguous even
-though no effect exists. This inflates the declared-ambiguity rate, never the
-undetected-duplicate rate.
+\paragraph{False-positive ambiguity is the price} After a crash between a durable intent
+and transmission, recovery must declare ambiguity although no effect exists.
 
 \subsection{Recovery for the negative-only class}
 \label{sec:protocol-negonly}
@@ -116,8 +110,9 @@ budget and duration budget, after which the intent is placed in a terminal
 automated state and the execution is withdrawn from normal scheduling.
 \end{property}
 
-P3's declared residuals, among them that escalated records expire after a
-retention floor and that nothing alerts, are in \cref{app:protocol-p3}.
+Two residuals limit what an operator gets: an escalated record is deleted after a
+retention floor even if nobody has acted on it, and nothing alerts
+(\cref{app:protocol-p3}).
 
 \subsection{Model checking}
 \label{sec:modelchecking}
@@ -125,8 +120,6 @@ retention floor and that nothing alerts, are in \cref{app:protocol-p3}.
 We specify the protocol in TLA+ and check it with TLC, for one execution with
 two workers, two intents and one step. Of the
 \NumTlcTotal{} configurations, \NumTlcPassing{} check that the properties hold.
-The other \NumTlcMustFail{} must fail: each either removes one stated
-assumption and must produce the declared counterexample, or is a non-vacuity
-witness.
-The endpoint model, the counterexamples, and what is not checked or not
-established are in \cref{app:protocol-mc}.
+The other \NumTlcMustFail{} must fail: each removes one stated
+assumption or is a non-vacuity witness.
+What is not checked or not established is in \cref{app:protocol-mc}.

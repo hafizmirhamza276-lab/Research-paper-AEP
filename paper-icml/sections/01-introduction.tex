@@ -2,23 +2,21 @@
 \label{sec:introduction}
 
 Learned agents and ML-driven automation act on the world through tool calls:
-they charge a card, send a message, post a ledger entry. The APIs behind those
-tools often share three properties that defeat the usual retry discipline: they are \emph{non-idempotent}, they accept no
+they send a message, post a ledger entry, open an order. Some APIs behind those
+tools have three properties that together defeat retries: they are \emph{non-idempotent}, they accept no
 idempotency key, and they cannot be queried afterwards to decide whether a
-mutation was applied. When the caller crashes around the call or the call times
+mutation was applied. We have no data on how common they are; large payment APIs,
+for example, do accept keys~\cite{stripe-idempotency,adyen-idempotency}. When the caller crashes around the call or the call times
 out, a blind retry can duplicate a real effect, and declining to retry can orphan
 one. Studies of
-tool-calling agents measure this harm. When a read-back cannot reveal the
+tool-calling agents measure this harm: when a read-back cannot reveal the
 outcome, duplicates depend mostly on the tool's contract and not on the
-model~\cite{li2026exactlyonce}, and most of the harm observed after generated
+model~\cite{li2026exactlyonce}, and most harm after generated
 code fails partway is a duplicated effect~\cite{trofimov2026recovery}.
 
-We therefore ask a question about the tool interface: after a call whose outcome
-is unknown, what can a caller, learned or scripted, soundly conclude from the
-evidence the endpoint offers, and what should it record? Our evaluation of AEP uses
-scripted callers, not learned agents. It measures no agent behavior, and
-we make no claim about how an agent would react to the outcomes AEP
-reports.\ifagentstudy{} A separate evaluation in \cref{sec:evaluation} measures
+We ask what a caller, learned or scripted, can soundly conclude after a call whose
+outcome is unknown, from the evidence the endpoint offers, and what it should record. Our evaluation of AEP uses
+scripted callers, not learned agents, and measures no agent behavior.\ifagentstudy{} A separate evaluation in \cref{sec:evaluation} measures
 how LLM-based callers react to AEP's typed ambiguity (Q1--Q3, backed by the N5
 results).\fi
 
@@ -36,15 +34,16 @@ a \textbf{false success}. Or it declines, records durably that it cannot decide,
 and stops: a \textbf{\declamb{}}.
 The \emph{trilemma} is the choice among duplicate, loss and declaration: no system
 of \cref{tab:outcomes} recorded a false success (\cref{app:eval-false-success}).
-Without server support no protocol can always learn the outcome: this is the
-coordinated-attack problem~\cite{halpern1990knowledge}. We argue for declaration.
+Without server support no protocol can always learn the outcome, the
+coordinated-attack problem~\cite{halpern1990knowledge}. We argue for asking first
+and declaring what is left.
 
 \subsection{What AEP does}
 \label{sec:aep-does}
 
-AEP enforces three properties: \emph{fenced state} (one atomic script checks lock
-ownership and the expected version on every coordination write), \emph{detectable
-ambiguity} (every unresolvable outcome leaves a durable, typed record that forbids
+The Agent Execution Protocol (AEP) enforces three properties: \emph{fenced state} (one atomic script checks lock
+ownership and version on every coordination write), \emph{detectable
+ambiguity} (every unresolvable outcome leaves a typed record on disk that forbids
 further automated action on that execution), and \emph{fail-closed liveness}
 (recovery resolves or escalates within a bounded, declared delay). What recovery may conclude depends on which of four
 \textbf{capability classes} the endpoint declares (\cref{sec:model-endpoint}).
@@ -59,23 +58,24 @@ further automated action on that execution), and \emph{fail-closed liveness}
       lost effect, comes from the pre-dispatch record and the rule that nothing
       re-enters dispatch. It needs a record that stays readable, truthful and
       fresh evidence, calls that settle within a known bound, and a single store
-      timeline; under stale reads AEP lost \NegOnlyDisagreeUnsound{} effects.
+      timeline; over all runs with stale reads AEP lost \NegOnlyDisagreeUnsound{} effects.
       In the crash matrix, with and without the barrier, it recorded \BthreeVsAepDupCount{} undetected
       duplicates and \BthreeVsAepLostCount{} lost effects in \BthreeVsAepN{}
       crashed executions per arm. \textbf{Under a fault that destroys the
-      record, detection needs the barrier}: in \RecordLossN{} registered executions
+      record, detection needs a record that is on disk before the call}: in \RecordLossN{} registered executions
       per arm, AEP lost \RecordLossAepLost{} effects and the ablation without the
-      barrier \RecordLossBthreeLost{}; a check of Redis's persistence status did not
-      replace it. AEP completed none of those calls, and the
-      barrier did not save the record (\cref{sec:eval-recordloss}).
+      barrier \RecordLossBthreeLost{}. AEP completed none of those calls, and the
+      barrier did not save the record. Redis's \texttt{appendfsync always} is another way
+      to get such a record, and was cheaper here (\cref{sec:eval-recordloss}).
       \emph{Prevention} comes from the barrier and is partial: when the store is killed before the barrier returns, the
       call is still applied at a rate of \ArmAAepRate{} with it and
-      \ArmABthreeRate{} without it (\cref{sec:eval-rq2}).
+      \ArmABthreeRate{} without it, and at \AepUnwantedRate{} with it under a
+      less controlled kill (\cref{sec:eval-prevention}).
 
 \item[\textbf{C2}] \textbf{What an opaque monotone aggregate can prove.} For the
       \textsc{negative-only-readback} class, an aggregate that rose by less than
       one call's step soundly refutes the call under six assumptions, S0--S5
-      (Proposition~1); when foreign writers, callers outside AEP's lock domain, may raise the aggregate, no sound
+      (Proposition~1); when foreign writers may raise the aggregate, no sound
       rule over the same evidence can refute more (Proposition~2). A per-class
       characterization of reachable observations covers all four classes; the
       other three follow largely from the class definitions
@@ -86,8 +86,8 @@ further automated action on that execution), and \emph{fail-closed liveness}
       \NumTlcPassing{} configurations hold their properties and
       \NumTlcMustFail{} are built to fail and do. Among these are boundary
       configurations for four of the six assumptions (S0, S1, S3 and S5), each
-      with a counterexample (\cref{sec:modelchecking}). The propositions are
-      paper proofs, and refinement to the code is not shown.
+      with a counterexample (\cref{sec:modelchecking}). The proofs are on paper, and
+      refinement to the code is not shown.
 
 \item[\textbf{C4}] \textbf{A pre-registered experiment on that class}, on a
       mock endpoint over \NegOnlyRuns{} runs. With fresh reads the rule made
@@ -95,9 +95,8 @@ further automated action on that execution), and \emph{fail-closed liveness}
       removed a share of \NegOnlyHTwoShare{} of the declared ambiguity, or
       \NegOnlyHTwoPrimeShare{} with foreign writers. With stale reads it made
       \NegOnlyHThreeUnsoundLow{} and \NegOnlyHThreeUnsoundHigh{} at the two
-      levels tested. Each \emph{would authorise a duplicate} on a caller that
-      retries; nothing retries here, so no duplicate was measured
-      (\cref{sec:eval-n1}). The crash matrix behind C1's detection counts was
+      levels tested without foreign writers. Each \emph{would authorise a duplicate} on a caller that
+      retries; none was measured (\cref{sec:eval-n1}). C1's crash matrix was
       not pre-registered.
 
 \ifagentstudy
@@ -110,7 +109,13 @@ further automated action on that execution), and \emph{fail-closed liveness}
 \fi
 \end{enumerate}
 
+\paragraph{What is specific to AEP, and what is not} Recording an unknown outcome is
+not, and neither is looking before a retry. In a later registered session a durable
+workflow with the first had no silent failure, but declared far more ambiguity wherever
+the endpoint can confirm a call; one with the second had none except where the endpoint
+cannot answer (\cref{sec:eval-closer}). AEP combines the two, with a rule per endpoint
+class for what an answer may prove. We did not build a workflow with both and claim no
+advantage over one.
+
 \paragraph{Scope and limits} The evaluation is on mock endpoints; no production
-deployment, and no real-world duplicate-frequency claim, is made. AEP blocks
-re-dispatch only within one execution (\cref{sec:p2}). The
-non-claims, each with its reason, are in \cref{tab:nonclaims}.
+deployment, and no real-world duplicate-frequency claim, is made. All non-claims are in \cref{tab:nonclaims}.

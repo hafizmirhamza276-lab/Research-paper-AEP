@@ -73,13 +73,13 @@ POINTERS: tuple[tuple[str, str, str], ...] = (
      r"crash points, for the reasons in " + _REF,
      r"excluded from every pooled baseline rate"),
     ("Table 1 caption: the bound on the zero counts",
-     r"pooled over the three capabilities and is in " + _REF,
+     r"bound on the zero counts is in " + _REF,
      r"\\AblationZeroUpperRun"),
     ("RQ1: AEP-full's bound beside the baseline rates",
      r"\\AblationZeroUpperRun\{\}\\% \(" + _REF,
      r"\\AblationZeroUpperRun"),
     ("RQ1: the lost effects under stale reads",
-     r"\\NegOnlyDisagreeUnsound\{\} effects \(" + _REF,
+     r"\\NegOnlyDisagreeUnsound\{\} effects over all stale-read runs \(" + _REF,
      r"\\NegOnlyDisagreeUnsound"),
     ("RQ1: what the rate above the floor depends on",
      r"the rate above that floor also depends.*?" + _REF,
@@ -415,9 +415,11 @@ def check_claims(src: Sources) -> None:
                 bad(f"{name}: H1's bound is given per execution and not per run")
 
     # (k) Which systems ask the endpoint decides how to read the auth column.
+    # Phase 108: two baselines were added later, and one of them does ask.
     setup = flat(block(src, "sec:eval-setup") or "")
-    if not re.search(r"Only AEP-full and B3 query the endpoint\. No baseline "
-                     r"does", setup):
+    if not re.search(r"There only AEP-full and B3 query the endpoint\. No "
+                     r"baseline does, on any class.*B4c and B4r ran later",
+                     setup):
         bad("sec:eval-setup: it does not say which systems query the endpoint")
 
     # (l) The re-entry rule is per execution.
@@ -996,6 +998,7 @@ def check_record_loss(src: Sources) -> None:
     c1 = re.search(r"\\item\[\\textbf\{C1\}\].*?\\item\[\\textbf\{C2\}\]",
                    flat(src.files["sections/01-introduction.tex"]))
     result = flat(block(src, "sec:eval-recordloss") or "")
+    history = flat(block(src, "app:eval-recordloss") or "")
     completed = r"completed none"
     not_saved = r"barrier did not save the record"
     scope = r"one machine, one Redis version and a fault placed where it does " \
@@ -1006,8 +1009,12 @@ def check_record_loss(src: Sources) -> None:
         ("contribution C1", c1.group(0) if c1 else "",
          (r"\\RecordLossBthreeLost", completed, not_saved)),
         ("sec:eval-recordloss", result,
-         (r"\\RecordLossRows", completed, not_saved, scope,
+         (r"\\RecordLossBthreeLost", completed, not_saved, scope,
           r"is not a real-world rate", r"No delivery failed in either arm",
+          r"Two more collections stopped early and are not included")),
+        # Phase 108 moved the counts and the history of the collections here.
+        ("app:eval-recordloss", history,
+         (r"\\RecordLossRows",
           r"This is the second collection of this cell\. The first was stopped "
           r"by a fault in the test instrument after \\RecordLossFirstAepN\{\} "
           r"exposed AEP-full and \\RecordLossFirstBthreeN\{\} exposed B3 "
@@ -1057,18 +1064,109 @@ STATUS_CHECK_TEXT = (
 
 
 def check_status_check(src: Sources) -> None:
-    """Phase 106: the registered text for the status check stays whole."""
-    result = flat(block(src, "sec:eval-recordloss") or "")
+    """Phase 106: the registered text for the status check stays whole. Phase 108
+    moved it to the appendix; the main text keeps the result."""
+    result = flat(block(src, "app:eval-statuscheck") or "")
     for need in STATUS_CHECK_TEXT:
         if not re.search(need, result):
-            src.problems.append("sec:eval-recordloss: the status check is reported "
+            src.problems.append("app:eval-statuscheck: the status check is reported "
                                 f"without /{need[:70]}/")
+    if not re.search(r"did not replace the barrier: B3 with it lost "
+                     r"\\StatusCheckLost\{\} of \\StatusCheckN\{\}",
+                     flat(block(src, "sec:eval-recordloss") or "")):
+        src.problems.append("sec:eval-recordloss: the status check's result is gone")
+
+
+#: Phase 108. The registered text for PREDICTION_HOLDS, B4C_DETECTS_BUT_ASKS_MORE and
+#: B4R_FAILS_ONLY_WITHOUT_AN_ANSWER, from Section 9 of
+#: reports/phase-report-107-reviewer-baselines-prediction-2026-12-28.md: (label of the
+#: block it must stand in, text).
+REVIEWER_TEXT = (
+    ("sec:eval-recordloss",
+     r"The barrier is one way to get such a record\} Redis's \\texttt\{appendfsync "
+     r"always\} is another\. With it, B3 lost \\AlwaysLossLost\{\} of "
+     r"\\AlwaysLossN\{\} effects under the same fault, because Redis exited instead of "
+     r"accepting the intent and B3 sent nothing\. On \\texttt\{everysec\}, B3 lost "
+     r"\\AlwaysLossEverysecLost\{\} of \\AlwaysLossN\{\} in the same session\."),
+    ("sec:eval-recordloss",
+     r"The two ways differ in scope: \\texttt\{WAITAOF\} waits for one record, while "
+     r"\\texttt\{always\} syncs every write of every client and, when the disk fails, "
+     r"ends Redis for all of them\."),
+    ("sec:eval-recordloss",     # the registration calls this sentence required
+     r"In our crash-free cells, which are separate sessions, the median step took "
+     r"\\StepBthreeAlways\{\}\\,s for B3 with \\texttt\{always\} and "
+     r"\\StepAepEverysec\{\}\\,s for AEP-full with \\texttt\{everysec\}"),
+    ("sec:eval-closer",
+     r"Declining to decide is not what sets AEP apart\} A durable workflow with one "
+     r"attempt that records a timeout as unknown \(B4c\) had no silent failure in "
+     r"\\ReviewerN\{\} crashed executions either\. What it lacks is the resolution"),
+    ("sec:eval-closer",
+     r"On \\textsc\{none\}, where the provider cannot answer, B4c declared "
+     r"\\BfourcAmbNone\{\}\\% and AEP-full \\AepAmbNone\{\}\\%"),
+    ("sec:eval-closer",
+     r"\(B4r\) had no silent failure on \\textsc\{auth\} and \\textsc\{pos-only\}\. "
+     r"There AEP-full shows no advantage in detection\."),
+    ("sec:eval-closer",
+     r"B4r duplicated an effect undetected in \\BfourrDup\{\} of "
+     r"\\ReviewerClassN\{\} executions and lost one in \\BfourrLost\{\}; AEP-full "
+     r"did neither\. Our provider applies calls at once and answers truthfully\. That "
+     r"favors B4r: on \\textsc\{pos-only\} it sends again when the provider cannot "
+     r"confirm the first call, which is safe only under that condition\. AEP-full "
+     r"declares an ambiguity there\."),
+    ("sec:eval-closer", r"under the matrix's rule its figure would be "
+                        r"\\ReviewerAepOldRule"),
+    ("app:eval-completion",
+     r"In this cell, unlike in the matrix, an AEP-full execution that crashed before its "
+     r"intent was written was run again after recovery \(\\ReviewerRerun\{\} of "
+     r"\\ReviewerN\{\} crashed ones\)\. This is safe when only workers fail: without an "
+     r"intent, no call was sent\. It would not be safe if the store could lose the "
+     r"intent\. We made this change before collecting the cell, after seeing completion "
+     r"in the earlier data\. AEP-full completed \\ReviewerAepDone\{\}\\% of its crashed "
+     r"executions; under the matrix's rule it would have been "
+     r"\\ReviewerAepOldRule\{\}\\%\."),
+    ("sec:eval-closer", r"AEP-full and B3 executions that crashed before the intent were "
+                        r"never run again"),
+    ("app:eval-completion", r"\\ReviewerCompletionRows"),
+    ("app:eval-completion", r"\\EarlierCompletionRows"),
+    ("app:eval-completion", r"crashed before the intent were never run again"),
+    ("app:traces-table", r"Declining to decide is not what sets AEP apart"),
+    ("app:traces", r"B4b as documented does not say that it does not know; B4c shows "
+                   r"that it could"),
+)
+#: Claims the phase 107 cells made untrue: (pattern, why).
+WITHDRAWN = (
+    (r"detection needs the barrier", "B3 with appendfsync always lost nothing either"),
+    (r"what distinguishes AEP is an outcome class", "B4c declines to decide too"),
+    (r"no baseline queries the endpoint", "B4r does"),
+    (r"did not (?:build or )?run one\b", "B4r was run"),
+    (r"every \\texttt\{always\} run is crash-free",
+     "the record-loss cell ran with always"),
+)
+
+
+def check_reviewer_baselines(src: Sources) -> None:
+    """Phase 108: the registered text of both phase 107 cells is there, and nothing
+    they made untrue is left."""
+    bad = src.problems.append
+    for label, need in REVIEWER_TEXT:
+        if not re.search(need, flat(block(src, label) or "")):
+            bad(f"{label}: the registered text is missing: /{need[:70]}/")
+    for name, text in src.files.items():
+        for pattern, why in WITHDRAWN:
+            if m := re.search(pattern, flat(text), re.I):
+                bad(f"{name}: {m.group(0)!r}, but {why}")
+    for where in ("abstract", "sections/01-introduction.tex"):
+        text = flat(src.files[where])
+        if "detection needs a record that is on disk before the call" not in text \
+                or r"\texttt{appendfsync always}" not in text:
+            bad(f"{where}: the record-loss claim is given without its alternative")
 
 
 CHECKS = (
     ("scoped claims", check_claims),
     ("the record-loss result carries its registered text", check_record_loss),
     ("the status check carries its registered text", check_status_check),
+    ("the later baselines carry their registered text", check_reviewer_baselines),
     ("tightness claims as wide as Proposition 2", check_tightness),
     ("per-class characterization names every capability the enum declares",
      check_theorem_class_list),

@@ -9,27 +9,23 @@
 % main.tex and sections/*.tex, so a macro that moved with that material is still
 % checked for use.
 
-\paragraph{One mock provider, one host} The endpoint is a purpose-built service
-with a transactionally written ground-truth ledger, run at the delay, timeout
-and error rates that \cref{sec:eval-setup} states. It is realistic in its
-reconciliation capability, the independent variable of \cref{tab:outcomes}, and
-unrealistic in most else: no authentication, no rate limits, no partial writes, no
-schema evolution, one mutation shape. A real legacy endpoint may also \emph{misdeclare} its
-capability, which the protocol cannot detect (\cref{sec:model-negonly}). Absolute
-latency and throughput are platform-bound and \cref{tab:latency} is incremental. The
-full validity discussion is in \cref{app:threats}.
+\paragraph{One mock provider, one host} The endpoint is a purpose-built service, realistic in its
+reconciliation capability and
+in little else: no authentication, rate limits or partial writes, one
+mutation shape. It applies a call at once or not at all, which favors
+B4r (\cref{sec:eval-closer}). A real legacy endpoint may also \emph{misdeclare} its
+capability, which the protocol cannot detect (\cref{app:threats}).
 
 \paragraph{The mock aggregate}
-\Cref{sec:eval-n1} uses one mock endpoint whose aggregate is per-resource,
+The aggregate of \cref{sec:eval-n1} is per-resource,
 fresh unless the stale-read knob fires, and monotone by construction, so S0, S1
-and S5 hold unless broken on purpose. Whether any production API exposes such an aggregate, how long
-its reads take, and how soon it reflects an applied call (S4) are untested.
-
+and S5 hold unless broken on purpose. Whether any production API exposes one, and how
+soon it reflects an applied call (S4), is untested.
 
 \paragraph{No operator study} The
-paper measures how often AEP declares ambiguity and shows that, across the
-matrix, no silent failure replaces it. It does \emph{not} show that declaring is
-better in practice. We have run no operator study.
+paper shows that, across the
+matrix, no silent failure replaces a declared ambiguity. It does \emph{not} show that declaring is
+better in practice, or that an operator can act on a declaration.
 
 
 % Phase 106. The registered text for the outcome CANNOT_DO_TASKS, one to three
@@ -42,7 +38,10 @@ unknown, so the study supports no claim about asking. The gate is not part of AE
 
 \paragraph{Where the protocol should not be used} If the endpoint accepts an idempotency key, or can be enrolled in a
 transaction, or the effect can be made idempotent, then a durable-execution
-engine gives a strictly stronger guarantee at lower cost and AEP is the wrong
-tool. AEP is for the case where that precondition cannot be obtained, and its value
+engine gives a stronger guarantee at lower cost and AEP is the wrong
+tool. If it answers a look-up truthfully and applies calls at once, looking before a retry
+had no silent failure here either; against our failing Redis disk,
+\texttt{appendfsync always} did as well as the barrier. AEP is for the case where
+these cannot be relied on, and its value
 is a declared residual, not a better guarantee. An endpoint whose aggregate can decrease or whose reads can be
 stale should be declared \textsc{no-readback}.

@@ -105,6 +105,12 @@ INCLUDE_PREFIXES: tuple[str, ...] = (
     "reports/record-loss-v3-analysis-2026-12-24.json",
     "reports/effect-block-analysis-2026-12-24.json",
     "reports/effect-block-recount-2026-12-28.json",
+    # Phase 108: the appendfsync-always, closer-baseline and completion macros.
+    "reports/record-loss-v5-analysis-2026-12-28.json",
+    "reports/reviewer-baselines-analysis-2026-12-28.json",
+    "reports/completion-by-system-2026-12-28.json",
+    "experiments/results/ws5-2026-09-10/t1-p0-everysec/analysis/latency-and-throughput.csv",
+    "experiments/results/fsync-always-2026-09-14/analysis/latency-and-throughput.csv",
     "reports/raw/phase11-archive-build.json",
     "reports/raw/phase11-archive-verify.json",
     "reports/raw/e6-matrix-plan-full.txt",
@@ -527,7 +533,10 @@ uv run python scripts/paper_tables.py \\
     --status-check reports/record-loss-v4-analysis-2026-12-28.json \\
     --status-check-stopped reports/record-loss-v3-analysis-2026-12-24.json \\
     --agent-study reports/effect-block-analysis-2026-12-24.json \\
-    --agent-study-recount reports/effect-block-recount-2026-12-28.json
+    --agent-study-recount reports/effect-block-recount-2026-12-28.json \\
+    --always-loss reports/record-loss-v5-analysis-2026-12-28.json \\
+    --reviewer-baselines reports/reviewer-baselines-analysis-2026-12-28.json \\
+    --completion reports/completion-by-system-2026-12-28.json
 diff -q /tmp/regen/numbers-n1.tex paper/generated/numbers-n1.tex
 # → files identical
 ```

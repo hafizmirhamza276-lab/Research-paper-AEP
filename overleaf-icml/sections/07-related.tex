@@ -64,6 +64,13 @@ Execution Broker~\cite{he2026seb}
 LogAct~\cite{balakrishnan2026logact}
   & logs the intention & fenced or idempotent
   & agent may redo & benchmark, one kill \\
+% source does: "reserves an action and marks it in flight before dispatch"
+% source needs: "consults evidence at the target, whose idempotency key it also uses"
+% source unknown: "reports a repeated request for an unfinished action as ambiguous"
+% source evidence: "ten classes of injected fault, scored by an oracle at the target"
+Action ledger~\cite{xu2026idempotency}
+  & reserves an action & key, target evidence
+  & reported ambiguous & faults, target oracle \\
 \midrule
 % source does: "asks where exactly-once can be enforced when agents retry tool calls"
 % source needs: "Its services accept a key on some writes and none on others"
@@ -103,25 +110,21 @@ AEP
 AEP composes established mechanisms: leases, fenced compare-and-swap,
 write-ahead logging, and an fsync barrier. Declaring an outcome unknown is
 established practice in databases: CockroachDB and FoundationDB return an error
-for a commit whose result they cannot
-determine~\cite{cockroach-ambiguous,foundationdb-unknown}, and XA has a code for
+for a commit of unknown
+result~\cite{cockroach-ambiguous,foundationdb-unknown}, and XA has a code for
 a branch that may have completed heuristically~\cite{xopen1991xa}. We carry it to
-external calls, as a durable record with no automatic exit.
-\Cref{tab:comparison} sets it beside the closest works (\cref{app:related}).
+external calls (\cref{tab:comparison,app:related}).
 
-AEP is not alone in recording an intention before it acts, as Olive and LogAct
-do, or in refusing to guess afterwards, as the Sovereign Execution Broker does.
-Where an endpoint honors a key, or the effect is in a transaction, those designs
-give the stronger guarantee. Our endpoint classes overlap with \citet{li2026exactlyonce}, who labels each
-write by how it can be verified (strong, eventual, none), close to our
-\textsc{authoritative}, \textsc{positive-only} and \textsc{no-readback}, and
-shows that verification alone fails without a bound on in-flight time, our S4.
+Olive and LogAct also record an intention before they act, and the Sovereign Execution
+Broker also refuses to guess afterwards. Our endpoint classes overlap with \citet{li2026exactlyonce}, who labels each
+write by how it can be verified and
+shows that verification alone needs a bound on in-flight time, our S4.
 Refuting a call from a saved baseline and a monotone index is also known: XRP
 Ledger clients do so, with a lookup by hash~\cite{xrpl-reliable}. What we have not
 found elsewhere is the refutation from an opaque aggregate that foreign writers
 also move, and the barrier ablation scored against a ledger of external effects.
-CapLease keeps a durable budget per user authorization, across re-issued requests,
-and needs an idempotent endpoint to bound effects~\cite{xu2026caplease}.
-Concurrent work separates duplicate suppression from
-recovery~\cite{xu2026idempotency} and formalizes ambiguity after a
-timeout~\cite{wang2026safe} for tool-calling agents.
+The closest result to C1 is \citet{xu2026idempotency}, for tool-calling agents: suppressing duplicates and
+resolving outcomes are separate properties, and without a look at the target every
+known crash after the effect stayed ambiguous. B4c, which does not look either, left more than half of its crashed
+executions ambiguous.
+\citet{wang2026safe} formalizes ambiguity after a timeout.

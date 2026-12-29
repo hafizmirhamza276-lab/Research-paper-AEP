@@ -7,18 +7,15 @@ A \emph{runner} performs at most one external mutation per invocation. A
 \emph{recovery service} is read-only with respect to the external system and
 writes only coordination state. A \emph{connector} is the only component that
 touches the external API. The store is a single self-hosted Redis~7.2 instance
-with the append-only file enabled and RDB snapshots disabled. There is no
-replica, no Sentinel and no Cluster. Further detail, the clocks included, is in
-\cref{app:model}.
+with the append-only file enabled, no snapshots and no replica (\cref{app:model}).
 
 \subsection{The external endpoint}
 \label{sec:model-endpoint}
 
-The endpoint is non-idempotent and non-cooperative: it need not accept an
-idempotency key, and its response may be absent, late, or self-contradictory.
+The endpoint is non-idempotent, need not accept an
+idempotency key, and may answer late, inconsistently or not at all.
 
-\paragraph{Evidence at mutation time} Ambiguity is the default here, not a
-special case. The runner accepts only policy-declared
+\paragraph{Evidence at mutation time} Ambiguity is the default. The runner accepts only policy-declared
 success and failure values, required non-empty and disjoint; any other value,
 and any exception whatever, is coerced to ambiguity.
 
@@ -27,10 +24,8 @@ fact is a declared, typed property with four values, the four capability
 classes of \cref{fig:capability-lattice}: \textsc{authori\-tative},
 \textsc{positive-only}, \textsc{negative-only-readback} and
 \textsc{no-readback}. The declaration fails closed: a missing, null or
-unrecognized capability is treated as the weakest, not as the strongest.
-The per-class conclusions in the
-``\textsc{applied}/\textsc{not-applied}/\textsc{unknown}/\textsc{conflict}''
-vocabulary are in \cref{tab:capabilities}.
+unrecognized capability is treated as the weakest.
+The conclusions per class are in \cref{tab:capabilities}.
 
 \begin{figure}[t]
 \centering
@@ -49,15 +44,13 @@ the fail-closed residual every class can reach;
 \label{sec:model-negonly}
 
 A \textsc{negative-only-readback} endpoint cannot look a request up, but it
-exposes a \emph{monotone aggregate} that every applied call moves: a ledger's
-sequence number, a statement's line count, an append-only log's length, a
-cumulative posting counter. Under the lease and before the intent is written,
+exposes a \emph{monotone aggregate} that every applied call moves, such as a ledger's
+sequence number or a cumulative posting counter. Under the lease and before the intent is written,
 the runner reads the aggregate and records the baseline
 $\{\mathit{aggregate\_key}, a_0, d\}$ in the intent, so the durability barrier
 that authorizes dispatch also acknowledges the baseline; $d>0$ is the declared
 smallest step one applied call adds. After a crash, recovery waits out the
-settlement lag and reads $a_1$ from the same aggregate. The protocol compares
-$a_1$ with $a_0$; the connector returns a raw value and never a conclusion.
+settlement lag, reads $a_1$ from the same aggregate, and compares it with $a_0$.
 The comparison is sound under six assumptions, S0--S5: the same aggregate is
 read twice, it never decreases, an applied call raises it by at least $d$, its
 baseline is durable before dispatch, the second read waits out the settlement
@@ -66,18 +59,15 @@ lag, and that read is not stale (in full in \cref{supp:negonly}).
 % "...stated compactly here and in full in \cref{supp:negonly}:".
 
 The assumptions are self-declared, as every capability is: the protocol
-validates the declaration's shape, never its truthfulness.
+never checks that a declaration is true.
 
 \subsection{Failure model}
 
 The model is crash-and-delay, not Byzantine. Redis is trusted to execute
-scripts atomically
-and honor expiry; the provider is trusted only insofar as its declared
-evidence is truthful.
-The five faults F1--F5, among them a worker \texttt{SIGKILL} at the six crash
+scripts atomically and honor expiry, and the provider's declared evidence to be
+truthful. The five faults F1--F5, among them a worker \texttt{SIGKILL} at the six crash
 points of \cref{fig:protocol}, are in \cref{app:model-failure}.
 
-Out of model: Byzantine Redis; a provider whose declared evidence contradicts
-its own effects; loss of the Redis host once the fsync acknowledgment has been
+Out of model: loss of the Redis host once the fsync acknowledgment has been
 returned; adversarial writers with direct socket access; compromise of vault
 keys.

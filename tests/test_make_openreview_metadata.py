@@ -114,8 +114,9 @@ def test_latex_to_plain_expands_macros_and_strips_markup() -> None:
     # \\, expanded to a space inside "1\\,080".
     assert "1 080" in plain or "1080" in plain
     assert "72" in plain
-    # No backslashes left.
+    # No backslashes left, and no ``{}`` after an expanded macro (phase 108).
     assert "\\" not in plain, f"unresolved LaTeX: {plain!r}"
+    assert "{" not in plain and "}" not in plain, plain
 
 
 def test_contribution_type_options_are_the_docs_41_list() -> None:
