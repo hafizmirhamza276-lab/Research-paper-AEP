@@ -1,0 +1,36 @@
+{
+  "agrees": true,
+  "caller_redispatch_duplicate_applications": 0,
+  "classifications": {
+    "APPLIED": 7,
+    "UNKNOWN": 3
+  },
+  "config_digest": "6a5402ff4a5ba0e4f7eba62c940841d5dc710636075d5294aa8ebbc2258c3b4f",
+  "crash_injections": 0,
+  "declared_ambiguous_executions": 3,
+  "disagreements": [],
+  "duplicate_prediction_applies": true,
+  "executions_planned": 10,
+  "expected_duplicate_groups": 0,
+  "expected_effect_executions_lower": 7,
+  "expected_effect_executions_upper": 10,
+  "keys_removed": 10,
+  "lost_effect_executions": 0,
+  "oracle_applied_rows": 9,
+  "oracle_duplicate_groups": 0,
+  "oracle_effect_executions": 9,
+  "oracle_unattributed_rows": 0,
+  "outcome_classes": {
+    "CONFIRMED_APPLIED": 7,
+    "DECLARED_AMBIGUOUS": 3
+  },
+  "poisoned_detection": [],
+  "provider_internal_duplicate_applications": 0,
+  "run_id": "b4c_durable_workflow_records_unknown-none-ledger_postings-0a8ddcd8-r1",
+  "settled": true,
+  "system": "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN",
+  "undetected_duplicate_applications": 0,
+  "undetected_duplicate_executions": 0,
+  "unreadable_executions": 0,
+  "unverified_failure_executions": 0
+}

@@ -1,0 +1,36 @@
+{
+  "agrees": true,
+  "caller_redispatch_duplicate_applications": 0,
+  "classifications": {
+    "APPLIED": 8,
+    "UNKNOWN": 2
+  },
+  "config_digest": "f31f5b4c65bc76081b3f5d6fc47d9f11d685ddac7e40fbd0edbd5a7fc6d332e8",
+  "crash_injections": 10,
+  "declared_ambiguous_executions": 2,
+  "disagreements": [],
+  "duplicate_prediction_applies": true,
+  "executions_planned": 10,
+  "expected_duplicate_groups": 0,
+  "expected_effect_executions_lower": 8,
+  "expected_effect_executions_upper": 10,
+  "keys_removed": 10,
+  "lost_effect_executions": 0,
+  "oracle_applied_rows": 9,
+  "oracle_duplicate_groups": 0,
+  "oracle_effect_executions": 9,
+  "oracle_unattributed_rows": 0,
+  "outcome_classes": {
+    "CONFIRMED_APPLIED": 8,
+    "DECLARED_AMBIGUOUS": 2
+  },
+  "poisoned_detection": [],
+  "provider_internal_duplicate_applications": 0,
+  "run_id": "b4c_durable_workflow_records_unknown-after_resolution_before_barrier-payments-9f6de939-r2",
+  "settled": true,
+  "system": "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN",
+  "undetected_duplicate_applications": 0,
+  "undetected_duplicate_executions": 0,
+  "unreadable_executions": 0,
+  "unverified_failure_executions": 0
+}

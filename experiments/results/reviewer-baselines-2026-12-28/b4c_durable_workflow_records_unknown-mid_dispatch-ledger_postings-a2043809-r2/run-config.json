@@ -1,0 +1,95 @@
+{
+  "run_id": "b4c_durable_workflow_records_unknown-mid_dispatch-ledger_postings-a2043809-r2",
+  "seed": 1347233918,
+  "workers": 2,
+  "executions_per_worker": 5,
+  "endpoint": "ledger_postings",
+  "mock_api_config_path": "/home/demo_account/aep/experiments/results/reviewer-baselines-2026-12-28/b4c_durable_workflow_records_unknown-mid_dispatch-ledger_postings-a2043809-r2/mock-api.yaml",
+  "mock_api_base_url": "http://127.0.0.1:8099",
+  "redis_url": "redis://127.0.0.1:6381/15",
+  "results_root": "/home/demo_account/aep/experiments/results/reviewer-baselines-2026-12-28",
+  "dispatch_mode": "EVALUATION",
+  "readback_keying": "CALLER_REFERENCE",
+  "system": "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN",
+  "resume_policy": null,
+  "max_dispatch_attempts": 3,
+  "crash_point": "mid_dispatch",
+  "crash_style": null,
+  "crash_delay_ms": 400,
+  "crash_probability": 1.0,
+  "poisoned_executions": 0,
+  "redis_restarts": 0,
+  "partition_seconds": 0.0,
+  "redis_kill_point": null,
+  "redis_kill_delay_ms": 0,
+  "redis_kill_executions": 0,
+  "suspend_disabled_declared": true,
+  "client_timeout_seconds": 5.0,
+  "settlement_lag_seconds": 0.0,
+  "buffer_margin_seconds": 15.0,
+  "lock_ttl_seconds": 25,
+  "durability_timeout_ms": 2000,
+  "lease_acquire_attempts": 3,
+  "recovery_pass_interval_seconds": 2.0,
+  "recovery_deadline_seconds": 120.0,
+  "compose_file": "compose.phase2.yml",
+  "redis_container": "aep-phase2-redis72",
+  "redis_service": "redis-phase2",
+  "toxiproxy_api_url": "http://127.0.0.1:8474",
+  "toxiproxy_proxy_name": "aep-redis",
+  "toxiproxy_listen": "0.0.0.0:6382",
+  "toxiproxy_upstream": "redis-phase2:6379",
+  "worker_redis_url": null,
+  "config_version": "aep.harness.run-config/1",
+  "resolved_crash_point": "BEFORE_REQUEST_TRANSMISSION",
+  "config_digest": "adafefd8ba6aaaa898746aa5891c1791a3769474e8610cf415d6677364a8db66",
+  "environment": {
+    "results_root_filesystem": {
+      "path": "/home/demo_account/aep/experiments/results/reviewer-baselines-2026-12-28",
+      "type": "ext2/ext3",
+      "mount_point": "/",
+      "device": "/dev/sdd",
+      "is_drvfs": false
+    },
+    "harness_version": {
+      "commit": "6b34b132f3c22be94b379f13588e7c5aeee70892",
+      "dirty": true
+    },
+    "docker": {
+      "client_version": "29.10.2",
+      "server_version": "29.10.2"
+    },
+    "docker_kill_latency": {
+      "cache": "/home/demo_account/aep/reports/raw/measurement-host-kill-latency.json",
+      "measured_at_utc": "2026-09-02T10:00:45Z",
+      "target_mode": "pre-existing",
+      "comparable_to_collected_runs": true,
+      "runtimes": {
+        "aep-native": {
+          "trials_counted": 100,
+          "min": 264.0,
+          "median": 317.0,
+          "p95": 361.0,
+          "max": 397.0,
+          "median_ci_low": 312.5,
+          "median_ci_high": 327.0,
+          "context": "aep-native",
+          "server_version": "29.4.3"
+        }
+      }
+    },
+    "platform_release": "6.18.58.1-microsoft-standard-WSL2",
+    "redis_fault_mechanism": "kill",
+    "redis_storage_backing": {
+      "container": "aep-phase2-redis72",
+      "mount_type": "volume",
+      "source": "/var/lib/docker/volumes/aep-phase2_redis-data/_data",
+      "name": "aep-phase2_redis-data",
+      "read_only": false
+    },
+    "redis_container_state": {
+      "started_at": "2026-12-28T14:38:08.655994258Z",
+      "restart_count": "0"
+    }
+  }
+}

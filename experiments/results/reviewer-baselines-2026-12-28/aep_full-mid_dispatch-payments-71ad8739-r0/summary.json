@@ -1,0 +1,35 @@
+{
+  "agrees": true,
+  "caller_redispatch_duplicate_applications": 0,
+  "classifications": {
+    "FIRED_CONFIRMED": 10
+  },
+  "config_digest": "77fb313a7ca2d1b50ebd2bc1b40651866e12b7c8870ab273197522e6b3e7e807",
+  "crash_injections": 10,
+  "declared_ambiguous_executions": 0,
+  "disagreements": [],
+  "duplicate_prediction_applies": true,
+  "executions_planned": 10,
+  "expected_duplicate_groups": 0,
+  "expected_effect_executions_lower": 10,
+  "expected_effect_executions_upper": 10,
+  "keys_removed": 10,
+  "lost_effect_executions": 0,
+  "oracle_applied_rows": 10,
+  "oracle_duplicate_groups": 0,
+  "oracle_effect_executions": 10,
+  "oracle_unattributed_rows": 0,
+  "outcome_classes": {
+    "CONFIRMED_APPLIED": 10
+  },
+  "poisoned_detection": [],
+  "provider_internal_duplicate_applications": 0,
+  "run_again": [],
+  "run_id": "aep_full-mid_dispatch-payments-71ad8739-r0",
+  "settled": true,
+  "system": "AEP_FULL",
+  "undetected_duplicate_applications": 0,
+  "undetected_duplicate_executions": 0,
+  "unreadable_executions": 0,
+  "unverified_failure_executions": 0
+}

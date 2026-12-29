@@ -1,0 +1,35 @@
+{
+  "agrees": true,
+  "caller_redispatch_duplicate_applications": 0,
+  "classifications": {
+    "PERMANENTLY_AMBIGUOUS": 10
+  },
+  "config_digest": "3642727928d561ed54856b58613f083ec3d295308fbae6655b2621cb3f16519f",
+  "crash_injections": 10,
+  "declared_ambiguous_executions": 10,
+  "disagreements": [],
+  "duplicate_prediction_applies": true,
+  "executions_planned": 10,
+  "expected_duplicate_groups": 0,
+  "expected_effect_executions_lower": 0,
+  "expected_effect_executions_upper": 10,
+  "keys_removed": 10,
+  "lost_effect_executions": 0,
+  "oracle_applied_rows": 10,
+  "oracle_duplicate_groups": 0,
+  "oracle_effect_executions": 10,
+  "oracle_unattributed_rows": 0,
+  "outcome_classes": {
+    "DECLARED_AMBIGUOUS": 10
+  },
+  "poisoned_detection": [],
+  "provider_internal_duplicate_applications": 0,
+  "run_again": [],
+  "run_id": "aep_full-after_response_before_resolution-ledger_postings-9aa36b96-r2",
+  "settled": true,
+  "system": "AEP_FULL",
+  "undetected_duplicate_applications": 0,
+  "undetected_duplicate_executions": 0,
+  "unreadable_executions": 0,
+  "unverified_failure_executions": 0
+}

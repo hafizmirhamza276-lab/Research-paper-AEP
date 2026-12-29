@@ -1,0 +1,34 @@
+{
+  "agrees": true,
+  "caller_redispatch_duplicate_applications": 0,
+  "classifications": {
+    "UNKNOWN": 10
+  },
+  "config_digest": "222a31856d7dea6213be7457e7d4a1571a0cb710d8239f091d8302b12b639fda",
+  "crash_injections": 10,
+  "declared_ambiguous_executions": 10,
+  "disagreements": [],
+  "duplicate_prediction_applies": true,
+  "executions_planned": 10,
+  "expected_duplicate_groups": 0,
+  "expected_effect_executions_lower": 0,
+  "expected_effect_executions_upper": 10,
+  "keys_removed": 10,
+  "lost_effect_executions": 0,
+  "oracle_applied_rows": 8,
+  "oracle_duplicate_groups": 0,
+  "oracle_effect_executions": 8,
+  "oracle_unattributed_rows": 0,
+  "outcome_classes": {
+    "DECLARED_AMBIGUOUS": 10
+  },
+  "poisoned_detection": [],
+  "provider_internal_duplicate_applications": 0,
+  "run_id": "b4c_durable_workflow_records_unknown-mid_dispatch-payments-e66f8f67-r0",
+  "settled": true,
+  "system": "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN",
+  "undetected_duplicate_applications": 0,
+  "undetected_duplicate_executions": 0,
+  "unreadable_executions": 0,
+  "unverified_failure_executions": 0
+}

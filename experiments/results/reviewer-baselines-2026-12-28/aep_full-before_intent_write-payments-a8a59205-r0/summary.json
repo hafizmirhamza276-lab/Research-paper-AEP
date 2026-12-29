@@ -1,0 +1,48 @@
+{
+  "agrees": true,
+  "caller_redispatch_duplicate_applications": 0,
+  "classifications": {
+    "FAILED_CONFIRMED": 1,
+    "FIRED_CONFIRMED": 9
+  },
+  "config_digest": "3d81e143603ea3372cc48760dd894221ffa9f39f3c3c50079ca34996ffd660ec",
+  "crash_injections": 10,
+  "declared_ambiguous_executions": 0,
+  "disagreements": [],
+  "duplicate_prediction_applies": true,
+  "executions_planned": 10,
+  "expected_duplicate_groups": 0,
+  "expected_effect_executions_lower": 9,
+  "expected_effect_executions_upper": 9,
+  "keys_removed": 10,
+  "lost_effect_executions": 0,
+  "oracle_applied_rows": 9,
+  "oracle_duplicate_groups": 0,
+  "oracle_effect_executions": 9,
+  "oracle_unattributed_rows": 0,
+  "outcome_classes": {
+    "CONFIRMED_APPLIED": 9,
+    "CONFIRMED_NOT_APPLIED": 1
+  },
+  "poisoned_detection": [],
+  "provider_internal_duplicate_applications": 0,
+  "run_again": [
+    "0a102982-1b8c-4cf2-bc21-caf6ccc106be",
+    "37dabe60-9541-4834-9bc3-e266d8b36e7c",
+    "bff67c3f-2383-4482-a080-968d82df598c",
+    "30c97288-d44f-4943-853d-9385ca3c8fbd",
+    "74614b0d-24d7-41b2-aa1e-2a2689689aa7",
+    "fad90460-0220-475a-b819-86e827c277b7",
+    "b19f864d-ccbe-45a0-b619-f50de97dcc28",
+    "82edb639-1627-423f-91d8-4f346b3707f2",
+    "ca1b1c95-e652-44cf-bd9e-e9b7b3770500",
+    "2b086174-ce11-4b46-9a4d-ec6746d72979"
+  ],
+  "run_id": "aep_full-before_intent_write-payments-a8a59205-r0",
+  "settled": true,
+  "system": "AEP_FULL",
+  "undetected_duplicate_applications": 0,
+  "undetected_duplicate_executions": 0,
+  "unreadable_executions": 0,
+  "unverified_failure_executions": 0
+}
