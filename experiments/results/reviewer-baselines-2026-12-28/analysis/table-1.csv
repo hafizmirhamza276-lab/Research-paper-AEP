@@ -1,0 +1,4 @@
+system,runs,executions,crash_points_covered,response_classes_covered,undetected_duplicates,undetected_duplicate_rate,undetected_duplicate_ci_low,undetected_duplicate_ci_high,known_ambiguities,known_ambiguity_rate,known_ambiguity_ci_low,known_ambiguity_ci_high,lost_effects,lost_effect_rate,fisher_p_vs_aep_full
+AEP_FULL,45,450,5,3,0,0.0,0.0,0.0,87,0.19333333333333333,0.10222222222222223,0.29333333333333333,0,0.0,
+B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,45,450,5,3,0,0.0,0.0,0.0,218,0.48444444444444446,0.3622222222222222,0.6088888888888889,0,0.0,1.0
+B4R_DURABLE_WORKFLOW_READBACK,45,450,5,3,72,0.16,0.07777777777777778,0.25333333333333335,0,0.0,0.0,0.0,1,0.0022222222222222222,1.9291396485647834e-23

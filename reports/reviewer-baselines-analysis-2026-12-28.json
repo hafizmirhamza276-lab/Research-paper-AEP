@@ -1,0 +1,870 @@
+{
+  "complete": true,
+  "crash_free": {
+    "AEP_FULL": {
+      "ALL": {
+        "completed_share": 0.8666666666666667,
+        "exactly_one_effect": 83,
+        "executions": 90,
+        "fates": {
+          "ambiguous": 9,
+          "completed": 78,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 3,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.05350675169712493,
+            0.1792417487543365
+          ],
+          "completed": [
+            0.7812606949930235,
+            0.9220531795931369
+          ],
+          "silent": [
+            0.0,
+            0.04093562556432677
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 78,
+        "runs": 9,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.029184268311151236
+      },
+      "AUTHORITATIVE_READBACK": {
+        "completed_share": 0.9,
+        "exactly_one_effect": 27,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 27,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 3,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.11351339317396873
+          ],
+          "completed": [
+            0.7437891742081593,
+            0.9654001112526658
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 27,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      },
+      "NO_READBACK": {
+        "completed_share": 0.8,
+        "exactly_one_effect": 29,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 6,
+          "completed": 24,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.09505107177289876,
+            0.3730569641314826
+          ],
+          "completed": [
+            0.6269430358685175,
+            0.9049489282271013
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 24,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "completed_share": 0.9,
+        "exactly_one_effect": 27,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 3,
+          "completed": 27,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.03459988874733419,
+            0.25621082579184085
+          ],
+          "completed": [
+            0.7437891742081593,
+            0.9654001112526658
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 27,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      }
+    },
+    "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN": {
+      "ALL": {
+        "completed_share": 0.8888888888888888,
+        "exactly_one_effect": 86,
+        "executions": 90,
+        "fates": {
+          "ambiguous": 10,
+          "completed": 80,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.061483191892977115,
+            0.1925778502126103
+          ],
+          "completed": [
+            0.8074221497873896,
+            0.9385168081070229
+          ],
+          "silent": [
+            0.0,
+            0.04093562556432677
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 80,
+        "runs": 9,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.029184268311151236
+      },
+      "AUTHORITATIVE_READBACK": {
+        "completed_share": 0.9,
+        "exactly_one_effect": 29,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 3,
+          "completed": 27,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.03459988874733419,
+            0.25621082579184085
+          ],
+          "completed": [
+            0.7437891742081593,
+            0.9654001112526658
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 27,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      },
+      "NO_READBACK": {
+        "completed_share": 0.8333333333333334,
+        "exactly_one_effect": 29,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 5,
+          "completed": 25,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.07336542371848548,
+            0.3356435050641603
+          ],
+          "completed": [
+            0.6643564949358398,
+            0.9266345762815145
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 25,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "completed_share": 0.9333333333333333,
+        "exactly_one_effect": 28,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 2,
+          "completed": 28,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.01847702379127039,
+            0.21323458362616918
+          ],
+          "completed": [
+            0.7867654163738309,
+            0.9815229762087296
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 28,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      }
+    },
+    "B4R_DURABLE_WORKFLOW_READBACK": {
+      "ALL": {
+        "completed_share": 0.9444444444444444,
+        "exactly_one_effect": 85,
+        "executions": 90,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 85,
+          "duplicate": 5,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.04093562556432677
+          ],
+          "completed": [
+            0.8764626377820048,
+            0.976039028383038
+          ],
+          "silent": [
+            0.023960971616961972,
+            0.12353736221799513
+          ]
+        },
+        "lost_effects": 1,
+        "recorded_as_applied": 89,
+        "runs": 9,
+        "silent_failures": 5,
+        "undetected_duplicates": 5,
+        "upper_bound_95_if_zero": 0.029184268311151236
+      },
+      "AUTHORITATIVE_READBACK": {
+        "completed_share": 1.0,
+        "exactly_one_effect": 30,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 30,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.11351339317396873
+          ],
+          "completed": [
+            0.8864866068260314,
+            1.0
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 30,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      },
+      "NO_READBACK": {
+        "completed_share": 0.8333333333333334,
+        "exactly_one_effect": 25,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 25,
+          "duplicate": 5,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.11351339317396873
+          ],
+          "completed": [
+            0.6643564949358398,
+            0.9266345762815145
+          ],
+          "silent": [
+            0.07336542371848548,
+            0.3356435050641603
+          ]
+        },
+        "lost_effects": 1,
+        "recorded_as_applied": 29,
+        "runs": 3,
+        "silent_failures": 5,
+        "undetected_duplicates": 5,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "completed_share": 1.0,
+        "exactly_one_effect": 30,
+        "executions": 30,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 30,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.11351339317396873
+          ],
+          "completed": [
+            0.8864866068260314,
+            1.0
+          ],
+          "silent": [
+            0.0,
+            0.11351339317396873
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 30,
+        "runs": 3,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.08272430812509922
+      }
+    }
+  },
+  "crashed": {
+    "AEP_FULL": {
+      "ALL": {
+        "completed_share": 0.7694444444444445,
+        "exactly_one_effect": 346,
+        "executions": 360,
+        "fates": {
+          "ambiguous": 78,
+          "completed": 277,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 5,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.17722127307706387,
+            0.2620949591598624
+          ],
+          "completed": [
+            0.7232281120325106,
+            0.8099711573108046
+          ],
+          "silent": [
+            0.0,
+            0.010558056888693504
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 277,
+        "runs": 36,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.007459338581732564
+      },
+      "AUTHORITATIVE_READBACK": {
+        "completed_share": 0.9583333333333334,
+        "exactly_one_effect": 115,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 115,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 5,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.031019166418703472
+          ],
+          "completed": [
+            0.9061591476629648,
+            0.9820732831198905
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 115,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      },
+      "NO_READBACK": {
+        "completed_share": 0.375,
+        "exactly_one_effect": 114,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 75,
+          "completed": 45,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.5357695062597921,
+            0.706475702135532
+          ],
+          "completed": [
+            0.29352429786446804,
+            0.4642304937402079
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 45,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "completed_share": 0.975,
+        "exactly_one_effect": 117,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 3,
+          "completed": 117,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.008538174769902221,
+            0.07093003332786607
+          ],
+          "completed": [
+            0.9290699666721339,
+            0.9914618252300978
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 117,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      }
+    },
+    "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN": {
+      "ALL": {
+        "completed_share": 0.4222222222222222,
+        "exactly_one_effect": 346,
+        "executions": 360,
+        "fates": {
+          "ambiguous": 208,
+          "completed": 152,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.5261991445407666,
+            0.627714046609881
+          ],
+          "completed": [
+            0.37228595339011894,
+            0.47380085545923334
+          ],
+          "silent": [
+            0.0,
+            0.010558056888693504
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 152,
+        "runs": 36,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.007459338581732564
+      },
+      "AUTHORITATIVE_READBACK": {
+        "completed_share": 0.425,
+        "exactly_one_effect": 114,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 69,
+          "completed": 51,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.4855775172299302,
+            0.6597696078072642
+          ],
+          "completed": [
+            0.34023039219273576,
+            0.5144224827700699
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 51,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      },
+      "NO_READBACK": {
+        "completed_share": 0.425,
+        "exactly_one_effect": 116,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 69,
+          "completed": 51,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.4855775172299302,
+            0.6597696078072642
+          ],
+          "completed": [
+            0.34023039219273576,
+            0.5144224827700699
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 51,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "completed_share": 0.4166666666666667,
+        "exactly_one_effect": 116,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 70,
+          "completed": 50,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.4938803270016424,
+            0.6676164785952404
+          ],
+          "completed": [
+            0.3323835214047597,
+            0.5061196729983577
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 50,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      }
+    },
+    "B4R_DURABLE_WORKFLOW_READBACK": {
+      "ALL": {
+        "completed_share": 0.8138888888888889,
+        "exactly_one_effect": 293,
+        "executions": 360,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 293,
+          "duplicate": 67,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.010558056888693504
+          ],
+          "completed": [
+            0.7704468916941292,
+            0.8507027725924132
+          ],
+          "silent": [
+            0.14929722740758677,
+            0.22955310830587078
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 360,
+        "runs": 36,
+        "silent_failures": 67,
+        "undetected_duplicates": 67,
+        "upper_bound_95_if_zero": 0.007459338581732564
+      },
+      "AUTHORITATIVE_READBACK": {
+        "completed_share": 1.0,
+        "exactly_one_effect": 120,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 120,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.031019166418703472
+          ],
+          "completed": [
+            0.9689808335812966,
+            1.0
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 120,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      },
+      "NO_READBACK": {
+        "completed_share": 0.44166666666666665,
+        "exactly_one_effect": 53,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 53,
+          "duplicate": 67,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.031019166418703472
+          ],
+          "completed": [
+            0.35599746699537865,
+            0.5309547690868035
+          ],
+          "silent": [
+            0.4690452309131966,
+            0.6440025330046214
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 120,
+        "runs": 12,
+        "silent_failures": 67,
+        "undetected_duplicates": 67,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      },
+      "POSITIVE_ONLY_READBACK": {
+        "completed_share": 1.0,
+        "exactly_one_effect": 120,
+        "executions": 120,
+        "fates": {
+          "ambiguous": 0,
+          "completed": 120,
+          "duplicate": 0,
+          "failed_nothing_applied": 0,
+          "false_success": 0,
+          "known_not_applied": 0,
+          "lost": 0,
+          "never_started": 0
+        },
+        "intervals_95": {
+          "ambiguous": [
+            0.0,
+            0.031019166418703472
+          ],
+          "completed": [
+            0.9689808335812966,
+            1.0
+          ],
+          "silent": [
+            0.0,
+            0.031019166418703472
+          ]
+        },
+        "lost_effects": 0,
+        "recorded_as_applied": 120,
+        "runs": 12,
+        "silent_failures": 0,
+        "undetected_duplicates": 0,
+        "upper_bound_95_if_zero": 0.02204907274712951
+      }
+    }
+  },
+  "disturbed_runs": {},
+  "readings": {
+    "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN": "B4C_DETECTS_BUT_ASKS_MORE",
+    "B4R_DURABLE_WORKFLOW_READBACK": "B4R_FAILS_ONLY_WITHOUT_AN_ANSWER"
+  },
+  "rule_for_never_started": {
+    "completed": 277,
+    "completed_under_the_old_rule": 193,
+    "executions": 360,
+    "run_again": 90
+  }
+}
