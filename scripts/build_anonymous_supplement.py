@@ -176,6 +176,13 @@ EXCLUDE_EXACT: tuple[str, ...] = (
     "scripts/build_overleaf_bundle.py",
     "scripts/build_overleaf_bundle.sh",
     "tests/test_overleaf_bundle.py",
+    # Phase 111, the engine pilot: exploratory, not registered, not in the
+    # paper. Its package is in EXCLUDE_PREFIXES; its data, reports and prompt
+    # fall under the blanket ``reports/`` and ``prompts/`` rules there. The
+    # sieve test names all of them, so it stays out too.
+    "scripts/engine_pilot_device.py",
+    "tests/test_engine_pilot.py",
+    "tests/test_anonymous_supplement_sieve.py",
     # Top-level identifier-dense files.
     "CITATION.cff",
     "README.md",
@@ -216,6 +223,8 @@ EXCLUDE_PREFIXES: tuple[str, ...] = (
     # added back by INCLUDE_PREFIXES, which beats this blanket exclude by
     # the longest-match rule.
     "experiments/results/",
+    # Phase 111, the engine pilot. See EXCLUDE_EXACT.
+    "experiments/engine_pilot/",
 )
 
 EXCLUDE_SUFFIXES: tuple[str, ...] = (
