@@ -762,3 +762,27 @@ experiments/results/reviewer-baselines-2026-12-28/analysis/*
 !experiments/results/reviewer-baselines-2026-12-28/analysis/coverage.json
 !experiments/results/reviewer-baselines-2026-12-28/analysis/per-cell-metrics.csv
 !experiments/results/reviewer-baselines-2026-12-28/analysis/per-execution.csv
+
+# Phase 112, B4cr. As for phase 107, for the two parts of the collection.
+!experiments/results/combined-baseline-2026-12-30/
+experiments/results/combined-baseline-2026-12-30/*
+!experiments/results/combined-baseline-2026-12-30/prompt/
+experiments/results/combined-baseline-2026-12-30/prompt/*
+!experiments/results/combined-baseline-2026-12-30/prompt/matrix-plan.json
+!experiments/results/combined-baseline-2026-12-30/prompt/matrix-plan.txt
+!experiments/results/combined-baseline-2026-12-30/prompt/matrix-progress.jsonl
+!experiments/results/combined-baseline-2026-12-30/prompt/analysis/
+experiments/results/combined-baseline-2026-12-30/prompt/analysis/*
+!experiments/results/combined-baseline-2026-12-30/prompt/analysis/coverage.json
+!experiments/results/combined-baseline-2026-12-30/prompt/analysis/per-cell-metrics.csv
+!experiments/results/combined-baseline-2026-12-30/prompt/analysis/per-execution.csv
+!experiments/results/combined-baseline-2026-12-30/faulty/
+experiments/results/combined-baseline-2026-12-30/faulty/*
+!experiments/results/combined-baseline-2026-12-30/faulty/matrix-plan.json
+!experiments/results/combined-baseline-2026-12-30/faulty/matrix-plan.txt
+!experiments/results/combined-baseline-2026-12-30/faulty/matrix-progress.jsonl
+!experiments/results/combined-baseline-2026-12-30/faulty/analysis/
+experiments/results/combined-baseline-2026-12-30/faulty/analysis/*
+!experiments/results/combined-baseline-2026-12-30/faulty/analysis/coverage.json
+!experiments/results/combined-baseline-2026-12-30/faulty/analysis/per-cell-metrics.csv
+!experiments/results/combined-baseline-2026-12-30/faulty/analysis/per-execution.csv

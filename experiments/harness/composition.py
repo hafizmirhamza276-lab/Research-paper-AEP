@@ -57,6 +57,7 @@ from experiments.baselines import (
     b1_lease_only,
     b2_cas_only,
     b4_durable_workflow,
+    b4cr_combined,
 )
 from experiments.baselines.b3_no_barrier import NoBarrierDurabilityBarrier
 from experiments.baselines.b3c_status_check import StatusCheckBarrier
@@ -409,6 +410,14 @@ def build_system(
             storage_adapter=RedisStorageAdapter(redis_client),
             **shared,
         )
+    if system is SystemId.B4CR_DURABLE_WORKFLOW_COMBINED:
+        return b4cr_combined.CombinedWorkflowRunner(
+            lock_manager=lock_manager,
+            barrier=RealWaitAofDurabilityBarrier(),
+            # AEP-full's recovery stops asking when the run's deadline has passed.
+            keep_asking_seconds=config.recovery_deadline_seconds,
+            **shared,
+        )
     if system in DURABLE_WORKFLOW_SYSTEMS:
         # One class for the family. B4b's Maximum Attempts = 1 is read
         # from the descriptor's `redispatches_on_replay`, so "B4b does not
@@ -467,7 +476,7 @@ async def classify_execution(config, redis_client, execution_id: str):
             intent_id=intent.intent_id,
         )
 
-    if system in DURABLE_WORKFLOW_SYSTEMS:
+    if system in (*DURABLE_WORKFLOW_SYSTEMS, SystemId.B4CR_DURABLE_WORKFLOW_COMBINED):
         return await b4_durable_workflow.classify(
             redis_client, execution_id, system=system
         )

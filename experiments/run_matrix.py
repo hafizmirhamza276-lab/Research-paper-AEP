@@ -95,6 +95,22 @@ class N1Condition:
     foreign_writer_rate: float
 
 
+@dataclass(frozen=True)
+class ReadbackFault:
+    """What is wrong with the provider's read-back in one regime (phase 112).
+
+    Handed to the provider as two of its fault settings; the system under test is not
+    told. See ``experiments/mock_api/config.py:FaultProfile``.
+    """
+
+    visibility_delay_seconds: float = 0.0
+    stale_probability: float = 0.0
+
+    def settings(self) -> dict[str, float]:
+        return {"readback_visibility_delay_seconds": self.visibility_delay_seconds,
+                "readback_stale_probability": self.stale_probability}
+
+
 #: The matrix's own version. Bumping it is a statement that cells collected
 #: under the previous one are not comparable to new ones.
 MATRIX_VERSION = "aep.matrix/1"
@@ -204,6 +220,9 @@ class Regime:
     #: When set, marks this as an N1 regime; ``None`` for every existing regime
     #: so their echoes are unchanged.
     n1: N1Condition | None = None
+    #: Phase 112. ``None`` for every regime with a truthful, prompt read-back, and then
+    #: absent from the echo.
+    readback: ReadbackFault | None = None
 
     def echo(self) -> dict[str, Any]:
         result: dict[str, Any] = {
@@ -232,6 +251,8 @@ class Regime:
                 "stale_read_probability": self.n1.stale_read_probability,
                 "foreign_writer_rate": self.n1.foreign_writer_rate,
             }
+        if self.readback is not None:
+            result["readback_fault"] = self.readback.settings()
         return result
 
 
@@ -514,6 +535,38 @@ def _build_n1_regimes() -> tuple[Regime, ...]:
 
 
 N1_REGIMES: tuple[Regime, ...] = _build_n1_regimes()
+
+# ===========================================================================
+# Read-backs that are late or stale (phase 112)
+# ===========================================================================
+
+#: AEP-full first asks 20 s after its record (client timeout 5 s, buffer 15 s) and, after a
+#: crash, once the dead worker's lease of 25 s is gone. The delays lie on either side.
+READBACK_FAULTS: Mapping[str, ReadbackFault] = MappingProxyType({
+    "rb-delay10": ReadbackFault(visibility_delay_seconds=10.0),
+    "rb-delay60": ReadbackFault(visibility_delay_seconds=60.0),
+    "rb-stale30": ReadbackFault(stale_probability=0.3),
+})
+
+#: Two regimes per fault: every execution crashed, at the two points at which a call was
+#: sent and its outcome is not on record, and none crashed. NO_READBACK is left out, since
+#: nobody can ask there. Not in ``REGIMES``: a default invocation does not select them.
+READBACK_REGIMES: tuple[Regime, ...] = tuple(
+    Regime(
+        name=name + suffix,
+        label=f"{label}; read-back fault {fault.settings()}",
+        crash_probability=probability,
+        iterates_crash_points=bool(probability),
+        endpoints=("payments", "notifications"),
+        keyings=(ReadbackKeying.CALLER_REFERENCE,),
+        crash_points=(("mid_dispatch", "after_response_before_resolution")
+                      if probability else None),
+        readback=fault,
+    )
+    for name, fault in READBACK_FAULTS.items()
+    for suffix, probability, label in (("", 1.0, "every execution crashed"),
+                                       ("-p0", 0.0, "no crash"))
+)
 
 #: Wall-time model, in seconds. **Re-fitted for this session against the 83
 #: runs Session 3 actually collected**, whose median wall times were AEP-full
@@ -950,7 +1003,7 @@ def _regimes(values: Iterable[str] | None) -> tuple[Regime, ...]:
     """
     if not values:
         return REGIMES
-    all_regimes = REGIMES + N1_REGIMES
+    all_regimes = REGIMES + N1_REGIMES + READBACK_REGIMES
     normalised: set[str] = set()
     selected: list[Regime] = []
     for value in values:
@@ -1105,6 +1158,8 @@ def build_plan(arguments) -> MatrixPlan:
                 entry["declared_capability"] = cell.regime.n1.arm
                 entry["stale_read_probability"] = cell.regime.n1.stale_read_probability
                 entry["foreign_writer_rate"] = cell.regime.n1.foreign_writer_rate
+            if cell.regime.readback is not None:
+                entry["readback_fault"] = cell.regime.readback.settings()
             # Phase 107. Like the N1 keys: only on the entries it applies to.
             if (getattr(arguments, "rerun_never_started", False)
                     and cell.system is SystemId.AEP_FULL
@@ -1177,7 +1232,7 @@ def render_plan(plan: MatrixPlan) -> str:
     # is byte-identical to HEAD (REGIMES order is preserved) and N1 regimes
     # appear when they are in the plan.  ``if not planned: continue`` silently
     # drops any regime that is not represented in this plan.
-    for regime in (*REGIMES, *N1_REGIMES):
+    for regime in (*REGIMES, *N1_REGIMES, *READBACK_REGIMES):
         planned = sum(
             1 for entry in plan.runs if entry["regime"] == regime.name
         )
@@ -1470,7 +1525,7 @@ async def execute_plan(plan: MatrixPlan, arguments) -> int:
                 run_config_overrides=overrides,
                 template_path=template_path,
                 port=arguments.port,
-                fault_overrides=FAULTS,
+                fault_overrides={**FAULTS, **entry.get("readback_fault", {})},
                 provider_seed=entry["seed"],
                 pair_seed=paired[1] if paired else None,
             )

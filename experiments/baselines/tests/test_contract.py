@@ -63,7 +63,7 @@ def test_only_declared_ambiguity_counts_as_flagged() -> None:
 
 
 def test_who_can_declare_ambiguity() -> None:
-    """Every intent system, and B4c, which shows that the word alone is cheap.
+    """Every intent system, and B4c and B4cr, which show that the word alone is cheap.
 
     Until phase 107 this set held only the intent systems, and the comparison was
     said to rest on it. B4c is B4b with a different word in the record.
@@ -78,6 +78,7 @@ def test_who_can_declare_ambiguity() -> None:
         # B3 with a status check in the barrier's place. Same record, same recovery.
         SystemId.B3C_INTENT_STATUS_CHECK,
         SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,
+        SystemId.B4CR_DURABLE_WORKFLOW_COMBINED,
         SystemId.AEP_FULL,
     }
 
@@ -155,8 +156,15 @@ def test_b4_and_b4b_differ_in_exactly_one_declared_property() -> None:
      SystemId.B4B_DURABLE_WORKFLOW_AT_MOST_ONCE, {"can_declare_ambiguity"}),
     (SystemId.B4R_DURABLE_WORKFLOW_READBACK,
      SystemId.B4_DURABLE_WORKFLOW, {"sends_client_reference"}),
+    # B4cr is B4r with B4c's word, and B4c with B4r's question and second call.
+    (SystemId.B4CR_DURABLE_WORKFLOW_COMBINED,
+     SystemId.B4R_DURABLE_WORKFLOW_READBACK, {"can_declare_ambiguity"}),
+    (SystemId.B4CR_DURABLE_WORKFLOW_COMBINED,
+     SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN,
+     {"sends_client_reference", "retries_on_ambiguity", "redispatches_on_replay",
+      "dispatches_at_most_once"}),
 ])
-def test_each_added_baseline_changes_one_declared_property(
+def test_each_added_baseline_changes_only_what_it_says(
         system, original, expected) -> None:
     ours, theirs = descriptor_for(system).echo(), descriptor_for(original).echo()
     assert {key for key in ours if ours[key] != theirs[key]} == {

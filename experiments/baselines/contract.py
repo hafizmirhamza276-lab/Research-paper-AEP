@@ -71,6 +71,9 @@ class SystemId(str, Enum):
     #: Phase 107. B4 that sends a reference with the call and asks the provider about
     #: it before every further attempt.
     B4R_DURABLE_WORKFLOW_READBACK = "B4R_DURABLE_WORKFLOW_READBACK"
+    #: Phase 112. B4c and B4r together: it asks, sends again only when the provider says
+    #: that nothing was applied, and records "unknown" when it cannot find out.
+    B4CR_DURABLE_WORKFLOW_COMBINED = "B4CR_DURABLE_WORKFLOW_COMBINED"
     #: WS-6. The VENDOR'S engine, not our model of it: a real Temporal server
     #: and SDK worker. B4 and B5 are deliberately the same row of the roadmap's
     #: table run two ways, which is the whole point -- the comparison is only
@@ -422,6 +425,26 @@ SYSTEMS: Mapping[SystemId, SystemDescriptor] = MappingProxyType(
             has_recovery_service=False,
             retries_on_ambiguity=True,
             can_declare_ambiguity=False,
+            sends_client_reference=True,
+            resume_policy=ResumePolicy.REEXECUTE_CRASHED,
+            redispatches_on_replay=True,
+        ),
+        SystemId.B4CR_DURABLE_WORKFLOW_COMBINED: SystemDescriptor(
+            system=SystemId.B4CR_DURABLE_WORKFLOW_COMBINED,
+            label="B4cr: B4c and B4r together",
+            description=(
+                "A durable workflow that reads back before it retries, sends again "
+                "only when the provider says that nothing was applied, and records "
+                "unknown when it cannot find out. It waits as long as AEP-full before "
+                "it believes that nothing was applied, and asks as often."
+            ),
+            uses_lease=True,
+            uses_fenced_state_writes=False,
+            writes_pre_dispatch_record=True,
+            uses_durability_barrier=True,
+            has_recovery_service=False,
+            retries_on_ambiguity=True,
+            can_declare_ambiguity=True,
             sends_client_reference=True,
             resume_policy=ResumePolicy.REEXECUTE_CRASHED,
             redispatches_on_replay=True,

@@ -68,6 +68,11 @@ STATUS_TIMED_OUT = "TIMED_OUT"
 #: B4c only: an attempt ended without a definitive answer, and the record says so.
 STATUS_UNKNOWN = "UNKNOWN"
 
+#: B4cr only: the provider accepted a second call, but the read-back that followed does
+#: not show exactly one effect. Its own word, so that the analysis can also say what the
+#: record would have been without that read-back ("APPLIED").
+STATUS_UNKNOWN_AFTER_RESEND = "UNKNOWN_AFTER_RESEND"
+
 #: How a baseline's own status maps onto the shared vocabulary the metrics use.
 #: ``STATUS_FAILED`` is the load-bearing row: a baseline that has exhausted its
 #: retries writes "failed" without any evidence that nothing was applied.
@@ -84,6 +89,7 @@ STATUS_TO_CLASS: Mapping[str, OutcomeClass] = {
     # an escalation -- exactly the definition of an unverified failure.
     STATUS_TIMED_OUT: OutcomeClass.UNVERIFIED_FAILURE,
     STATUS_UNKNOWN: OutcomeClass.DECLARED_AMBIGUOUS,
+    STATUS_UNKNOWN_AFTER_RESEND: OutcomeClass.DECLARED_AMBIGUOUS,
 }
 
 

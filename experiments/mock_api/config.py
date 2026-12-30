@@ -90,6 +90,9 @@ _FAULT_KEYS = frozenset(
         "timeout_probability",
         "server_error_probability",
         "duplicate_response_probability",
+        # Phase 112. Optional, and echoed only when in force.
+        "readback_visibility_delay_seconds",
+        "readback_stale_probability",
     }
 )
 _CRASH_KEYS = frozenset(
@@ -253,12 +256,30 @@ class DelayProfile:
 
 @dataclass(frozen=True)
 class FaultProfile:
-    """The four per-endpoint fault knobs. All default to no fault."""
+    """The per-endpoint fault knobs. All default to no fault.
+
+    The last two (phase 112) are faults of the *read-back*, not of the mutation:
+
+    * ``readback_visibility_delay_seconds`` -- an applied call can be found only this
+      long after it was applied. Until then the endpoint answers as if it did not exist.
+    * ``readback_stale_probability`` -- one answer is computed without the newest call
+      that could be found. Drawn for each answer.
+
+    Neither ever invents an effect: they can hide one, and that is all.
+    """
 
     delay: DelayProfile = DelayProfile()
     timeout_probability: float = 0.0
     server_error_probability: float = 0.0
     duplicate_response_probability: float = 0.0
+    readback_visibility_delay_seconds: float = 0.0
+    readback_stale_probability: float = 0.0
+
+    @property
+    def hides_effects(self) -> bool:
+        """Whether a read-back of this endpoint can miss a call that was applied."""
+        return (self.readback_visibility_delay_seconds > 0
+                or self.readback_stale_probability > 0)
 
     @classmethod
     def parse(cls, document: Any, *, base: "FaultProfile") -> "FaultProfile":
@@ -290,15 +311,32 @@ class FaultProfile:
                 if "duplicate_response_probability" in document
                 else base.duplicate_response_probability
             ),
+            readback_visibility_delay_seconds=_non_negative(
+                document.get("readback_visibility_delay_seconds",
+                             base.readback_visibility_delay_seconds),
+                "readback_visibility_delay_seconds",
+            ),
+            readback_stale_probability=_probability(
+                document.get("readback_stale_probability",
+                             base.readback_stale_probability),
+                "readback_stale_probability",
+            ),
         )
 
     def echo(self) -> dict[str, Any]:
-        return {
+        body = {
             "delay": self.delay.echo(),
             "timeout_probability": self.timeout_probability,
             "server_error_probability": self.server_error_probability,
             "duplicate_response_probability": self.duplicate_response_probability,
         }
+        # Present only when in force, like ``pair_seed``: absent, the echo and so the
+        # digest are those of every configuration written before phase 112.
+        if self.hides_effects:
+            body["readback_visibility_delay_seconds"] = (
+                self.readback_visibility_delay_seconds)
+            body["readback_stale_probability"] = self.readback_stale_probability
+        return body
 
 
 @dataclass(frozen=True)

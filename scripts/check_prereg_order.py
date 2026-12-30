@@ -241,6 +241,14 @@ EXPECTED: dict[str, Cell] = {
              "back before it retries), with AEP-full beside them, at the four crash "
              "points all systems share and crash-free. Not pooled with the matrix.",
     ),
+    # Phase 112. Inert until discover() finds the root.
+    "experiments/results/combined-baseline-2026-12-30": Cell(
+        "reports/phase-report-112-combined-baseline-prediction-2026-12-30.md",
+        "prompts/phase-112-combined-baseline-2026-12-30.md",
+        note="B4cr (B4c and B4r together) beside AEP-full, B4c and B4r with a prompt "
+             "and truthful read-back, and beside AEP-full and B4r with one that is late "
+             "or stale. A new seed; not pooled with phase 107 or the matrix.",
+    ),
     "reports/raw/effect-block-2026-12-23": Cell(
         "reports/phase-101-effect-block-registration-2026-12-23.md",
         "prompts/phase-101-agent-study-harness-2026-12-23.md",

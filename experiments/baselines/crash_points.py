@@ -216,6 +216,7 @@ ROADMAP_TO_BASELINE: Mapping[SystemId, Mapping[str, BaselineCrashPoint | None]] 
             # attempts and has no checkpoint of its own.
             SystemId.B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN: _WITH_PRE_DISPATCH_RECORD,
             SystemId.B4R_DURABLE_WORKFLOW_READBACK: _WITH_PRE_DISPATCH_RECORD,
+            SystemId.B4CR_DURABLE_WORKFLOW_COMBINED: _WITH_PRE_DISPATCH_RECORD,
             SystemId.B5_TEMPORAL: _TEMPORAL_SERVER_SIDE_BARRIER,
             SystemId.B5B_TEMPORAL_AT_MOST_ONCE: _TEMPORAL_SERVER_SIDE_BARRIER,
         }

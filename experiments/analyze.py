@@ -168,6 +168,7 @@ DEFERRED_BASELINE_SYSTEMS = frozenset(
         # Phase 107. The same positions as B4; not collected at that point.
         "B4C_DURABLE_WORKFLOW_RECORDS_UNKNOWN",
         "B4R_DURABLE_WORKFLOW_READBACK",
+        "B4CR_DURABLE_WORKFLOW_COMBINED",
     }
 )
 
@@ -625,7 +626,7 @@ def load_run(directory: Path) -> RunRecord | None:
         suspend_disabled_declared=bool(
             config.get("suspend_disabled_declared", False)
         ),
-        regime=_regime_of(
+        regime=_with_readback_fault(_regime_of(
             crash_probability,
             redis_kill_point,
             # From the run's own events, not from a field the matrix wrote --
@@ -633,7 +634,7 @@ def load_run(directory: Path) -> RunRecord | None:
             # collected before the mechanism existed has no such key, and
             # ``None`` takes the pre-existing branch unchanged.
             str(issued[-1].get("mechanism")) if issued else None,
-        ),
+        ), mock_config, endpoint),
         crash_probability=crash_probability,
         redis_kill_point=redis_kill_point,
         redis_kill_canary=(
@@ -684,6 +685,24 @@ def _regime_of(
     if crash_probability == 1.0:
         return ""
     return f"p{int(round(crash_probability * 100))}"
+
+
+def _with_readback_fault(
+    regime: str, mock_config: Mapping[str, Any], endpoint: str
+) -> str:
+    """``regime``, marked if the provider's read-back could hide an effect (phase 112).
+
+    Without the mark these executions would be pooled with those of the same crash regime
+    under a truthful read-back. Read from the provider's own echo, which carries the keys
+    only when they are in force, so every earlier run keeps the label it had.
+    """
+    faults = mock_config.get("endpoints", {}).get(endpoint, {}).get("faults", {})
+    delay = float(faults.get("readback_visibility_delay_seconds", 0.0))
+    stale = float(faults.get("readback_stale_probability", 0.0))
+    if not (delay or stale):
+        return regime
+    return "|".join([regime or "crashed", *([f"readback-delay{delay:g}s"] if delay else []),
+                     *([f"readback-stale{stale:g}"] if stale else [])])
 
 
 def load_runs(results_root: Path) -> list[RunRecord]:

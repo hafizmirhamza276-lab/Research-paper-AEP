@@ -153,6 +153,8 @@ class MockLegacyAPI:
         #: The size of the most recent increment per aggregate key, which is
         #: what a stale read subtracts.
         self._last_step: dict[str, int] = {}
+        #: Phase 112. How many read-backs each mutation identity has been asked about.
+        self._readback_ordinals: dict[str, int] = {}
         self.run_log_path = Path(config.ledger_path).with_suffix(".run.jsonl")
 
     @classmethod
@@ -343,6 +345,42 @@ class MockLegacyAPI:
         )
         return applied
 
+    # -- faults of the read-back (phase 112) --------------------------------
+
+    def visible_applications(self, endpoint: EndpointConfig, rows: list) -> list:
+        """The applications this one answer is computed from.
+
+        Without a read-back fault that is all of them, and nothing is drawn or logged.
+        The stale draw is a function of (seed, mutation, how often it was asked about)
+        and of nothing else, so it moves no fault that a mutation will meet.
+        """
+        faults = endpoint.faults
+        if not faults.hides_effects:
+            return rows
+        latest = _now_ms() - faults.readback_visibility_delay_seconds * 1000
+        visible = [row for row in rows if row.applied_at_ms <= latest]
+        stale = False
+        if rows:
+            identity = rows[0].fingerprint
+            ordinal = self._readback_ordinals.get(identity, 0)
+            self._readback_ordinals[identity] = ordinal + 1
+            draw = hashlib.sha256("|".join(
+                ["aep.mock.stale-readback/1", str(self.config.seed), endpoint.name,
+                 identity, str(ordinal)]).encode("utf-8")).digest()
+            stale = (int.from_bytes(draw[:8], "big") / float(1 << 64)
+                     < faults.readback_stale_probability)
+        if stale:
+            visible = sorted(visible, key=lambda row: row.applied_at_ms)[:-1]
+        self._append_event({
+            "event": "readback_served",
+            "endpoint": endpoint.name,
+            "target": rows[0].target if rows else None,
+            "applied": len(rows),
+            "visible": len(visible),
+            "stale": stale,
+        })
+        return visible
+
     # -- the monotone aggregate (docs/38) ----------------------------------
 
     @staticmethod
@@ -517,6 +555,7 @@ def _readback_result(
     applications = _readback_applications(
         api, endpoint, client_reference=client_reference, identity=identity
     )
+    applications = api.visible_applications(endpoint, applications)
 
     if len(applications) > 1:
         return ReadbackResult.CONFLICT
