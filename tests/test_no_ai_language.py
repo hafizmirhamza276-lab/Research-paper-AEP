@@ -261,3 +261,61 @@ def test_phase76_prose_use_of_llm_is_still_caught(prose):
     """A gate that cannot fail is decoration: show it still firing."""
     hits = findings(prose)
     assert hits, f"gate missed an LLM term in prose: {prose!r}"
+
+
+# -- Phase 110: the AI Disclosure Statement ICML 2027 requires ---------------
+
+# The exemption is one section wide and off by default. Everything that could
+# widen it must exempt nothing and fail.
+
+_SECTION = ("no production deployment is claimed.\n"
+            "AI Disclosure Statement\n"
+            "We used Anthropic's Claude and OpenAI's Codex as coding agents.\n"
+            "References\n"
+            "Adyen. API idempotency.\n")
+
+
+def test_phase110_the_section_is_exempt_only_when_asked():
+    assert findings(_SECTION, disclosure=True) == []
+    assert findings(_SECTION)
+
+
+@pytest.mark.parametrize("before, after", [
+    ("The author used Claude here.\n", ""),
+    ("", "This appendix was drafted by a coding agent.\n"),
+], ids=["before", "after"])
+def test_phase110_the_same_words_outside_the_section_still_fire(before, after):
+    hits = findings(before + _SECTION + after, disclosure=True)
+    assert hits and all(kind != "disclosure section" for _, kind, _, _ in hits)
+
+
+@pytest.mark.parametrize("text, reason", [
+    (_SECTION.replace("AI Disclosure Statement\n", ""), "found 0"),
+    (_SECTION + _SECTION, "found 2"),
+    (_SECTION.replace("References\n", ""), "closes the section"),
+    (_SECTION.replace("References\n", "x " * 3000 + "\nReferences\n"), "over the cap"),
+    (_SECTION.replace("References\n", "Table 2. AEP beside Claude.\nReferences\n"),
+     "float"),
+    # The heading's words inside a sentence are not the heading.
+    (_SECTION.replace("AI Disclosure Statement\n",
+                      "See the AI Disclosure Statement below.\n"), "found 0"),
+], ids=["missing", "twice", "unclosed", "too-long", "float", "mention"])
+def test_phase110_a_malformed_section_fails_and_exempts_nothing(text, reason):
+    hits = findings(text, disclosure=True)
+    assert any(kind == "disclosure section" and reason in match
+               for _, kind, match, _ in hits)
+    assert any(kind != "disclosure section" for _, kind, _, _ in hits)
+
+
+@pytest.mark.parametrize("name", ["main.pdf", "main-anon.pdf"])
+def test_phase110_the_icml_builds_carry_the_statement_and_nothing_else(name):
+    pdf = PAPER.parent / "paper-icml" / name
+    if not pdf.is_file():
+        pytest.skip(f"{name} has not been built")
+    assert check(pdf, disclosure=True) == []
+
+
+def test_phase110_the_ieee_gate_does_not_use_the_exemption():
+    script = (PAPER.parent / "scripts" / "build_paper.sh").read_text(encoding="utf-8")
+    assert "check_no_ai_language.py" in script
+    assert "--disclosure-section" not in script

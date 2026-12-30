@@ -109,6 +109,8 @@ INCLUDE_PREFIXES: tuple[str, ...] = (
     "reports/record-loss-v5-analysis-2026-12-28.json",
     "reports/reviewer-baselines-analysis-2026-12-28.json",
     "reports/completion-by-system-2026-12-28.json",
+    # Phase 110: which N1 executions could have shown an unsound refutation.
+    "reports/n1-exposure-count-2026-12-29.json",
     "experiments/results/ws5-2026-09-10/t1-p0-everysec/analysis/latency-and-throughput.csv",
     "experiments/results/fsync-always-2026-09-14/analysis/latency-and-throughput.csv",
     "reports/raw/phase11-archive-build.json",
@@ -472,7 +474,7 @@ are not needed to verify the generated macros against their sources.
 | `tests/`                       | Pytest suite. Many tests pass without Redis.         |
 | `paper/generated/`             | The shipped `.tex` macros to diff after regen.       |
 | `scripts/`                     | Generators, checkers, and this README's commands.    |
-| `reports/`                     | Only the six files `paper_tables.py` reads.          |
+| `reports/`                     | Only the files `paper_tables.py` reads.              |
 | `pyproject.toml`, `uv.lock`    | Pinned Python dependencies.                          |
 
 ## What is deliberately NOT here
@@ -536,7 +538,8 @@ uv run python scripts/paper_tables.py \\
     --agent-study-recount reports/effect-block-recount-2026-12-28.json \\
     --always-loss reports/record-loss-v5-analysis-2026-12-28.json \\
     --reviewer-baselines reports/reviewer-baselines-analysis-2026-12-28.json \\
-    --completion reports/completion-by-system-2026-12-28.json
+    --completion reports/completion-by-system-2026-12-28.json \\
+    --n1-exposure reports/n1-exposure-count-2026-12-29.json
 diff -q /tmp/regen/numbers-n1.tex paper/generated/numbers-n1.tex
 # → files identical
 ```

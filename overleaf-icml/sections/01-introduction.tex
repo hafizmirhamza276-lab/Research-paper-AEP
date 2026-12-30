@@ -3,16 +3,15 @@
 
 Learned agents and ML-driven automation act on the world through tool calls:
 they send a message, post a ledger entry, open an order. Some APIs behind those
-tools have three properties that together defeat retries: they are \emph{non-idempotent}, they accept no
-idempotency key, and they cannot be queried afterwards to decide whether a
-mutation was applied. We have no data on how common they are; large payment APIs,
+tools are \emph{non-idempotent} and accept no idempotency key. They differ in what they
+can say afterwards: some can confirm a call and rule it out, some only one of the two, some
+neither. We have no data on how common they are; large payment APIs,
 for example, do accept keys~\cite{stripe-idempotency,adyen-idempotency}. When the caller crashes around the call or the call times
 out, a blind retry can duplicate a real effect, and not retrying can leave one that no
 record accounts for. Studies of
-tool-calling agents measure this harm: when a read-back cannot reveal the
-outcome, duplicates depend mostly on the tool's contract and not on the
-model~\cite{li2026exactlyonce}, and most harm after generated
-code fails partway is a duplicated effect~\cite{trofimov2026recovery}.
+tool-calling agents measure this harm: duplicates depend mostly on the tool's contract
+when no read-back can reveal the outcome~\cite{li2026exactlyonce}, and are most of the harm
+after generated code fails partway~\cite{trofimov2026recovery}.
 
 We ask what a caller, learned or scripted, can soundly conclude after a call whose
 outcome is unknown, from the evidence the endpoint offers, and what it should record. Our evaluation of AEP uses
@@ -95,11 +94,12 @@ further automated action on that execution), and \emph{fail-closed liveness}
 
 \item[\textbf{C4}] \textbf{A pre-registered experiment on that class}, on a
       mock endpoint over \NegOnlyRuns{} runs. With fresh reads the rule made
-      \NegOnlyHOneUnsound{} unsound refutations in \NegOnlyHOneRuns{} runs and
-      removed a share of \NegOnlyHTwoShare{} of the declared ambiguity, or
-      \NegOnlyHTwoPrimeShare{} with foreign writers. With stale reads it made
-      \NegOnlyHThreeUnsoundLow{} and \NegOnlyHThreeUnsoundHigh{} at the two
-      levels tested without foreign writers. Each \emph{would authorise a duplicate} on a caller that
+      \NegOnlyHOneUnsound{} unsound refutations in \NegOnlyHOneRuns{} runs, of which
+      \NegOnlyHOneExposedRuns{} could have shown one. It lowered the rate of declared
+      ambiguity from \NegOnlyHTwoAmbC{} to \NegOnlyHTwoAmbN{} of executions, and from
+      \NegOnlyHTwoPrimeAmbC{} to \NegOnlyHTwoPrimeAmbN{} with foreign writers. With stale reads it made
+      \NegOnlyHThreeUnsoundLow{} and \NegOnlyHThreeUnsoundHigh{} unsound refutations at the two
+      levels tested without foreign writers. Each \emph{would authorize a duplicate} on a caller that
       retries; none was measured (\cref{sec:eval-n1}). C1's crash matrix was
       not pre-registered.
 
@@ -114,11 +114,10 @@ further automated action on that execution), and \emph{fail-closed liveness}
 \end{enumerate}
 
 \paragraph{What is specific to AEP, and what is not} Recording an unknown outcome is
-not specific to AEP, and neither is looking before a retry. In a later registered
-session we ran a durable workflow with each. The one that records unknown outcomes had no
-silent failure, but declared far more ambiguity wherever the endpoint can confirm a call.
-The one that looks first failed silently only where the endpoint cannot answer
-(\cref{sec:eval-closer}). AEP combines the two, with a rule per endpoint
+not specific to AEP, and neither is looking before a retry. We ran a durable workflow with
+each (\cref{sec:eval-closer}). The first had no silent failure, but declared far more
+ambiguity where the endpoint can confirm a call. The second failed silently only where the
+endpoint cannot answer. AEP combines the two, with a rule per endpoint
 class for what an answer may prove. We did not build a workflow with both and claim no
 advantage over one.
 

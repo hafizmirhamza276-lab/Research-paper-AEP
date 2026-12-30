@@ -2,8 +2,8 @@
 
 Phase 74 (ICML-7). Two panels:
 
-* Panel (a): share of arm C's declared ambiguity removed by
-  NEGATIVE_ONLY_READBACK at rho=0 and at rho=1/30 per second, with 95 %
+* Panel (a): arm C's rate of declared ambiguity minus arm N's, over all
+  executions (the registered "removed share"), at rho=0 and at rho=1/30 per second, with 95 %
   run-clustered bootstrap intervals, against the oracle removable
   fraction (rho=0) and the pre-registered bound (rho=1/30).
 
@@ -290,7 +290,7 @@ def _render_pdf(values: dict[str, Any], path: Path) -> None:
     # constrained_layout clipping the ends. Phase 80 fixed the top/bottom
     # clip on a 1.55 in panel; the extra 0.25 in of panel height here
     # restores a comfortable margin.
-    ax_a.set_ylabel("share of arm C\nambiguity removed")
+    ax_a.set_ylabel("fall in ambiguity rate,\narm C minus arm N")
     # Head-room above 0.351: enough to float a direct label well clear of
     # the dashed line and the error-bar cap.
     ax_a.set_ylim(0.0, 0.52)

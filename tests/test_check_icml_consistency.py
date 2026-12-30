@@ -102,8 +102,8 @@ DEFECTS = {
         "'everywhere measured'"),
     "b-never-substitutes": (
         "paper/sections/08-threats.tex",
-        "across the\nmatrix, no silent failure replaces a declared ambiguity",
-        "it never substitutes a silent failure for it",
+        "We do \\emph{not} show that declaring is",
+        "It never substitutes a silent failure. Declaring is",
         "never substitutes a silent failure"),
     "b-stale-read-loss-unnamed": (
         EVAL, r"there AEP-full lost \NegOnlyDisagreeUnsound{} effects",
@@ -163,8 +163,12 @@ DEFECTS = {
         APPENDIX, r"\emph{No invariant covers a", r"\emph{The model covers a",
         "no invariant covers false success"),
     "j-bound-per-run": (
-        EVAL, "is \\NegOnlyHOneRuleOfThreeRun{} per run,\nwhich is our unit, and",
-        "is", "not per run"),
+        EVAL, "\\NegOnlyHOneExposedBoundRun{} per run, our unit, and "
+        "\\NegOnlyHOneExposedBound{}", "\\NegOnlyHOneRuleOfThree{}",
+        "not per run"),
+    "j-exposed-bound-per-run": (
+        EVAL, "\\NegOnlyHOneExposedBoundRun{} per run, our unit, and ", "",
+        "not per run"),
     "k-who-queries": (
         EVAL, "No baseline does, on any class", "Baselines vary",
         "which systems query the endpoint"),
@@ -292,8 +296,8 @@ DEFECTS = {
         "EXPECT: pass", "write-loss.cfg"),
     # Phase 92: the comparison table, and pointers to the appendix.
     "p92-only-aep": (
-        RELATED, "Olive and LogAct also record",
-        "Only AEP reports unknown, though Olive and LogAct record",
+        RELATED, "Two recent designs for agents also keep",
+        "Only AEP reports unknown, though two designs for agents keep",
         "only AEP has a property"),
     "p92-dash-unexplained": (
         RELATED,
@@ -356,8 +360,8 @@ DEFECTS = {
         "The evaluation covers LLM agents on mock endpoints; no",
         "impact statement: reads as if agents were evaluated here"),
     "p93-internal-name": (
-        EVAL, "were committed before any data",
-        "were committed before any N1 data", "internal name 'N1'"),
+        EVAL, "were committed before the data",
+        "were committed before the N1 data", "internal name 'N1'"),
     "p92-cell-without-source": (
         RELATED, '% source evidence: "in a simulated fault environment"\n', "",
         "Verified Tool Calls, evidence: no source"),

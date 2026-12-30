@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -186,4 +187,7 @@ def test_each_changed_statement_is_caught(tmp_path: Path, name: str) -> None:
 def test_the_abstract_and_introduction_do_not_mention_the_agent_study() -> None:
     for part in ("main.tex", "sections/01-introduction.tex"):
         text = gate.version_a((ROOT / "paper-icml" / part).read_text("utf-8"))
+        # Phase 110: the AI Disclosure Statement has to name the study.
+        text = re.sub(r"(?s)\\section\*\{AI Disclosure Statement\}.*?"
+                      r"\\bibliographystyle", "", text)
         assert "agent-study" not in text and "AgentStudy" not in text

@@ -68,6 +68,16 @@
 \usepackage{listings}
 \usepackage{url}
 \usepackage{hyperref}
+% Phase 110. Long reference URLs ran past the column and one past the page:
+% url.sty does not break at a hyphen.
+\makeatletter
+\def\do@url@hyp{}% url.sty lists the hyphen among the no-break characters
+\g@addto@macro\UrlBreaks{\do\-}
+\makeatother
+% Phase 110. The figures now carry the same Type 1 Times as the text. Without
+% this pdfTeX merges the two copies and gives the text the figure's font
+% descriptor, which moves the text boxes that the layout gate measures.
+\pdfinclusioncopyfonts=1
 % =====================================================================
 % Phase 85 (ICML-17). icml2027.sty sets its hyperref options -- pdfborder
 % zero, colorlinks true, dark-blue link/cite/url colours -- inside an
@@ -285,8 +295,8 @@
 % callers is required by scripts/check_icml_consistency.py, and it is worded to
 % stay true when \agentstudytrue adds the sentence at the end.
 % Phase 109: at most 250 words. The limits are held by scripts/check_icml_consistency.py.
-Agents and automation call some non-idempotent APIs that accept no idempotency
-key and cannot say whether a call was applied. After a crash, retrying risks an unseen
+Agents and automation call non-idempotent APIs that accept no idempotency
+key and may not say whether a call was applied. After a crash, retrying risks an unseen
 second effect; not retrying, an unrecorded one. The Agent Execution Protocol (AEP) writes a durable intent before every
 call, never re-sends, resolves what the endpoint can answer, and records the rest as
 \emph{declared ambiguity}. We characterize what recovery can conclude for four endpoint
@@ -355,11 +365,53 @@ operators act on it, and nothing in the artifact alerts them.
 The same mechanism can cause harm. Fail-closed declaration can delay or
 block legitimate operations an operator must then resolve by hand. A
 refutation issued under a stale read, or against an endpoint that
-violates the stated assumptions~(S0--S5), would authorise a duplicate
+violates the stated assumptions~(S0--S5), would authorize a duplicate
 on a retrying caller; for payment, settlement or messaging APIs that
 duplicate is real financial or communication harm if the protocol is
 deployed carelessly. The evaluation uses only mock endpoints; no
 production deployment is claimed.
+
+% Phase 110. ICML 2027 requires this section at the end of the paper, before or
+% after the references, and does not count it
+% (icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors, read 2026-12-29).
+% Sources: reports/ai-use-disclosure-source-2026-09-25.md, prompts/, reports/, the
+% commit trailers, and the author's statement in the phase 110 prompt. The points
+% the author must confirm are in Section 3 of
+% reports/phase-report-110-review-and-disclosure-2026-12-29.md.
+% scripts/check_no_ai_language.py exempts this section, by its heading, and
+% nothing else.
+\section*{AI Disclosure Statement}
+\label{sec:ai-disclosure}
+
+We used generative AI tools in every part of this work, under our direction. No AI
+system is an author, and we take full responsibility for the content.
+
+\textbf{Tools.} Anthropic's Claude, as a chat assistant and as the coding agent Claude
+Code, and OpenAI's Codex. For Claude Code our repository records Claude Opus~5, Opus~5.5 and, for the
+last revision, Opus~5.6, and Claude Opus~4.7, Sonnet~4.6 and Haiku~4.5 in the
+configuration of its subagents. This record is incomplete and does not say which model wrote
+which part. We did
+not record the models behind Codex, the chat assistant or the simulated reviews below.
+
+\textbf{Uses.} The chat assistant was used for ideas, literature search, the direction of the
+experiments, checking results, and drafting the prompts that directed the coding agents.
+Those agents wrote most of the protocol code, the fault-injection harness, the
+analysis code, the tests and the formal model. They also drafted the
+experiment designs and pre-registrations, the propositions and their proofs, the
+interpretation of results, the summaries of related work, the figures and tables, and the
+text of this paper, and they ran experiments and analyses. AI models also wrote simulated
+reviews of the paper, and we revised it in response.
+
+\textbf{Checks.} Measurements come from executed runs, not from model output. Scripts
+generate the reported numbers from the archived data, and separate scripts recount
+the main results from raw records. Automated tests cover the code, and a model checker
+checks the formal model within finite bounds. For the later experiments, predictions were
+committed before the data. AI tools wrote most of these checks too, so they are not
+independent of the tools. The proofs are not machine-checked.
+
+\textbf{AI as an object of study.} One experiment puts two language models in the
+caller's place (\cref{app:agent-study}). It supports no claim in this paper. No other
+reported result uses a language model.
 
 \bibliographystyle{icml2027}
 \bibliography{refs}

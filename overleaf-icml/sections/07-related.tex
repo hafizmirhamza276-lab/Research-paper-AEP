@@ -95,11 +95,11 @@ Resume Means Resume~\cite{khan2026resume}
   & TLA+, test harness \\
 \midrule
 % source does: "capability-specific recovery; a terminal declared-ambiguity outcome"
-% source needs: "endpoints with authoritative, positive-only, or no readback"
+% source needs: "the class declared for the endpoint must be true"
 % source unknown: "it terminates in declared ambiguity and prohibits automatic re-dispatch"
 % source evidence: "real process and durability-fault evaluation with an independent ground-truth ledger"
 AEP
-  & intent and barrier & nothing
+  & intent and barrier & a true declared class
   & declared ambiguity & mock endpoint, TLA+ \\
 \bottomrule
 \end{tabular}
@@ -115,16 +115,22 @@ result~\cite{cockroach-ambiguous,foundationdb-unknown}, and XA has a code for
 a branch that may have completed heuristically~\cite{xopen1991xa}. We carry it to
 external calls (\cref{tab:comparison,app:related}).
 
-Olive and LogAct also record an intention before they act, and the Sovereign Execution
-Broker also refuses to guess afterwards. Our endpoint classes overlap with \citet{li2026exactlyonce}, who labels each
+Two recent designs for agents also keep an unknown outcome explicit and do not re-send blindly:
+Agent libOS~\cite{zhang2026libos} and evidence-guided recovery, which plans over declared
+provider capabilities~\cite{zhu2026evidence}.
+
+Our endpoint classes overlap with \citet{li2026exactlyonce}, who labels each
 write by how it can be verified and
-shows that verification alone needs a bound on in-flight time, our S4.
-Refuting a call from a saved baseline and a monotone index is also known: XRP
-Ledger clients do so, with a lookup by hash~\cite{xrpl-reliable}. What we have not
-found elsewhere is the refutation from an opaque aggregate that foreign writers
-also move, and the barrier ablation scored against a ledger of external effects.
+shows that verification alone needs a bound on in-flight time, our S4. The same study found
+fewer duplicates on writes with no read-back than on writes with one, because agents then
+escalated and did not trust a read that missed a late effect~\cite{li2026exactlyonce}.
+\citet{wang2026safe} proves a general limit: if two histories look the same and need
+incompatible next steps, no policy that sees only the observation is safe on both.
+Proposition~2 is a limit of this kind for one class.
+Refuting a call from state saved before it is not new either: XRP
+Ledger clients do so, with a saved ledger index and a lookup by hash~\cite{xrpl-reliable}. We claim only the
+case of an opaque aggregate that foreign writers also move, with the proof of what it cannot
+show, and the barrier ablation scored against a ledger of external effects.
 The closest result to C1 is \citet{xu2026idempotency}, for tool-calling agents: suppressing duplicates and
 resolving outcomes are separate properties, and without a look at the target every
-known crash after the effect stayed ambiguous. B4c, which does not look either, left more than half of its crashed
-executions ambiguous.
-\citet{wang2026safe} formalizes ambiguity after a timeout.
+known crash after the effect stayed ambiguous.

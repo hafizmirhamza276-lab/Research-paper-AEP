@@ -25,7 +25,7 @@ paper-icml/appendix.tex | gpt-6.1-terra | name of a model in the agent study, no
 
 # --- statistical conventions --------------------------------------------
 paper-icml/appendix.tex | 95\% Wilson | confidence level, a chosen convention
-paper-icml/appendix.tex | 97.5th quantile | the normal quantile a two-sided 95% interval uses; a mathematical constant
+paper-icml/appendix.tex | 95\% upper confidence bound | confidence level, a chosen convention
 paper-icml/appendix.tex | not 95\% | confidence level, a chosen convention
 paper-icml/appendix.tex | 95\% interval | confidence level, a chosen convention
 paper-icml/appendix.tex | 95\% family-bootstrap | confidence level, a chosen convention

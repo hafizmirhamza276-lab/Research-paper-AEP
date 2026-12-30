@@ -15,9 +15,9 @@ with the append-only file enabled, no snapshots and no replica (\cref{app:model}
 The endpoint is non-idempotent, need not accept an
 idempotency key, and may answer late, inconsistently or not at all.
 
-\paragraph{Evidence at mutation time} Ambiguity is the default. The runner accepts only policy-declared
-success and failure values, required non-empty and disjoint; any other value,
-and any exception whatever, is coerced to ambiguity.
+\paragraph{Evidence at mutation time} Ambiguity is the default. The runner accepts only
+success and failure values that its policy declares; any other value or exception
+counts as ambiguous.
 
 \paragraph{Reconciliation capability} What the endpoint can be asked after the
 fact is a declared, typed property with four values, the four capability
@@ -32,11 +32,9 @@ The conclusions per class are in \cref{tab:capabilities}.
 \input{figures/capability-lattice}
 \caption{The four endpoint-capability classes on the (can prove
 \textsc{applied}, can prove \textsc{refuted}) lattice; each cell lists the
-outcomes recovery can conclude. \textsc{permanently-ambiguous} is
-the fail-closed residual every class can reach;
-\textsc{negative-only-readback} can \textsc{refute} but never confirm
-\textsc{applied}, and its \textsc{refuted} edge needs S0--S5
-(\cref{sec:protocol-negonly}, Proposition~1).}
+outcomes recovery can conclude. Every class can end in \textsc{permanently-ambiguous}.
+The \textsc{refuted} edge of \textsc{negative-only-readback} needs S0--S5
+(Proposition~1).}
 \label{fig:capability-lattice}
 \end{figure}
 

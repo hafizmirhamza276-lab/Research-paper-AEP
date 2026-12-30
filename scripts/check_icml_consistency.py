@@ -76,8 +76,8 @@ POINTERS: tuple[tuple[str, str, str], ...] = (
      r"bound on the zero counts is in " + _REF,
      r"\\AblationZeroUpperRun"),
     ("RQ1: AEP-full's bound beside the baseline rates",
-     r"\\AblationZeroUpperRun\{\}\\% \(" + _REF,
-     r"\\AblationZeroUpperRun"),
+     r"\\AblationZeroExactRun\{\}\\% \(" + _REF,
+     r"\\AblationZeroExactRun"),
     ("RQ1: the lost effects under stale reads",
      r"\\NegOnlyDisagreeUnsound\{\} effects over all stale-read runs \(" + _REF,
      r"\\NegOnlyDisagreeUnsound"),
@@ -235,10 +235,19 @@ def load(paper: Path, generated: Path, formal: Path) -> Sources:
     if not found:
         raise SystemExit("check_icml_consistency: no abstract in main.tex")
     raw["abstract"] = found.group(1)
+    # Phase 110: the AI Disclosure Statement follows the Impact Statement. It
+    # is read under its own name, so the overclaim checks see it, but it is not
+    # main text: check_callers would read "agents wrote ... tests" as a claim
+    # that agents were measured.
     impact = re.search(r"(?s)\\section\*\{Impact Statement\}(.*?)"
-                       r"\\bibliographystyle", main)
+                       r"(?=\\section\*\{AI Disclosure Statement\}"
+                       r"|\\bibliographystyle)", main)
     if impact:
         raw["impact statement"] = impact.group(1)
+    disclosure = re.search(r"(?s)\\section\*\{AI Disclosure Statement\}(.*?)"
+                           r"\\bibliographystyle", main)
+    if disclosure:
+        raw["ai disclosure"] = disclosure.group(1)
     for path in sorted((paper / "sections").glob("*.tex")):
         raw[f"sections/{path.name}"] = path.read_text(encoding="utf-8")
     raw["appendix.tex"] = (paper / "appendix.tex").read_text(encoding="utf-8")
@@ -410,9 +419,14 @@ def check_claims(src: Sources) -> None:
     # (j) A bound per execution is not the bound per run, which is the unit.
     for name, text in src.files.items():
         for para in paragraphs(text):
-            if r"\NegOnlyHOneRuleOfThree{}" in para \
-                    and r"\NegOnlyHOneRuleOfThreeRun{}" not in para:
-                bad(f"{name}: H1's bound is given per execution and not per run")
+            for per_execution, per_run in (
+                    (r"\NegOnlyHOneRuleOfThree{}", r"\NegOnlyHOneRuleOfThreeRun{}"),
+                    # Phase 110: over the executions that could show an error.
+                    (r"\NegOnlyHOneExposedBound{}",
+                     r"\NegOnlyHOneExposedBoundRun{}")):
+                if per_execution in para and per_run not in para:
+                    bad(f"{name}: H1's bound is given per execution and not "
+                        "per run")
 
     # (k) Which systems ask the endpoint decides how to read the auth column.
     # Phase 108: two baselines were added later, and one of them does ask.

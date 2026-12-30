@@ -372,3 +372,22 @@ def test_a_main_text_float_deferred_past_page_8_fails() -> None:
     pages[8], pages[9] = [], [table]
     fails = gate._check_inside_main_text(Path("m.pdf"), pages)
     assert len(fails) == 1 and "Table 2 is on page 9" in fails[0]
+
+
+def test_a_margin_line_number_does_not_hide_a_caption(monkeypatch) -> None:
+    """Phase 110: pdftotext can join a review-mode number to the caption."""
+    def word(x0, x1, text):
+        return (f'<word xMin="{x0}" yMin="300" xMax="{x1}" yMax="309">{text}</word>')
+
+    page = ('<html xmlns="http://www.w3.org/1999/xhtml"><page><flow><block>'
+            '<line xMin="30" yMin="300" xMax="200" yMax="309">'
+            + word(30, 44, "1613") + word(54, 80, "Figure") + word(83, 90, "4.")
+            + '</line></block></flow></page></html>')
+
+    def fake(command, **_):
+        Path(command[-1]).write_text(page, encoding="utf-8")
+
+    monkeypatch.setattr(gate.subprocess, "run", fake)
+    pages = gate._parse_bbox_layout(Path("m.pdf"))
+    number, caption = gate._locate_caption(pages, 4)
+    assert (number, caption.text, caption.xMin) == (1, "Figure 4.", 54)

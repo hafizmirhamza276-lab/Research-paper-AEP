@@ -69,19 +69,18 @@ and transmission, recovery must declare ambiguity although no effect exists.
 \subsection{Recovery for the negative-only class}
 \label{sec:protocol-negonly}
 
-For a \textsc{negative-only-readback} intent, recovery compares the $a_1$ it
-reads with the baseline $\{\mathit{aggregate\_key}, a_0, d\}$ in the durable
-record (\cref{sec:model-negonly}), and the rule is the lower block of
-\cref{tab:classification}. A missing baseline or an aggregate-key mismatch
-gives \textsc{permanently-ambiguous}. An $a_1$ below $a_0$ violates S1 or S5: it escalates to
-\textsc{permanently-ambiguous} with a reason that names it, and is never read as
-a refutation. Otherwise the intent is \textsc{refuted}
+Recovery compares the $a_1$ it reads with the baseline in the durable
+record (\cref{sec:model-negonly,tab:classification}). A missing baseline or an aggregate-key mismatch
+gives \textsc{permanently-ambiguous}. So does an $a_1$ below $a_0$, which violates S1 or S5
+and is never read as a refutation. Otherwise the intent is \textsc{refuted}
 (\textsc{failed-confirmed}) if and only if $a_1 - a_0 < d$, and
-\textsc{permanently-ambiguous} at once if not, because monotonicity makes an
-advance permanent and re-reading cannot help. An aggregate never yields
+\textsc{permanently-ambiguous} at once if not: a rise is permanent, so re-reading
+cannot help. An aggregate never yields
 \emph{applied}: a rise cannot be told apart from a foreign write.
 
-Two propositions, proved in \cref{supp:negonly}, cover this class.
+Two propositions, proved in \cref{supp:negonly}, cover this class. The first
+uses only part of S3, that $a_0$ is read before the call; durability is what lets
+recovery find $a_0$.
 
 % Phase 91: the two statements repeat the appendix word for word; the
 % consistency gate compares them.

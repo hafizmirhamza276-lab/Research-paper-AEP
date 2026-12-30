@@ -1614,3 +1614,17 @@ of page 8, with no space left: an added line fails the page gate.
   `reports/raw/phase109-false-success-2026-12-29.json`. The generator still reads
   `reports/raw/phase94-false-success.json`. The two differ only in the list of sessions, and
   a test checks that they give the same macros. After a new session, write a new dated file.
+
+## 32 Phase 110 (external review and AI disclosure)
+
+- **AI Disclosure Statement.** ICML 2027 requires it. It is an unnumbered section in
+  `main.tex` after the Impact Statement and is not counted.
+  `check_no_ai_language.py --disclosure-section` requires that section and exempts only the text
+  between its heading and `References`. Only `build_icml_paper.sh` passes the flag.
+- **Type 1 fonts.** `aep_figure_style.savefig_pdf` sets figure text with LaTeX (`mathptmx`).
+  `main.tex` sets `\pdfinclusioncopyfonts=1`, because pdfTeX otherwise merges the figures' Times
+  with the text's and changes the text boxes that the layout gate measures. `FIG2_INK` in
+  `check_icml_figure_layout.py` was measured again for the new font.
+- **URLs** may break at a hyphen.
+- **New input.** `reports/n1-exposure-count-2026-12-29.json`, written by
+  `scripts/count_n1_exposure.py` from the raw N1 runs. `paper_tables.py --n1-exposure` reads it.

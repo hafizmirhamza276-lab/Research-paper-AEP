@@ -5529,6 +5529,132 @@ def reviewer_baseline_macros(
     return out
 
 
+# --- Phase 110: what an external review asked for -------------------------------
+#
+# No new data. Each macro is a count over a file this module already reads, except
+# the N1 exposure count, whose raw runs are not tracked
+# (scripts/count_n1_exposure.py writes the JSON).
+
+N1_EXPOSURE = ROOT / "reports" / "n1-exposure-count-2026-12-29.json"
+#: The two crash points at which an intent exists and no call was sent. The
+#: phase-107 session left them out because not every system can be killed there.
+UNSENT_CRASH_POINTS = ("after_intent_before_barrier",
+                       "after_barrier_before_dispatch")
+
+
+def exact_zero_upper(n: int, confidence: float = 0.95) -> float:
+    """One-sided exact (Clopper-Pearson) upper bound on a rate seen 0 times in n."""
+    return 1.0 - (1.0 - confidence) ** (1.0 / n)
+
+
+def review_macros(
+    analysis_path: Path = N1_ANALYSIS, exposure_path: Path = N1_EXPOSURE,
+    matrix_executions: Path = MATRIX_EXECUTIONS,
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the phase-110 corrections."""
+    tag = "phase 110, external review"
+    analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+    exposure = json.loads(exposure_path.read_text(encoding="utf-8"))
+    rows = read_rows(matrix_executions)
+    out: list[tuple[str, ...]] = []
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(f"paper_tables.py: phase-110 cross-check failed: {why}")
+
+    def macro(name: str, value: str, source: Path, how: str) -> None:
+        out.append((name, value, f"{_rel(source)} | {how}", tag))
+
+    # --- RQ5: the two rates behind each registered "removed share" -----------
+    h2p = analysis["h2_prime"]["per_rho"][0]
+    for name, rho, stored in (
+        ("NegOnlyHTwo", 0.0, analysis["h2"]["removed_share"]["point"]),
+        ("NegOnlyHTwoPrime", float(h2p["rho"]), h2p["removed_share_rho"]["point"]),
+    ):
+        rates = {}
+        for arm in (N1_ARM_C, N1_ARM_N):
+            cells = [c["declared_ambiguity"] for c in analysis["per_cell"]
+                     if c["arm"] == arm and float(c["q"]) == 0.0
+                     and abs(float(c["rho"]) - rho) < 1e-6]
+            rates[arm] = (sum(int(c["successes"]) for c in cells)
+                          / sum(int(c["total"]) for c in cells))
+        need(abs(rates[N1_ARM_C] - rates[N1_ARM_N] - float(stored)) < 1e-9,
+             "the registered removed share is not the difference of the two rates")
+        for suffix, arm in (("AmbC", N1_ARM_C), ("AmbN", N1_ARM_N)):
+            macro(name + suffix, tex_fixed(rates[arm], 3), analysis_path,
+                  f"declared ambiguity over ALL executions, arm {arm}, q=0, "
+                  f"rho={rho:g}; C minus N is the registered removed share")
+
+    # --- H1: the executions that could have shown an unsound refutation ------
+    total = exposure["total"]
+    q0 = [c for c in analysis["per_cell"]
+          if c["arm"] == N1_ARM_N and float(c["q"]) == 0.0]
+    need(total["runs"] == sum(int(c["runs"]) for c in q0)
+         and total["executions"] == sum(int(c["executions"]) for c in q0),
+         "the exposure count covers other runs than H1")
+    need(total["unsound_refutations"] == 0 == int(analysis["h1"]["unsound_refutations"]),
+         "the rule of three needs zero observed events")
+    for name, value, how in (
+        ("NegOnlyHOneExposedRuns", tex_int(total["runs_exposed"]),
+         "total.runs_exposed: runs with an applied call and a comparison"),
+        ("NegOnlyHOneExposedExecutions", tex_int(total["exposed"]),
+         "total.exposed: executions with an applied call and a comparison"),
+        ("NegOnlyHOneExposedBoundRun", tex_sigfigs(3 / total["runs_exposed"], 2),
+         "rule of three over the exposed runs"),
+        ("NegOnlyHOneExposedBound", tex_sigfigs(3 / total["exposed"], 2),
+         "rule of three over the exposed executions"),
+    ):
+        macro(name, value, exposure_path, how)
+
+    # --- the two crash points the closer-baseline session left out -----------
+    crashed = [r for r in rows if r["regime"] == CRASHED_REGIME]
+    aep = [r for r in crashed if r["system"] == "AEP_FULL"]
+
+    def ambiguous(classes: Iterable[str], points: Iterable[str] | None = None
+                  ) -> tuple[int, int]:
+        chosen = [r for r in aep if r["response_class"] in classes
+                  and (points is None or r["crash_point"] in points)]
+        return (sum(r["outcome_class"] == "DECLARED_AMBIGUOUS" for r in chosen),
+                len(chosen))
+
+    unsent = {c: ambiguous([c], UNSENT_CRASH_POINTS) for c in RESPONSE_ORDER}
+    sizes = {n for _, n in unsent.values()}
+    need(len(sizes) == 1, "the prose gives one denominator for the three classes")
+    need(all(int(r["applied_effects"]) == 0 for r in aep
+             if r["crash_point"] in UNSENT_CRASH_POINTS),
+         "the prose says that no call was sent at these two points")
+    macro("UnsentN", tex_int(sizes.pop()), matrix_executions,
+          "AEP_FULL, crashed at the two points with an intent and no call, per class")
+    for suffix, response in zip(("Auth", "PosOnly", "None"), RESPONSE_ORDER):
+        macro(f"UnsentAmb{suffix}", tex_int(unsent[response][0]), matrix_executions,
+              f"the same, {response}, declared ambiguous")
+    k, n = ambiguous(RESPONSE_ORDER[:2])
+    macro("AepAmbAnsweredSix", tex_fixed(100 * k / n, 1), matrix_executions,
+          f"AEP_FULL ambiguous on AUTH and POS-ONLY over all six points: {k}/{n}, "
+          "percent")
+    k, _ = ambiguous(RESPONSE_ORDER, ["after_intent_before_barrier"])
+    macro("UnauthorizedAmb", tex_int(k), matrix_executions,
+          "AEP_FULL declared ambiguous at after_intent_before_barrier, where no "
+          "authorization had been written, all classes")
+
+    # --- lost effects pooled as Table 1 pools them ---------------------------
+    for name, system in (("BzeroLostPooled", "B0_NAIVE_RETRY"),
+                         ("BfourLostPooled", "B4_DURABLE_WORKFLOW")):
+        chosen = pooled_rows(r for r in crashed if r["system"] == system)
+        lost = sum(int(r["lost_effect"]) for r in chosen)
+        macro(name, rate(lost, len(chosen)), matrix_executions,
+              f"{system}, crashed, Table 1's crash points: {lost}/{len(chosen)}")
+
+    # --- the exact bound on the zero counts ----------------------------------
+    clusters = {len({r["run_id"] for r in crashed if r["system"] == s})
+                for s in ("AEP_FULL", "B3_INTENT_NO_BARRIER")}
+    need(len(clusters) == 1, "AEP_FULL and B3 have different numbers of runs")
+    macro("AblationZeroExactRun", tex_fixed(100 * exact_zero_upper(clusters.pop()), 2),
+          matrix_executions,
+          "one-sided exact 95% upper bound on 0 of the run clusters, percent")
+    return out
+
+
 def emit_n1_numbers(
     out: Path,
     analysis_path: Path = N1_ANALYSIS,
@@ -5551,6 +5677,7 @@ def emit_n1_numbers(
     always_loss: Path = ALWAYS_LOSS,
     reviewer_baselines: Path = REVIEWER_BASELINES,
     completion: Path = COMPLETION,
+    n1_exposure: Path = N1_EXPOSURE,
 ) -> None:
     """Write ``numbers-n1.tex``. See the block comments above ``N1_ROOT``
     and above ``MATRIX_PLAN_DUMP`` (phase 71, which appends to this file
@@ -5579,6 +5706,7 @@ def emit_n1_numbers(
         "%          reports/record-loss-v5-analysis-2026-12-28.json,",
         "%          reports/reviewer-baselines-analysis-2026-12-28.json,",
         "%          reports/completion-by-system-2026-12-28.json,",
+        "%          reports/n1-exposure-count-2026-12-29.json (post hoc count),",
         "%          and two latency-and-throughput.csv files, fifteen runs per arm",
         "% Each macro carries the file, filter and arithmetic behind it, and the",
         "% docs/41 item (or phase-69/phase-70 bullet) it answers.",
@@ -5599,7 +5727,9 @@ def emit_n1_numbers(
                         ) + always_loss_macros(
                             always_loss
                         ) + reviewer_baseline_macros(
-                            reviewer_baselines, completion):
+                            reviewer_baselines, completion
+                        ) + review_macros(
+                            analysis_path, n1_exposure, matrix_executions):
         lines.extend(f"% {line}" for line in provenance)
         lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
         lines.append("")
@@ -5733,6 +5863,8 @@ def main() -> int:
                         help="analyse_reviewer_baselines.py JSON")
     parser.add_argument("--completion", type=Path, default=COMPLETION,
                         help="completion_by_system.py JSON")
+    parser.add_argument("--n1-exposure", type=Path, default=N1_EXPOSURE,
+                        help="count_n1_exposure.py JSON (post hoc count)")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -5838,6 +5970,7 @@ def main() -> int:
         always_loss=arguments.always_loss,
         reviewer_baselines=arguments.reviewer_baselines,
         completion=arguments.completion,
+        n1_exposure=arguments.n1_exposure,
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")

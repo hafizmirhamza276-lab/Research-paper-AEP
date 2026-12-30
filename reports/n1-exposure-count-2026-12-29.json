@@ -1,0 +1,70 @@
+{
+  "schema": "aep.n1-exposure/1",
+  "selection": "arm NEGATIVE_ONLY_READBACK, q = 0, both foreign-writer rates",
+  "exposed_means": "a call was applied and recovery compared a0 with a1",
+  "total": {
+    "runs": 180,
+    "executions": 1800,
+    "applied": 864,
+    "compared": 1252,
+    "exposed": 616,
+    "runs_exposed": 83,
+    "unsound_refutations": 0
+  },
+  "by_crash_point": {
+    "before_intent_write": {
+      "runs": 30,
+      "executions": 300,
+      "applied": 0,
+      "compared": 0,
+      "exposed": 0,
+      "runs_exposed": 0,
+      "unsound_refutations": 0
+    },
+    "after_intent_before_barrier": {
+      "runs": 30,
+      "executions": 300,
+      "applied": 0,
+      "compared": 300,
+      "exposed": 0,
+      "runs_exposed": 0,
+      "unsound_refutations": 0
+    },
+    "after_barrier_before_dispatch": {
+      "runs": 30,
+      "executions": 300,
+      "applied": 0,
+      "compared": 300,
+      "exposed": 0,
+      "runs_exposed": 0,
+      "unsound_refutations": 0
+    },
+    "mid_dispatch": {
+      "runs": 30,
+      "executions": 300,
+      "applied": 290,
+      "compared": 300,
+      "exposed": 290,
+      "runs_exposed": 30,
+      "unsound_refutations": 0
+    },
+    "after_response_before_resolution": {
+      "runs": 30,
+      "executions": 300,
+      "applied": 285,
+      "compared": 300,
+      "exposed": 285,
+      "runs_exposed": 30,
+      "unsound_refutations": 0
+    },
+    "after_resolution_before_barrier": {
+      "runs": 30,
+      "executions": 300,
+      "applied": 289,
+      "compared": 52,
+      "exposed": 41,
+      "runs_exposed": 23,
+      "unsound_refutations": 0
+    }
+  }
+}

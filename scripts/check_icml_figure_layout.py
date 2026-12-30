@@ -98,6 +98,7 @@ label whose margin ring carries a foreign stroke.
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -235,15 +236,18 @@ FIG2_REQUIRED: tuple[str, ...] = (
     "DETECTION:", "PREVENTION:", "Recovery", "before_intent_write",
     "mid_dispatch",
 )
-# pdftotext takes a line's height from the font descriptor, and the descriptor
-# matplotlib writes for TeX Gyre Termes is taller than the glyphs: measured at
-# 300 dpi on this figure, ink lies within 0.28..0.92 of the box. Untrimmed, lines
-# 2.5 pt apart are reported as overlapping. The bounds below keep a margin on
-# the measured ones; the 1.0 pt threshold is the same for every figure.
-FIG2_INK: tuple[float, float] = (0.26, 0.94)
+# pdftotext takes a line's height from the font descriptor, which is taller than
+# the glyphs. Phase 110 set the figure in Type 1 Nimbus Roman and measured it
+# again at 300 dpi: ink lies within 0.17..0.945 of the box (it was 0.28..0.92 for
+# TeX Gyre Termes, whose box is taller). With the old bounds the ring of a label
+# cut the tops of its own letters. The bounds below keep a margin on the
+# measured ones; the thresholds have not changed.
+FIG2_INK: tuple[float, float] = (0.16, 0.95)
 # Right edge of the icml2027 text block: 0.75 in margin on an 8.5 in page is
 # 612 - 54 = 558 at most; the style centres 487.8 pt, which ends at 542.
 TEXT_RIGHT_PT: float = 543.5
+#: A review-mode line number in the left margin.
+LINE_NUMBER = re.compile(r"\d{3,4}")
 
 
 @dataclass(frozen=True)
@@ -290,14 +294,28 @@ def _parse_bbox_layout(pdf: Path) -> dict[int, list[Line]]:
         for flow_idx, flow in enumerate(page.iter(f"{{{NS['x']}}}flow")):
             for block_idx, block in enumerate(flow.iter(f"{{{NS['x']}}}block")):
                 for raw in block.iter(f"{{{NS['x']}}}line"):
-                    words = [w.text or "" for w in raw.iter(f"{{{NS['x']}}}word")]
+                    words = list(raw.iter(f"{{{NS['x']}}}word"))
+                    box = raw
+                    # Phase 110. Review mode numbers the lines in the margin,
+                    # and pdftotext can join a number to the text beside it
+                    # ("1613 Figure 4."), which hid a caption. Drop it, as
+                    # check_icml_pages.py does; a line that is only a number
+                    # stays, and the callers skip it by position.
+                    text = [w for w in words
+                            if not (LINE_NUMBER.fullmatch(w.text or "")
+                                    and float(w.get("xMax")) < 48)]
+                    if text and len(text) < len(words):
+                        words = text
+                        box = {f: str(pick(float(w.get(f)) for w in words))
+                               for f, pick in (("xMin", min), ("yMin", min),
+                                               ("xMax", max), ("yMax", max))}
                     lines.append(
                         Line(
-                            xMin=float(raw.get("xMin")),
-                            yMin=float(raw.get("yMin")),
-                            xMax=float(raw.get("xMax")),
-                            yMax=float(raw.get("yMax")),
-                            text=" ".join(words),
+                            xMin=float(box.get("xMin")),
+                            yMin=float(box.get("yMin")),
+                            xMax=float(box.get("xMax")),
+                            yMax=float(box.get("yMax")),
+                            text=" ".join(w.text or "" for w in words),
                             flow=flow_idx,
                             block=block_idx,
                         )

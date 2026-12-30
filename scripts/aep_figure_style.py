@@ -34,6 +34,12 @@ embedding, no Type 3 bitmaps); the figure call sets
 ``metadata={...}`` with empty DocInfo. Font-path leakage (which the
 anonymity gate would catch) is verified in the companion test.
 
+Type 1 fonts (phase 110): ``savefig_pdf`` sets the text with LaTeX
+(``mathptmx``, the paper's own Times face), so the figure carries Type 1
+fonts only, as the ICML format asks. ``apply_style(..., tex=False)`` or a
+machine without ``latex`` gives the earlier OpenType embedding, which the
+next note describes.
+
 CID warning note: with TeX Gyre Termes (an OpenType-CFF font) matplotlib
 emits a ``CID Type 0C (OT)`` descriptor, which pdffonts labels as a
 "Mismatch between font type and embedded font file" syntax warning.
@@ -44,6 +50,9 @@ body font. Kept as-is per the design brief, documented in docs/42.
 """
 
 from __future__ import annotations
+
+import re
+import shutil
 
 
 #: Okabe--Ito 8-colour palette (Okabe & Ito 2008). Colour-blind-safe,
@@ -128,7 +137,7 @@ MIN_PT: float = 7.0
 PREVIEW_DPI: int = 150
 
 
-def apply_style(*, hashsalt: str) -> None:
+def apply_style(*, hashsalt: str, tex: bool = True) -> None:
     """Apply the ICML figure style to ``matplotlib.rcParams``.
 
     Parameters
@@ -189,6 +198,45 @@ def apply_style(*, hashsalt: str) -> None:
     # changes elsewhere in the process.
     rc["svg.hashsalt"] = hashsalt
 
+    # -- Type 1 text ----------------------------------------------
+    rc["text.usetex"] = tex and tex_available()
+    rc["text.latex.preamble"] = r"\usepackage[T1]{fontenc}\usepackage{mathptmx}"
+
+
+def tex_available() -> bool:
+    """Whether matplotlib's usetex path can run here."""
+    return all(shutil.which(tool) for tool in ("latex", "kpsewhich"))
+
+
+def tex_line(line: str, weight: object, style: str) -> str:
+    """One line of label text as LaTeX. Text inside ``$...$`` is left alone.
+
+    With usetex matplotlib ignores ``weight`` and ``style``, so both are
+    written into the string.
+    """
+    parts = line.split("$")
+    for i in range(0, len(parts), 2):          # outside math
+        parts[i] = re.sub(r"([_%#&])", r"\\\1", parts[i])
+    out = "$".join(parts)
+    if weight == "bold":
+        out = rf"\textbf{{{out}}}"
+    if style == "italic":
+        out = rf"\textit{{{out}}}"
+    # Every line gets the same height and depth, so a centered label does not
+    # move with its descenders.
+    return r"\strut " + out
+
+
+def _tex_labels(figure) -> None:
+    from matplotlib.text import Text
+
+    for label in figure.findobj(Text):
+        text = label.get_text()
+        if label.get_usetex() and text and "\\" not in text:
+            label.set_text("\n".join(
+                tex_line(line, label.get_weight(), label.get_style())
+                for line in text.split("\n")))
+
 
 #: The empty-DocInfo dict matplotlib writes when passed as ``metadata=``.
 #: ``CreationDate`` and ``ModDate`` as ``None`` force omission; every
@@ -216,6 +264,7 @@ def savefig_pdf(figure, path) -> None:
     the ``metadata=`` dict does not drift across generators.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
+    _tex_labels(figure)
     figure.savefig(path, format="pdf", metadata=EMPTY_PDF_METADATA)
 
 

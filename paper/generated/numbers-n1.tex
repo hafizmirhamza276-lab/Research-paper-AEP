@@ -18,6 +18,7 @@
 %          reports/record-loss-v5-analysis-2026-12-28.json,
 %          reports/reviewer-baselines-analysis-2026-12-28.json,
 %          reports/completion-by-system-2026-12-28.json,
+%          reports/n1-exposure-count-2026-12-29.json (post hoc count),
 %          and two latency-and-throughput.csv files, fifteen runs per arm
 % Each macro carries the file, filter and arithmetic behind it, and the
 % docs/41 item (or phase-69/phase-70 bullet) it answers.
@@ -813,3 +814,71 @@
 % completion-by-system-2026-12-28.json | crash-free cell of 10 September, executions per system
 % phase 108; registered in phase-report-107-reviewer-baselines-prediction
 \newcommand{\EarlierFreeN}{150}
+
+% experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json | declared ambiguity over ALL executions, arm NO_READBACK, q=0, rho=0; C minus N is the registered removed share
+% phase 110, external review
+\newcommand{\NegOnlyHTwoAmbC}{0.690}
+
+% experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json | declared ambiguity over ALL executions, arm NEGATIVE_ONLY_READBACK, q=0, rho=0; C minus N is the registered removed share
+% phase 110, external review
+\newcommand{\NegOnlyHTwoAmbN}{0.339}
+
+% experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json | declared ambiguity over ALL executions, arm NO_READBACK, q=0, rho=0.033333; C minus N is the registered removed share
+% phase 110, external review
+\newcommand{\NegOnlyHTwoPrimeAmbC}{0.701}
+
+% experiments/results/n1-negative-only-2026-12-15/analysis/n1-analysis.json | declared ambiguity over ALL executions, arm NEGATIVE_ONLY_READBACK, q=0, rho=0.033333; C minus N is the registered removed share
+% phase 110, external review
+\newcommand{\NegOnlyHTwoPrimeAmbN}{0.566}
+
+% reports/n1-exposure-count-2026-12-29.json | total.runs_exposed: runs with an applied call and a comparison
+% phase 110, external review
+\newcommand{\NegOnlyHOneExposedRuns}{83}
+
+% reports/n1-exposure-count-2026-12-29.json | total.exposed: executions with an applied call and a comparison
+% phase 110, external review
+\newcommand{\NegOnlyHOneExposedExecutions}{616}
+
+% reports/n1-exposure-count-2026-12-29.json | rule of three over the exposed runs
+% phase 110, external review
+\newcommand{\NegOnlyHOneExposedBoundRun}{0.036}
+
+% reports/n1-exposure-count-2026-12-29.json | rule of three over the exposed executions
+% phase 110, external review
+\newcommand{\NegOnlyHOneExposedBound}{0.0049}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed at the two points with an intent and no call, per class
+% phase 110, external review
+\newcommand{\UnsentN}{60}
+
+% experiments/results/matrix/analysis/per-execution.csv | the same, AUTHORITATIVE_READBACK, declared ambiguous
+% phase 110, external review
+\newcommand{\UnsentAmbAuth}{0}
+
+% experiments/results/matrix/analysis/per-execution.csv | the same, POSITIVE_ONLY_READBACK, declared ambiguous
+% phase 110, external review
+\newcommand{\UnsentAmbPosOnly}{60}
+
+% experiments/results/matrix/analysis/per-execution.csv | the same, NO_READBACK, declared ambiguous
+% phase 110, external review
+\newcommand{\UnsentAmbNone}{60}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL ambiguous on AUTH and POS-ONLY over all six points: 63/360, percent
+% phase 110, external review
+\newcommand{\AepAmbAnsweredSix}{17.5}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL declared ambiguous at after_intent_before_barrier, where no authorization had been written, all classes
+% phase 110, external review
+\newcommand{\UnauthorizedAmb}{60}
+
+% experiments/results/matrix/analysis/per-execution.csv | B0_NAIVE_RETRY, crashed, Table 1's crash points: 5/360
+% phase 110, external review
+\newcommand{\BzeroLostPooled}{0.0139}
+
+% experiments/results/matrix/analysis/per-execution.csv | B4_DURABLE_WORKFLOW, crashed, Table 1's crash points: 4/450
+% phase 110, external review
+\newcommand{\BfourLostPooled}{0.0089}
+
+% experiments/results/matrix/analysis/per-execution.csv | one-sided exact 95% upper bound on 0 of the run clusters, percent
+% phase 110, external review
+\newcommand{\AblationZeroExactRun}{5.40}

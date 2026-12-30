@@ -37,7 +37,7 @@
 
 The first sections of this appendix hold material referenced from the main
 paper but not required to follow its argument: the probe detail behind one negative result, the
-per-session tables of the uncontrolled hard-Redis-kill cell, the enumerated
+original uncontrolled hard-Redis-kill cell and its session-level analysis, the enumerated
 coverage gaps of the fault-injection matrix, and the measurement incidents found
 during collection.
 
@@ -100,7 +100,9 @@ idempotence, an idempotency key, transaction enrollment, or compensation. The
 rows are not ordered by guarantee strength; they expose different residuals when
 their stated assumptions fail. The column on \emph{unknown} is our reading of
 each design. Several rows can report it, and AEP is one of them; what differs is
-what the endpoint must supply first.}
+what the endpoint must supply first. AEP needs none of the four kinds of cooperation, but it
+is not free of requirements: the class declared for the endpoint must be true, its evidence
+fresh, and calls must settle within a known bound.}
 \label{supp:tab:related}
 \small
 \renewcommand{\arraystretch}{1.08}
@@ -165,6 +167,19 @@ The two histories are identical in everything durable, so no amount of reasoning
 over the store separates them, and failing closed is the correct behavior given
 what recovery can observe.
 
+\paragraph{What recovery leaves unread} One case is different. After a crash at
+\path{after_intent_before_barrier} the dispatch authorization was never written, while after
+every later crash it was. Under worker crashes, its absence would therefore show that no call
+was sent. Recovery does not use this. It reads the intent alone, and the authorization
+is a separate key that expires after one dispatch window, so it is normally gone, written or
+not, by the time an intent is eligible for recovery. A protocol that kept the authorization as
+long as the intent and read it could refute at that crash point without a third barrier.
+AEP-full declared \UnauthorizedAmb{} such executions ambiguous in the matrix. That ambiguity is
+the protocol's and not the endpoint's. The authorization is not itself confirmed by a barrier, so the inference
+would not hold if Redis could lose the key. At
+\texttt{after\_barrier\_before\_dispatch} the authorization exists and says nothing about
+transmission; the argument above stands there.
+
 \paragraph{What closing it would cost} A third durable barrier immediately
 before transmission would split the two cases and let recovery refute the
 earlier one. A missing third record would show that transmission never began,
@@ -181,11 +196,11 @@ basis on which to recommend it either way.
 \section{The uncontrolled hard-Redis-kill cell, per session}
 \label{supp:uncontrolled}
 
-\Cref{app:eval-uncontrolled} keeps the replication claim and its direction,
-and points here for the per-session tables. No part of the paper's argument
-depends on this section: the controlled fault carries the result, and
-this cell is retained as the replication that agrees in direction at a magnitude
-the uncontrolled injector sets.
+\Cref{app:eval-uncontrolled} states the direction of this result and points here for the
+table of the original session and for the analysis over the later ones. No part of the paper's
+argument depends on this section: the controlled fault carries the result. The original
+session came first. \ReplicationSessions{} later sessions repeat it and agree with it in
+direction, at a magnitude the uncontrolled injector sets.
 
 \begin{table}[h]
 \centering
@@ -208,7 +223,7 @@ B3 (no barrier) & \BthreeKillRuns{} & \BthreeKillApplied{} & \BthreeUnwantedRate
 \end{table}
 
 \paragraph{The magnitude moves across sessions} The cell was re-collected
-\ReplicationSessions{} further times under an identical configuration (same
+\ReplicationSessions{} further times under an identical recorded configuration (same
 cell identity hash, same per-run seed, same pinned Redis image) for
 \ReplicationRuns{} executions per arm. AEP-full's unwanted-applied count ranged
 \ReplicationAepMin{}--\ReplicationAepMax{} out of \AepKillRuns{}; B3 recorded
@@ -249,8 +264,8 @@ replications, a difference no run configuration records, so we report it
 separately: it agrees in direction at \KillLatencyOrigDiff{}\,ms over
 \KillLatencyOrigN{} runs ($p = \KillLatencyOrigP{}$), with its own control at
 \KillLatencyBthreeOrigDiff{}\,ms ($p = \KillLatencyBthreeOrigP{}$,
-$n = \KillLatencyBthreeOrigN{}$). \textbf{It is one session: it pools nothing,
-and it replicates nothing.}
+$n = \KillLatencyBthreeOrigN{}$). It is the one session that the others repeat, and it is
+pooled with none of them.
 
 \section{Coverage of the fault-injection matrix}
 \label{supp:coverage}
@@ -351,8 +366,8 @@ since been closed and are recorded here with what closing them changed:
       \texttt{mid\_dispatch} for every system in the matrix, under real
       \texttt{SIGKILL} (\PthirtyRuns{} runs over \PthirtyExecutions{}
       executions), and the collection is in the artifact. What has not
-      changed is the reporting: every rate quoted in this paper still comes
-      from either an all-crash or a no-crash regime, so the intermediate
+      changed is the reporting: apart from the two rates quoted below, every rate in this
+      paper comes from either an all-crash or a no-crash regime, so the intermediate
       regime is evidence a reader can inspect rather than a column in a
       table here.
 
@@ -366,7 +381,11 @@ since been closed and are recorded here with what closing them changed:
       \PthirtyBfourCrashed{}. Both violations sit in the frozen crash-free
       arm, where that rate is \PthirtyPzeroEvents{} event in
       \PthirtyPzeroExecs{} executions (a single observation, not a regime
-      interaction).
+      interaction). This tally pools every crash point collected, as it was registered.
+      \Cref{tab:outcomes} leaves out the baselines'
+      \path{after_barrier_before_dispatch} cells (\cref{app:eval-setup}). Pooled its way,
+      over the three classes, the all-crash rates are \BzeroLostPooled{} for B0 and
+      \BfourLostPooled{} for B4, and both stay exceptions.
       % The tally and both exception rows are generated:
       % scripts/paper_tables.py pools each regime over crash points and
       % capability classes, within a regime and never across them, from
@@ -514,7 +533,7 @@ so \texttt{WAITAOF} has nothing left to wait for.
 % latency-and-throughput.csv and per-execution.csv, same bootstrap as above.
 
 \textbf{That is the measurement this section turns on.} The barrier does not
-become cheap under \texttt{always}; it costs nothing, and the
+become cheap under \texttt{always}; its cost there cannot be told from zero, and the
 \BarrierCostFifteen{}\,ms it costs under \texttt{everysec} is therefore the
 price of the fsync boundary rather than of the barrier. A protocol step under
 \texttt{everysec} waits for the next scheduled flush, and there are two of
@@ -525,8 +544,8 @@ The sign is not a puzzle to explain away. The two medians it separates are
 \BthreeAlwaysFortyFiveMedian{}\,ms without it, on a two-second call; the gap
 between them is noise around a mechanism that is doing no waiting. This arm was
 pre-registered with the interval's exclusion of zero explicitly ruled out as an
-acceptance criterion, because a mechanism with nothing to wait for should cost
-nothing and a measurement of nothing lands on either side of it.
+acceptance criterion, because a mechanism with nothing to wait for should add almost
+nothing, and a measurement of almost nothing lands on either side of zero.
 % generated/numbers.tex | fsync-always-2026-09-14/analysis/
 % latency-and-throughput.csv, step_latency_ms_median per system.
 
@@ -547,8 +566,7 @@ executions. Under \texttt{everysec} the barrier costs
 under \texttt{always} it is \BarrierCostAlwaysFortyFive{}\,ms,
 [\BarrierCostAlwaysFortyFiveLow{}, \BarrierCostAlwaysFortyFiveHigh{}]. The first
 excludes zero by a wide margin and the second contains it, which is the whole
-of the claim: the policy decides whether the barrier is expensive, and the
-barrier itself is not.
+of the claim: the policy decides whether the barrier is expensive.
 
 \paragraph{B3-mode: the barrier removed entirely} Not a baseline we are beating
 but a supported configuration of the same implementation, licensed by the detection result where the four conditions of \cref{sec:eval-detection} hold. What it pays over a system with no protocol at all
@@ -557,7 +575,7 @@ is not resolvable from zero at fifteen runs per arm
 [\ProtocolMinusBarrierFifteenLow{}, \ProtocolMinusBarrierFifteenHigh{}]). On the detection metrics, pooled across capability
 classes, we observe no difference between it and AEP-full, supported by a bound
 rather than a test: both the undetected-duplicate and lost-effect rates lie in
-$[0,\AblationZeroUpperRun{}\%]$ at joint coverage of at least 80\%, which is
+$[0,\AblationZeroExactRun{}\%]$ at joint coverage of at least 80\%, which is
 four simultaneous bounds rather than two, and the
 declared-ambiguity difference lies inside the $\pm\BthreeVsAepAmbMargin{}$
 percentage-point margin \cref{sec:eval-detection} states as a post hoc
@@ -584,7 +602,8 @@ Redis disk fails. Under the fault of \cref{sec:eval-recordloss} it lost
 \AlwaysLossLost{} of \AlwaysLossN{} effects, because Redis exited instead of accepting
 the intent (\cref{app:eval-always}). In our crash-free cells, which are separate
 sessions, its median step took \StepBthreeAlways{}\,s, against \StepAepEverysec{}\,s for
-AEP-full with \texttt{everysec}. The price is elsewhere: \texttt{always} syncs every
+AEP-full with \texttt{everysec}. Both are from the fifteen-run cells, and
+\cref{tab:deployment} is from the three-run cells, so its medians differ slightly. The price is elsewhere: \texttt{always} syncs every
 write of every client, and a failed sync ends Redis for all of them.
 
 \textbf{So the question a deployment answers is not ``can we afford AEP'' but
@@ -762,6 +781,13 @@ AEP intent on the same aggregate, enters only through S1, which lets it raise
 the aggregate and nothing else. And $a_1 < a_0$ is a detector: under S1 and S5,
 $a_1 \ge a_0$, so observing the opposite proves that an assumption failed, and
 the rule escalates rather than refutes.
+
+Not every part of S3 is used. The proof needs that $a_0$ was read before the call was sent
+($\tau_0 < \sigma$) and is not above $A(\tau_0)$; it does not need the baseline to be
+durable. If the baseline is not durable and is lost, recovery has no record to compare. The
+result is then a lost record and not a wrong refutation, which is the subject of
+\cref{sec:eval-recordloss}. The model checker agrees: with S3 removed it found no unsound
+refutation (\cref{tab:negonly-boundary}).
 
 \textbf{Proposition 2 (tightness).} \emph{Assume S0--S5, and that foreign
 writers may raise the aggregate by any positive amount. For every unresolved
@@ -1010,6 +1036,10 @@ were declared in the pre-registration, before collection:
       arriving during a tick lands at its end.
 \end{itemize}
 
+\paragraph{The removed share} This is the registered name for arm~C's rate of declared
+ambiguity minus arm~N's, each over all executions of the arm. It is a difference of two rates,
+in units of all executions, and not a share of arm~C's declared ambiguity.
+
 \paragraph{Refutation conditions} H1 is refuted by any unsound refutation,
 undetected duplicate or lost effect in arm~N at $q=0$. H2 is refuted if any
 arm-N execution at the two pre-dispatch crash points stays ambiguous with no
@@ -1053,7 +1083,7 @@ restarted unexpectedly, and all \NegOnlyRunsSettled{} runs settled.
 Foreign writes cost the class refutations and never soundness. A
 foreign increment inside the window raises $a_1$ above $a_0$, so an execution
 the class would have refuted stays ambiguous. Without foreign writers, almost all of
-the share that arm~N removed comes from the two crash points before dispatch
+the ambiguity that arm~N removed comes from the two crash points before dispatch
 (\cref{tab:crashpoints}). This subsection
 derives how many refutations are left, and then compares the result with the N1
 data. The derivation is ours and uses no data. The comparison is exploratory and
@@ -1112,7 +1142,7 @@ execution's own pair of read times. No hypothesis, interval or refutation
 condition was registered for this comparison, and it changes none of the four
 verdicts. The pre-registration did contain a pooled point prediction of this form
 for the removed share, marked as reported and not deciding. With the
-measured windows it comes to \NegOnlyLawRegisteredPoint{}, against a measured
+measured windows it comes to \NegOnlyLawRegisteredPoint{}, against a measured removed
 share of \NegOnlyHTwoPrimeShare{}. The
 intervals, the split by crash point as a comparison, the tick correction and the
 diagnosis below were all added after we had seen the data.
@@ -1292,7 +1322,8 @@ else, reaches the same corner under the four conditions of
 not what buys declared ambiguity (\cref{sec:eval-detection} measures the
 ablation), and \cref{sec:eval-prevention} isolates what it does buy. A false
 success has no column because no system here recorded one
-(\cref{app:eval-false-success}).}
+(\cref{app:eval-false-success}). \emph{Rarely}: the matrix has a few lost effects for these
+systems (\cref{tab:outcomes}), each in an execution that also duplicated an effect.}
 \label{tab:trilemma}
 \small
 \renewcommand{\arraystretch}{1.08}
@@ -1302,10 +1333,10 @@ success has no column because no system here recorded one
  & \shortstack{\emph{lost}\\\emph{effect}}
  & \shortstack{\emph{declared}\\\emph{ambiguity}} \\
 \midrule
-B0 naive retry            & \textbf{yes} & --- & no \\
-B1 lease-only             & \textbf{yes} & --- & no \\
-B2 CAS-only               & \textbf{yes} & --- & no \\
-B4 durable, max attempts $\infty$  & \textbf{yes} & --- & no \\
+B0 naive retry            & \textbf{yes} & rarely & no \\
+B1 lease-only             & \textbf{yes} & rarely & no \\
+B2 CAS-only               & \textbf{yes} & rarely & no \\
+B4 durable, max attempts $\infty$  & \textbf{yes} & rarely & no \\
 B4b durable, max attempts $=1$     & no & \textbf{yes} & no \\
 B4c B4b, records ``unknown''       & no & no & \textbf{yes} \\
 B4r B4, reads back first           & \textbf{on \textsc{none}} & no & no \\
@@ -1330,8 +1361,7 @@ artifact, which states every claim below with a citation to the enforcing
 code by file and line. The citations, not the claims, are checked in CI: a script fails the build if a
 cited path stops existing or a cited line falls outside its file. That check
 proves the citation ranges are valid, not that the semantics are right. The
-semantic evidence is the per-property regression tests named in
-\cref{sec:protocol}.
+semantic evidence is the artifact's regression tests for each property.
 
 \subsection{Clocks}
 \label{sec:model-clocks}
@@ -1382,8 +1412,9 @@ later than the position named here, and \cref{app:eval-setup} states what was
 delivered instead.}
 \label{tab:crashpoints}
 \small
+\setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.46\columnwidth}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\columnwidth}{@{}>{\scriptsize}l>{\raggedright\arraybackslash}X@{}}
 \toprule
 Crash point & State when the worker dies \\
 \midrule
@@ -1415,7 +1446,7 @@ Exactly-once external execution
   & Redis and a legacy provider share no transaction coordinator. The
     protocol converts this into declared ambiguity. \\
 Duplicate \emph{prevention}
-  & AEP prevents \emph{automatic} duplicates. An effect the provider already
+  & AEP blocks \emph{automatic} re-sends within one execution. An effect the provider already
     accepted cannot be recalled. \\
 HA, consensus, split-brain immunity
   & Single instance; the lock is a lease~\cite{gray1989leases}. This is also
@@ -1448,12 +1479,12 @@ Blocking a repeat under a new execution
     (\cref{tab:negonly-boundary,app:eval-n1-h3}) and must not be declared:
     declare it \textsc{no-readback}. \\
 A production-rate benefit
-  & The removed share of \cref{sec:eval-n1} is pooled equally over crash
+  & The fall in ambiguity in \cref{sec:eval-n1} is pooled equally over crash
     points with every execution killed: a design quantity, not an expected
     reduction in deployment. Foreign writers reduce it. \\
 A measured duplicate from an unsound refutation
   & Nothing retries after a refutation in the harness, so an unsound
-    refutation is observed as a lost effect; it \emph{would authorise a
+    refutation is observed as a lost effect; it \emph{would authorize a
     duplicate} on a retrying caller, and no duplicate rate is claimed. \\
 Liveness with foreign writers
   & Argued, not model-checked: the class's liveness configuration has no
@@ -1867,6 +1898,10 @@ non-monotone aggregate (S1)  & no lost effect \\
 \end{tabular}
 \end{table}
 
+The S3 row is of another kind than the other three. What fails there is the order of the
+barrier and the call, and TLC found no unsound refutation, so its counterexample shows an
+undurable baseline and not that Proposition~1 needs a durable one.
+
 The stale and wrong-aggregate configurations check the duplicate horn: in
 their counterexample an applied call is refuted, and the model, unlike the
 harness of \cref{sec:eval-n1}, then lets the step run again, so a second effect
@@ -1967,9 +2002,9 @@ gate scripts and artifact metadata, while the number of tests exercising the
 write-ahead path was close to unchanged; a reader who reads a doubled test
 count as a doubled protocol guarantee would be wrong. The evidence for the
 protocol's behavior under faults is \cref{sec:evaluation}. The harness also
-found three defects the suite had missed, discussed in \cref{app:threats-internal}
-because two of them would have biased results in AEP's favor had they gone
-unnoticed.
+found three defects the suite had missed, discussed in \cref{app:threats-internal}. One
+would have inflated counts. The other two made a baseline look better than it is, and so
+would have biased results against AEP.
 
 \paragraph{Reproducibility} The environment is locked by a resolved dependency
 lockfile, the
@@ -2002,8 +2037,8 @@ The evaluation asks five research questions.
 \label{app:eval-setup}
 % Moved from the "Faults" paragraph of Section 6 (follows its sentence on
 % the provider's own duplicates).
-One code path in the runner applies the provider's fault
-configuration to every run, which means it holds in every regime below,
+The faults have two sources. The first is the provider. One code path in the runner
+applies its fault configuration to every run, which means it holds in every regime below,
 including the crash-free one.
 
 The oracle's SQLite ledger runs in WAL mode with \texttt{synchronous=FULL} and one
@@ -2033,11 +2068,11 @@ is excluded from AEP-full or B3, whose kill at that position was immediate.
 The position itself was re-collected at the intended instant, and
 \cref{sec:eval-abd} reports it as a separate session.
 
-The second source is the worker. Workers are separate OS processes killed with
+The second source is a process or the store's disk. Workers are separate OS processes killed with
 real \texttt{SIGKILL} at one of the six crash points of
 \cref{tab:crashpoints}. A \emph{regime} is a named crash or store fault, not a
 matrix dimension, and we report each separately because they are different
-experiments. Five are reported, and each is named here with the section that
+experiments. Six are reported, and each is named here with the section that
 reports it:
 
 \begin{itemize}
@@ -2063,10 +2098,15 @@ reports it:
       while reporting success, armed at the intent checkpoint. This is the
       fault the durability claim is defined against, and the regime that
       refuted our prediction (\cref{sec:eval-writeloss-cell}).
+\item \textbf{record loss}: no worker crash; from just before the intent is
+      written, every write to the Redis disk fails with an I/O error, and Redis is
+      then killed and restarted from the disk. It was collected later, with a harness of its own
+      (\cref{sec:eval-recordloss,app:eval-recordloss}).
 \end{itemize}
 
-A sixth regime, a $30\%$ crash probability, was collected and is in the
-artifact; no table here quotes its rates, so it is not one of the five.
+A seventh regime, a $30\%$ crash probability, was collected and is in the
+artifact. No table here quotes its rates, so it is not one of the six;
+\cref{supp:coverage} quotes two.
 
 The timeouts change how every rate below should be read. A timeout leaves the
 caller unable to say whether the effect was applied, which is the situation
@@ -2290,7 +2330,9 @@ so. AEP declares ambiguity most often exactly where its own attempt did
 nothing. That is the false-positive ambiguity
 of \cref{sec:p2}, and its direction is the whole design: in these cells the protocol's errors
 are toward saying ``I might have done something'' when it did not, never toward
-silence when it did. The cells where an effect \emph{does} typically exist,
+silence when it did. At \texttt{after\_intent\_before\_barrier} part of it could be avoided:
+recovery does not read the authorization whose absence would settle that case
+(\cref{supp:provable}). The cells where an effect \emph{does} typically exist,
 \texttt{mid\_dispatch} and \texttt{after\_response\_before\_resolution} under
 \textsc{pos-only}, show low ambiguity, because a positive read-back
 confirms the effect and the intent resolves.
@@ -2332,7 +2374,7 @@ where nothing has been sent, it falls back to the timeout background of
 \centering
 \includegraphics[width=\textwidth]{figures/icml-fig-crashpoint-heatmap.pdf}
 \caption{Undetected duplicate rate by crash point (crashed regime, pooled over
-endpoint capabilities weighted by executions). Hatched cells labelled
+endpoint capabilities weighted by executions). Hatched cells labeled
 \texttt{n/a} are excluded or not run; see the paragraph above for the per-cell
 reasons.}
 % Phase 81: ICML-specific redraw. Generated by
@@ -2463,7 +2505,9 @@ the three met a fault of the store here.
 \label{app:eval-completion}
 An execution is \emph{completed} if the ledger holds exactly one effect and the system's
 own record says it was applied. A duplicate is not a completion. The counts for the
-matrix are post hoc, from data collected earlier.
+matrix are post hoc, from data collected earlier. There, over the crash points that all
+systems share, B3 completed \EarlierDoneBthree{}\% of its executions, close to AEP-full, and
+AEP-full on \textsc{none} only \EarlierDoneAepNone{}\%.
 
 \begin{table*}[tp]
 \centering
@@ -2538,15 +2582,18 @@ are the same. What two zeros do support is a \emph{bound}. The unit for that bou
 is the run, not the execution: each arm's \BthreeVsAepN{} executions are
 \BthreeVsAepRuns{} runs of ten, and ten executions that share a run, a crash
 point and a system are not ten independent trials. The one-sided
-95\% Wilson upper confidence bound on a zero numerator over
-\BthreeVsAepRuns{} run clusters is \AblationZeroUpperRun{}\%. This is a
-one-sided bound using the 95th normal quantile; it is not the upper endpoint of
-a two-sided 95\% Wilson interval, which uses the 97.5th quantile. Each rate is
+95\% upper confidence bound on a zero numerator over
+\BthreeVsAepRuns{} run clusters is \AblationZeroExactRun{}\%. This is the exact binomial
+(Clopper--Pearson) bound. The one-sided Wilson bound, which rests on a normal
+approximation, is \AblationZeroUpperRun{}\%; with no events in so few runs it is too low
+to guarantee its nominal coverage, so we do not use it here. The runs come from different crash
+points and need not share one rate; the exact bound then holds for the mean of their
+rates. Each rate is
 individually bounded this way. Four are stated simultaneously, two metrics on
 each of the two systems, so Bonferroni gives joint coverage of at least 80\%,
 not 95\%. Under that simultaneous event every rate lies in
-$[0,\AblationZeroUpperRun{}\%]$, so each metric's difference between the arms
-is at most \AblationZeroUpperRun{} percentage points. This finite-sample bound
+$[0,\AblationZeroExactRun{}\%]$, so each metric's difference between the arms
+is at most \AblationZeroExactRun{} percentage points. This bound
 is the support for ``no observed difference'' in the two zero-event metrics;
 the corresponding Fisher values are not evidence of equivalence.
 
@@ -2752,9 +2799,9 @@ not offer it as one.
 
 \subsection{RQ2: the uncontrolled cell, and the fault after the branch point}
 \label{app:eval-uncontrolled}
-\paragraph{The uncontrolled cell replicates the direction, and is not pooled
+\paragraph{The uncontrolled cell agrees in direction, and is not pooled
 with the controlled one} The original collection used \texttt{docker kill}
-alone, and is kept as the uncontrolled replication. It is reported separately
+alone, and we keep it. It is reported separately
 rather than pooled: the two injectors have different landing distributions, and
 combining them would trade a stated limitation for an unstated confound. There
 the rate is \AepUnwantedRate{} for AEP-full against \BthreeUnwantedRate{} for B3
@@ -2784,9 +2831,9 @@ the controlled cell's \ArmASpreadMax{}-count per-class spread over
 travel with the cell and are not softened here: attributing the
 movement to kill latency did not succeed at this design's precision, and B3 is
 not the negative control its pooled counts made it appear to be, because its own session-level interval is far too wide to have contradicted the
-mechanism whatever it had done. \Cref{supp:uncontrolled} carries the
-per-session tables for both: the uncontrolled counts, the four session-level
-kill-latency differences with their intervals, and the same analysis for B3.
+mechanism whatever it had done. \Cref{supp:uncontrolled} gives the table of the
+original session, the range of the later counts, the four session-level
+kill-latency differences with their interval, and the same analysis for B3.
 The scope of the cell is one pre-acknowledgment crash point and one host, and
 the \textsc{authoritative-readback} class was subsequently collected over
 \ClassSessions{} sessions at a precision inadequate to the
@@ -3375,14 +3422,14 @@ words, and \cref{tab:n1-verdicts} gives the four verdicts.
 \begin{figure*}[tp]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/n1-outcomes}
-\caption{N1 outcomes on the mock endpoint. (a) share of arm~C's declared
-ambiguity removed by \textsc{negative-only-readback} at $\rho=0$ and
+\caption{N1 outcomes on the mock endpoint. (a) Arm~C's rate of declared ambiguity minus
+arm~N's, over all executions, at $\rho=0$ and
 $\rho=\NegOnlyForeignRate{}$ per second (95\% interval per bar), against the
 oracle's removable fraction and the pre-registered clause-(a) bound (dashed).
 (b) UNSOUND refutations by stale-read probability $q$, arm N, $\rho=0$. An
-unsound refutation \emph{would authorise a duplicate}; nothing retries in this
+unsound refutation \emph{would authorize a duplicate}; nothing retries in this
 harness, so none was measured and no duplicate rate is claimed. Mock endpoints
-only. Values from \texttt{numbers-n1.tex}; a gate fails on drift.}
+only.}
 \label{fig:n1-outcomes}
 \end{figure*}
 
@@ -3393,8 +3440,8 @@ only. Values from \texttt{numbers-n1.tex}; a gate fails on drift.}
 \centering
 \caption{The four pre-registered N1 hypotheses and their verdicts, as computed
 by the pre-registered analysis. \emph{Not refuted} is the outcome of a
-refutation condition fixed before the data, not a proof. Shares are of arm~C's
-declared ambiguity, with run-clustered bootstrap intervals.
+refutation condition fixed before the data, not a proof. The removed share is arm~C's rate of
+declared ambiguity minus arm~N's, over all executions, with a run-clustered bootstrap interval.
 \Cref{fig:n1-outcomes} plots them.}
 \label{tab:n1-verdicts}
 \small
@@ -3404,16 +3451,19 @@ Hypothesis (cells) & Result & Verdict \\
 \midrule
 H1 soundness (arm~N, $q=0$, both $\rho$)
   & \NegOnlyHOneUnsound{} unsound refutations and \NegOnlyHOneLost{} lost
-    effects in \NegOnlyHOneRuns{} runs (\NegOnlyHOneExecutions{} executions)
+    effects in \NegOnlyHOneRuns{} runs (\NegOnlyHOneExecutions{} executions);
+    \NegOnlyHOneExposedRuns{} runs (\NegOnlyHOneExposedExecutions{} executions) could have shown one
   & \NegOnlyHOneVerdict{} \\
 H2 benefit ($q=0$, $\rho=0$)
   & removed share \NegOnlyHTwoShare{}
-    [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}]; oracle's removable
+    [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}] (\NegOnlyHTwoAmbC{} to
+    \NegOnlyHTwoAmbN{}); oracle's removable
     fraction \NegOnlyHTwoOracle{}
   & \NegOnlyHTwoVerdict{} \\
 H2$'$ foreign writer ($q=0$, $\rho>0$)
   & removed share \NegOnlyHTwoPrimeShare{}
-    [\NegOnlyHTwoPrimeShareLow{}, \NegOnlyHTwoPrimeShareHigh{}];
+    [\NegOnlyHTwoPrimeShareLow{}, \NegOnlyHTwoPrimeShareHigh{}] (\NegOnlyHTwoPrimeAmbC{} to
+    \NegOnlyHTwoPrimeAmbN{});
     pre-registered bound \NegOnlyHTwoPrimeBound{}
   & \NegOnlyHTwoPrimeVerdict{} \\
 H3 boundary (arm~N, $q>0$, $\rho=0$)
@@ -3423,6 +3473,17 @@ H3 boundary (arm~N, $q>0$, $\rho=0$)
 \bottomrule
 \end{tabular}
 \end{table}
+
+\paragraph{H1: which executions could have shown an unsound refutation} A refutation can be
+unsound only if the call was applied and recovery compared both reads. An execution killed
+before its call was applied, or resolved before recovery ran, cannot show one. Of the
+\NegOnlyHOneExecutions{} executions of arm~N with fresh reads,
+\NegOnlyHOneExposedExecutions{} qualify, all at the three crash points from
+\path{mid_dispatch} on, in \NegOnlyHOneExposedRuns{} of the \NegOnlyHOneRuns{} runs. The
+rule-of-three bounds over these are \NegOnlyHOneExposedBoundRun{} per run and
+\NegOnlyHOneExposedBound{} per execution. The registration named the bound over all executions,
+\NegOnlyHOneRuleOfThree{} (over all runs, \NegOnlyHOneRuleOfThreeRun{}), which counts executions that
+carry no information about H1. We counted the exposed executions after the data, so this is post hoc.
 
 \label{app:eval-n1-h3}
 \paragraph{H3: the boundary, observed} With stale $a_1$ reads and no foreign
@@ -3554,6 +3615,13 @@ interpreted at all. What the deployed contracts add is that even cooperation is
 bounded, so a caller's obligation to reason about an unsettled effect does not
 disappear where a key exists; it shrinks to the retention window.
 
+RIFL does the server's half as a system. Each remote call carries a unique identifier, and the
+server stores a completion record durably and atomically with the call's own update, so a
+retry finds the record and gets the first result back without a second
+execution~\cite{lee2015rifl}. Records are reclaimed when the client acknowledges the result or its
+lease expires. This is exactly-once by construction, and it needs what AEP's endpoint does not
+give: a server that keeps a record per call beside the effect.
+
 \paragraph{Why not two-phase commit} The obvious objection is that atomic commit
 already solves this, so it is worth saying exactly what that would require of the
 endpoint. Under 2PC each participant durably logs its own state transitions to
@@ -3605,8 +3673,10 @@ transaction took its place~\cite{xrpl-reliable}. The pattern is ours too: a dura
 settlement bound and a monotone index. The difference is what can be searched. That
 ledger can be searched by hash and so can confirm as well as refute, while a
 \textsc{negative-only-readback} endpoint shows one number that other writers also
-move. We found no earlier treatment of that case, and claim novelty for no more
-than it.
+move. Testing an effect against state saved before the call is therefore not our idea. We
+claim only the case of one opaque aggregate that other writers also move: that it can refute
+and never confirm, and that no rule over the same evidence can refute more. We did not find
+that case in the works cited here, which is not a survey.
 
 \paragraph{Locks with intent, and the durable-orchestration line} Olive is the
 closest mechanistic antecedent. Its locks with intent durably associate code with
@@ -3694,7 +3764,7 @@ checkpoint, interrupt and resume semantics of workflow persistence layers
 proposes six properties, among them effect exactly-once, with a TLA+ reference
 semantics whose parts are proved in TLAPS and a deterministic harness that
 tests five agent frameworks at pinned releases; the harness is reported to
-distinguish the frameworks' behaviour, including a case of a gated effect
+distinguish the frameworks' behavior, including a case of a gated effect
 firing twice when two processes resume the same
 interrupt~\cite{khan2026resume}.
 % Phase 93, from the full text: Property 2 and Remark 4.
@@ -3712,7 +3782,7 @@ The ablation supplies AEP's narrower empirical delta. B3 and AEP-full share the
 pre-dispatch record and no-re-entry transition but differ on the durability
 barrier. We observe no difference in their crashed-regime detection outcomes,
 bounded by pooling the capability classes: both zero-event rates fall within
-$[0,\AblationZeroUpperRun{}\%]$ at joint coverage of at least 80\%, four
+$[0,\AblationZeroExactRun{}\%]$ at joint coverage of at least 80\%, four
 bounds rather than two (\cref{app:eval-zeros}). The Redis-kill experiment isolates a prevention
 effect, and the record-loss cell a detection effect: with the record destroyed, B3
 lost effects and AEP-full, which sent nothing, did not
@@ -3761,13 +3831,18 @@ graded against a ledger of committed effects reports twelve fault modes
 across many thousands of simulated episodes, and asks where exactly-once
 can be enforced when agents retry tool calls whose writes may already have
 happened. When an immediate read-back can reveal the outcome, the model's
-behaviour is reported mostly to decide; when the request is in flight or
+behavior is reported mostly to decide; when the request is in flight or
 delivered twice, only the tool contract --- especially idempotency keys ---
 substantially reduces duplicates, and the harness itself is reported to
 matter little; the study states that verification alone cannot
 guarantee exactly-once under late commits without a bound on in-flight
 time (S4 is where the negative-only class assumes such a bound), and agents are reported usually to declare success even after
 duplicating an effect~\cite{li2026exactlyonce}.
+One of its results cuts against reading back. Writes with no read-back path were duplicated less
+often than writes with one, because agents that could not check mostly escalated, while agents that
+could check trusted a read that missed a late or delayed effect. AEP's \textsc{authoritative}
+class has the same weakness if its evidence is not fresh or a call can land after the
+reconciliation delay (\cref{app:eval-scope}).
 % Phase 93, from the full text: Table 1 and Section 3. The older sentence said
 % that AEP addresses "the case beneath"; the study covers key-less writes too.
 Its services accept a key on some writes and none on others, and one has no
@@ -3827,8 +3902,12 @@ closest result to C1. B4c agrees with it in our setting: a workflow that declare
 does not look left more than half of its crashed executions ambiguous. It differs in what is removed: that study removes
 reconciliation or the ledger, and we remove the durability barrier. Its ambiguous
 outcome is, in its own words, an observation and not a persisted ledger state.
-\citet{wang2026safe} defines operational ambiguity after a timeout, gives an
-indistinguishability result, and runs three model families. AEP's evaluation runs
+\citet{wang2026safe} defines operational ambiguity: two histories that look the same and need
+incompatible next steps. It shows that no deterministic policy that sees only the observation is
+safe on both, and that no randomized one is safe with probability one. The way out is to show
+more evidence or to change the contract so that one next step is safe in both. Proposition~2 has
+the same form for one class: it builds the two executions from AEP's record and the aggregate.
+That work also runs three model families. AEP's evaluation runs
 none, and our separate study with two models supports no claim
 (\cref{app:agent-study}). An
 individual Internet-Draft specifies effect-intent journals and lets neither
@@ -3837,6 +3916,24 @@ reconciled~\cite{das2026recovery}; it claims no working-group adoption. The
 crashpoint repository crashes several workflow and agent runtimes at named
 barriers and scores them against a ledger outside the
 process~\cite{crashpoint2026}, across more real engines than the one we ran.
+
+Three more are close. Agent libOS is a runtime for agents whose
+external effects follow a prepare, dispatch and settle protocol~\cite{zhang2026libos}. It writes
+a durable intent before dispatch, marks an outcome it cannot establish as unknown, does not
+replay it on reopening, and settles it only through a reconciliation hook that the provider's
+contract supplies. That is the structure of AEP's record and of its declared ambiguity, inside a much wider
+system for authority and information flow. We add what a given kind of answer may prove, the
+aggregate class, and the barrier ablation.
+\citet{zhu2026evidence} plan recovery for a whole task under a fixed provider contract that
+states, among other things, deduplication, query authority and a bound on when an accepted request
+commits. An action is allowed only if it is safe in every state compatible with what was
+observed, and unknown and handed-off outcomes stay explicit. Their planner is given a finite model
+of the possible outcomes; AEP has a fixed rule per class and one call.
+\citet{sun2026didit} pairs two hidden states, applied and not applied, behind one timeout, so that
+without further information no policy can be right in more than half of the pairs. With a status
+query the main tested model did better but not perfectly, and with a stable idempotency key it was
+always right. This measures from the caller's side what AEP assumes: the endpoint, and not the caller, decides what
+can be known.
 
 \paragraph{Harm after a rewrite-and-rerun} A trajectory study of what
 happens when an agent's generated code fails partway, after some API
@@ -3946,6 +4043,10 @@ caller-to-endpoint protocol, and the harness is an evaluation instrument rather
 than a claimed contribution.
 
 
+AEP asks the endpoint for no key, no idempotence and no enrollment, but it does ask for
+something: the class declared for the endpoint must be true, its answers must be truthful and
+fresh, and its calls must settle within a known bound.
+
 Read down the three columns, the position is this. AEP's claim is not the
 invention of write-ahead intent, locking, fail-closed interposition, or an
 explicit unknown outcome. It is the
@@ -3978,7 +4079,7 @@ roots, 1\,332 run directories, 18\,494 files). That is 2\,790 run directories
 and 44\,794 files in all, 848\,MB uncompressed and 42\,MB compressed. Between
 \fi
 them they carry the \RunsCollected{}-run evaluation, the \texttt{appendfsync=always} arm,
-the deployment sweep of \cref{sec:eval-rq3}, the real-Temporal baseline, the
+the deployment sweep of \cref{supp:coverage}, the real-Temporal baseline, the
 write-loss cell, the voided oracle-disagreement run, every prevention
 replication, and the arms voided for having run against the wrong container
 runtime. Every file carries a SHA-256 in its own archive's
@@ -4146,9 +4247,9 @@ Stated separately because a reader is most likely to have assumed the other way.
 \texttt{write(2)}, so a \texttt{SIGKILL} of Redis loses nothing that
 \texttt{appendonly yes} was not already keeping ($\ProcessKillUnackLost{}$, and
 $n{=}\KillCanaryN{}$ canaries in the ablation cells). \textbf{Under a process
-fault the barrier's contribution is prevention (\cref{sec:eval-prevention},
-$p=\UnwantedP{}$, replicated at
-[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] effects prevented)
+fault the barrier's contribution is that calls are withheld (\cref{sec:eval-prevention},
+$p=\UnwantedP{}$; over \ReplicationSessions{} later sessions, a 95\% interval of
+[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] fewer applied calls per session)
 and not durability}, and any reading of the barrier as protecting the record
 from a crashed Redis process is wrong.
 
@@ -4242,9 +4343,9 @@ destroys the record, detection rests on a record that is on disk before the call
 the barrier or \texttt{appendfsync always} gives, shown in one cell under one
 fault (\cref{sec:eval-recordloss}). Prevention rests
 on the barrier, and is evaluated at one crash point on one host, a narrower
-scope. Within it the effect replicated across \ReplicationSessions{}
-further sessions at
-[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] effects prevented,
+scope. Within it AEP-full applied fewer calls than B3 in each of \ReplicationSessions{}
+further sessions, with a 95\% interval of
+[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] fewer per session,
 the only session-clustered interval in this paper that excludes zero. The
 composition being novel was never the argument (\cref{sec:related}); what we add
 is the semantics per endpoint capability, and the ablation says which half delivers which under the
@@ -4280,8 +4381,9 @@ this design's precision: \KillLatencyPerSession{}\,ms per session, mean
 \KillLatencyMean{}\,ms, 95\% interval
 [\KillLatencyLow{},\,\KillLatencyHigh{}], a half-width
 \KillLatencyPrecisionRatio{} times that mean, containing zero because the
-sessions disagree. \UnwantedPrevented{} is one draw from that distribution;
-\ArmAAepRate{} is not.
+sessions disagree. The original session's difference, \UnwantedPrevented{}, is the value of one
+session on another filesystem (\cref{supp:uncontrolled}); \ArmAAepRate{} is over
+\ArmASessions{} sessions.
 
 \paragraph{The detection finding has no referent outside this artifact} The
 decomposition above is established by an ablation, AEP-full against itself

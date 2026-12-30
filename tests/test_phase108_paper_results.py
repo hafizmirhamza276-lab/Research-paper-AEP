@@ -117,8 +117,9 @@ DEFECTS = {
         "appendix.tex", "after seeing completion", "before seeing completion",
         "the registered text is missing"),
     "a withdrawn claim comes back": (
-        EVAL, "Everything in", "Under that fault detection needs the barrier. "
-        "Everything in", "lost nothing either"),
+        EVAL, "In the matrix, detection also holds", "Under that fault detection "
+        "needs the barrier. In the matrix, detection also holds",
+        "lost nothing either"),
     "the abstract without the alternative": (
         "main.tex", "Redis's \\texttt{appendfsync always}", "Another setting",
         "given without its alternative"),

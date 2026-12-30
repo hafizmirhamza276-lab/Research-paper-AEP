@@ -32,7 +32,8 @@
 #
 # PATH GATE and AI-LANGUAGE GATE run on EVERY build (both normal and
 # anonymous), same as scripts/build_paper.sh, because a repository path or
-# an AI-tool word is wrong in every variant.
+# an AI-tool word is wrong in every variant. The one exception is the AI
+# Disclosure Statement, which ICML 2027 requires (phase 110).
 #
 # PAGE GATE (phase 72) runs on every build too: scripts/check_icml_pages.py
 # measures the main text (everything before the References heading) in the
@@ -317,7 +318,7 @@ fi
 
 echo
 echo "=== AI-tool language in the rendered text ==="
-if ! "${RUNNER[@]}" scripts/check_no_ai_language.py \
+if ! "${RUNNER[@]}" scripts/check_no_ai_language.py --disclosure-section \
   "$BUILD_DIR/${JOB}.pdf"; then
   failures=$((failures + 1))
 fi

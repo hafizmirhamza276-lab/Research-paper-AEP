@@ -35,9 +35,20 @@ be a citation error, so they are exempted by exact string rather than by
 pattern. A new citation whose title trips a pattern has to be added here
 deliberately, which is the point.
 
+**The ICML paper's AI Disclosure Statement, and only that section.** ICML 2027
+requires one (icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors), which the
+2026-09-25 ruling, made for a journal, did not foresee. With
+``--disclosure-section`` the text between a line that reads exactly
+"AI Disclosure Statement" and the next line that reads exactly "References" is
+exempt. The flag is off by default, so the IEEE builds are checked as before.
+With the flag the section is also REQUIRED, and the gate fails if it is
+missing, repeated, unclosed, longer than ``DISCLOSURE_MAX_CHARS`` or contains
+the caption of a float, because a float can land inside the section's text.
+
 Usage
 -----
     python scripts/check_no_ai_language.py                 # all four builds
+    python scripts/check_no_ai_language.py --disclosure-section paper-icml/main.pdf
     python scripts/check_no_ai_language.py paper/main.pdf
     python scripts/check_no_ai_language.py --text FILE     # extracted text
     python scripts/check_no_ai_language.py --selftest      # rule 13 evidence
@@ -112,6 +123,13 @@ PATTERNS: list[tuple[str, str]] = (
 #: Titles of cited works. Exempted by exact substring, lowercased, because a
 #: cited title is the authors' own and altering it would misquote them.
 EXEMPT_CITATIONS = [
+    # Phase 110: cited in Section 7 and app:related.
+    "agent libos: a runtime substrate for capability-controlled "
+    "self-evolving llm agents",
+    "evidence-guided recovery for ai agents with ambiguous tool outcomes "
+    "and partial execution",
+    "did it happen? counterfactual evaluation of llm agent recovery from "
+    "ambiguous tool outcomes",
     # Phase 100: cited in Section 7 and app:related.
     "beyond single-use tokens: durable authorization state for "
     "replay-resistant llm agent actions",
@@ -251,8 +269,45 @@ def _exempt_spans(text: str) -> list[tuple[int, int]]:
             for m in pattern.finditer(text)]
 
 
-def findings(text: str) -> list[tuple[int, str, str, str]]:
+#: The one section that may name AI tools, and the heading that must close it.
+DISCLOSURE_HEADING = "AI Disclosure Statement"
+DISCLOSURE_END = "References"
+#: The section is about 2,500 characters. The cap stops a lost or moved closing
+#: heading from exempting pages of the paper.
+DISCLOSURE_MAX_CHARS = 4000
+
+
+def disclosure_span(text: str) -> tuple[tuple[int, int] | None, str]:
+    """The disclosure section's character range, or None and the reason.
+
+    Fail-closed: anything other than one well-formed section exempts nothing.
+    """
+    starts = list(re.finditer(
+        rf"(?m)^[ \t\f]*{re.escape(DISCLOSURE_HEADING)}[ \t]*$", text))
+    if len(starts) != 1:
+        return None, (f"expected one {DISCLOSURE_HEADING!r} heading, "
+                      f"found {len(starts)}")
+    start = starts[0].start()
+    end = re.compile(rf"(?m)^[ \t\f]*{DISCLOSURE_END}[ \t]*$").search(
+        text, starts[0].end())
+    if end is None:
+        return None, f"no {DISCLOSURE_END!r} heading closes the section"
+    body = text[start:end.start()]
+    if len(body) > DISCLOSURE_MAX_CHARS:
+        return None, (f"the section is {len(body)} characters, over the cap "
+                      f"of {DISCLOSURE_MAX_CHARS}")
+    caption = re.search(r"(?m)^[ \t\f]*(?:Figure|Table)\s+\d+\.", body)
+    if caption:
+        return None, (f"a float lies inside the section "
+                      f"({caption.group(0).strip()!r})")
+    return (start, end.start()), ""
+
+
+def findings(text: str, disclosure: bool = False,
+             ) -> list[tuple[int, str, str, str]]:
     """(line number, kind, matched text, the line) for each hit.
+
+    ``disclosure`` exempts and requires the AI Disclosure Statement.
 
     Phase 67: the patterns run over the WHOLE text, not line by line, so a
     collocation that wraps ("large language" / "model") is caught too, and
@@ -261,6 +316,12 @@ def findings(text: str) -> list[tuple[int, str, str, str]]:
     """
     out = []
     spans = _exempt_spans(text)
+    if disclosure:
+        span, reason = disclosure_span(text)
+        if span is None:
+            out.append((0, "disclosure section", reason, ""))
+        else:
+            spans.append(span)
     for kind, pattern in PATTERNS:
         for match in re.finditer(pattern, text, re.IGNORECASE):
             start, end = match.span()
@@ -276,8 +337,9 @@ def findings(text: str) -> list[tuple[int, str, str, str]]:
     return out
 
 
-def check(pdf: Path) -> list[tuple[int, str, str, str]]:
-    return findings(extract_text(pdf))
+def check(pdf: Path, disclosure: bool = False,
+          ) -> list[tuple[int, str, str, str]]:
+    return findings(extract_text(pdf), disclosure)
 
 
 def selftest() -> int:
@@ -347,6 +409,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("pdfs", nargs="*", type=Path)
     parser.add_argument("--text", type=Path,
                         help="check an already-extracted text file")
+    parser.add_argument("--disclosure-section", action="store_true",
+                        help="require the AI Disclosure Statement and exempt "
+                             "that section only (ICML builds)")
     parser.add_argument("--selftest", action="store_true",
                         help="show the gate firing on its own leak")
     args = parser.parse_args(argv)
@@ -356,7 +421,8 @@ def main(argv: list[str] | None = None) -> int:
 
     total = 0
     if args.text:
-        targets = [(args.text, findings(args.text.read_text(encoding="utf-8")))]
+        targets = [(args.text, findings(args.text.read_text(encoding="utf-8"),
+                                        args.disclosure_section))]
     else:
         pdfs = args.pdfs or [PAPER / name for name in BUILDS]
         targets = []
@@ -365,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  FAIL  {pdf} does not exist; build it first")
                 total += 1
                 continue
-            targets.append((pdf, check(pdf)))
+            targets.append((pdf, check(pdf, args.disclosure_section)))
 
     for target, hits in targets:
         name = target.name
@@ -379,8 +445,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if total:
         print(f"---- {total} occurrence(s) of AI-tool language in rendered text")
-        print("     The disclosure ships as a separate report; see")
-        print("     reports/ai-use-disclosure-source-2026-09-25.md.")
+        print("     AI use may be named only in the ICML paper's AI Disclosure")
+        print("     Statement (--disclosure-section); the IEEE disclosure ships as")
+        print("     a separate report, reports/ai-use-disclosure-source-2026-09-25.md.")
         return 1
     print(f"---- {len(targets)} build(s) clean, 0 failed")
     return 0
