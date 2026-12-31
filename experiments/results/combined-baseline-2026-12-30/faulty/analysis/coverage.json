@@ -1,0 +1,39 @@
+{
+  "all_runs_used_real_sigkill": true,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 20260806,
+  "cells": 54,
+  "crash_free_runs": 54,
+  "crash_points": [
+    "after_response_before_resolution",
+    "mid_dispatch",
+    "none"
+  ],
+  "executions": 1620,
+  "readback_keyings": [
+    "CALLER_REFERENCE"
+  ],
+  "regimes": [
+    "crashed|readback-delay10s",
+    "crashed|readback-delay60s",
+    "crashed|readback-stale0.3",
+    "p0|readback-delay10s",
+    "p0|readback-delay60s",
+    "p0|readback-stale0.3"
+  ],
+  "response_classes": [
+    "AUTHORITATIVE_READBACK",
+    "POSITIVE_ONLY_READBACK"
+  ],
+  "runs": 162,
+  "runs_dropped_for_clock_suspension": 0,
+  "runs_dropped_for_undeclared_suspend_policy": 0,
+  "runs_with_a_hard_redis_kill": 0,
+  "runs_with_usable_timing": 162,
+  "systems": [
+    "AEP_FULL",
+    "B4CR_DURABLE_WORKFLOW_COMBINED",
+    "B4R_DURABLE_WORKFLOW_READBACK"
+  ],
+  "worst_suspension_seconds": 0.001
+}

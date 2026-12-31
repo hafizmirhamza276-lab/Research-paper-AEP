@@ -1,0 +1,93 @@
+==============================================================================
+AEP evaluation matrix plan (aep.matrix/1)
+==============================================================================
+  platform             Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43
+  python               3.13.0
+  real SIGKILL         True
+  suspend disabled     True   (E5: absolute timing is excluded from every run without this)
+  matrix seed          20261230
+  repetitions/cell     30 (3 runs x 10 executions)
+  workers per run      2
+  cells (total)        54
+  cells (applicable)   54
+  cells (not applic.)  0
+  runs planned         162
+  estimated wall time  4.24 h (15255.0 s)
+
+  by tier:
+    tier 1:   81 runs,  2.12 h   E3: POSITIVE_ONLY_READBACK and NO_READBACK -- where the known-ambiguity claim lives, and had no evidence at all
+    tier 4:   81 runs,  2.12 h   Table 1 completion: AUTHORITATIVE_READBACK, CALLER_REFERENCE
+
+  regimes (a regime is a condition, not a dimension):
+    rb-delay10             p(crash)=1.0  runs=36   shape=3 x 10
+      every execution crashed; read-back fault {'readback_visibility_delay_seconds': 10.0, 'readback_stale_probability': 0.0}
+    rb-delay10-p0          p(crash)=0.0  runs=18   shape=3 x 10
+      no crash; read-back fault {'readback_visibility_delay_seconds': 10.0, 'readback_stale_probability': 0.0}
+    rb-delay60             p(crash)=1.0  runs=36   shape=3 x 10
+      every execution crashed; read-back fault {'readback_visibility_delay_seconds': 60.0, 'readback_stale_probability': 0.0}
+    rb-delay60-p0          p(crash)=0.0  runs=18   shape=3 x 10
+      no crash; read-back fault {'readback_visibility_delay_seconds': 60.0, 'readback_stale_probability': 0.0}
+    rb-stale30             p(crash)=1.0  runs=36   shape=3 x 10
+      every execution crashed; read-back fault {'readback_visibility_delay_seconds': 0.0, 'readback_stale_probability': 0.3}
+    rb-stale30-p0          p(crash)=0.0  runs=18   shape=3 x 10
+      no crash; read-back fault {'readback_visibility_delay_seconds': 0.0, 'readback_stale_probability': 0.3}
+
+  cell list:
+
+    tier  regime               system                               crash point                        endpoint         keying               runs
+    1     rb-delay10           AEP_FULL                             after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-delay60           AEP_FULL                             after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-stale30           AEP_FULL                             after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-delay10           AEP_FULL                             mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-delay60           AEP_FULL                             mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-stale30           AEP_FULL                             mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-delay10-p0        AEP_FULL                             none                               notifications    CALLER_REFERENCE     3
+    1     rb-delay60-p0        AEP_FULL                             none                               notifications    CALLER_REFERENCE     3
+    1     rb-stale30-p0        AEP_FULL                             none                               notifications    CALLER_REFERENCE     3
+    1     rb-delay10           B4CR_DURABLE_WORKFLOW_COMBINED       after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-delay60           B4CR_DURABLE_WORKFLOW_COMBINED       after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-stale30           B4CR_DURABLE_WORKFLOW_COMBINED       after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-delay10           B4CR_DURABLE_WORKFLOW_COMBINED       mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-delay60           B4CR_DURABLE_WORKFLOW_COMBINED       mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-stale30           B4CR_DURABLE_WORKFLOW_COMBINED       mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-delay10-p0        B4CR_DURABLE_WORKFLOW_COMBINED       none                               notifications    CALLER_REFERENCE     3
+    1     rb-delay60-p0        B4CR_DURABLE_WORKFLOW_COMBINED       none                               notifications    CALLER_REFERENCE     3
+    1     rb-stale30-p0        B4CR_DURABLE_WORKFLOW_COMBINED       none                               notifications    CALLER_REFERENCE     3
+    1     rb-delay10           B4R_DURABLE_WORKFLOW_READBACK        after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-delay60           B4R_DURABLE_WORKFLOW_READBACK        after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-stale30           B4R_DURABLE_WORKFLOW_READBACK        after_response_before_resolution   notifications    CALLER_REFERENCE     3
+    1     rb-delay10           B4R_DURABLE_WORKFLOW_READBACK        mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-delay60           B4R_DURABLE_WORKFLOW_READBACK        mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-stale30           B4R_DURABLE_WORKFLOW_READBACK        mid_dispatch                       notifications    CALLER_REFERENCE     3
+    1     rb-delay10-p0        B4R_DURABLE_WORKFLOW_READBACK        none                               notifications    CALLER_REFERENCE     3
+    1     rb-delay60-p0        B4R_DURABLE_WORKFLOW_READBACK        none                               notifications    CALLER_REFERENCE     3
+    1     rb-stale30-p0        B4R_DURABLE_WORKFLOW_READBACK        none                               notifications    CALLER_REFERENCE     3
+    4     rb-delay10           AEP_FULL                             after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-delay60           AEP_FULL                             after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-stale30           AEP_FULL                             after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-delay10           AEP_FULL                             mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-delay60           AEP_FULL                             mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-stale30           AEP_FULL                             mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-delay10-p0        AEP_FULL                             none                               payments         CALLER_REFERENCE     3
+    4     rb-delay60-p0        AEP_FULL                             none                               payments         CALLER_REFERENCE     3
+    4     rb-stale30-p0        AEP_FULL                             none                               payments         CALLER_REFERENCE     3
+    4     rb-delay10           B4CR_DURABLE_WORKFLOW_COMBINED       after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-delay60           B4CR_DURABLE_WORKFLOW_COMBINED       after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-stale30           B4CR_DURABLE_WORKFLOW_COMBINED       after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-delay10           B4CR_DURABLE_WORKFLOW_COMBINED       mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-delay60           B4CR_DURABLE_WORKFLOW_COMBINED       mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-stale30           B4CR_DURABLE_WORKFLOW_COMBINED       mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-delay10-p0        B4CR_DURABLE_WORKFLOW_COMBINED       none                               payments         CALLER_REFERENCE     3
+    4     rb-delay60-p0        B4CR_DURABLE_WORKFLOW_COMBINED       none                               payments         CALLER_REFERENCE     3
+    4     rb-stale30-p0        B4CR_DURABLE_WORKFLOW_COMBINED       none                               payments         CALLER_REFERENCE     3
+    4     rb-delay10           B4R_DURABLE_WORKFLOW_READBACK        after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-delay60           B4R_DURABLE_WORKFLOW_READBACK        after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-stale30           B4R_DURABLE_WORKFLOW_READBACK        after_response_before_resolution   payments         CALLER_REFERENCE     3
+    4     rb-delay10           B4R_DURABLE_WORKFLOW_READBACK        mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-delay60           B4R_DURABLE_WORKFLOW_READBACK        mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-stale30           B4R_DURABLE_WORKFLOW_READBACK        mid_dispatch                       payments         CALLER_REFERENCE     3
+    4     rb-delay10-p0        B4R_DURABLE_WORKFLOW_READBACK        none                               payments         CALLER_REFERENCE     3
+    4     rb-delay60-p0        B4R_DURABLE_WORKFLOW_READBACK        none                               payments         CALLER_REFERENCE     3
+    4     rb-stale30-p0        B4R_DURABLE_WORKFLOW_READBACK        none                               payments         CALLER_REFERENCE     3
+
+==============================================================================
