@@ -1,0 +1,39 @@
+stratum,provider_order,api,operation_order,operation,decision,criterion,reason
+S1,1,bigredcloud.com,1,POST /v1/purchases,kept (E01),,
+S1,2,pocketsmith.com,1,POST /users/{id}/attachments,kept (E02),,
+S1,3,taxamo.com,1,POST /api/v1/transactions,kept (E03),,
+S1,4,sinao.app,1,POST /apps/{appId}/persons,kept (E04),,
+S2,1,apacta.com,1,POST /project_statuses/add_default,kept (E05),,
+S2,2,royalmail.com:click-and-drop,1,POST /orders,kept (E06),,
+S2,3,koomalooma.com,all,,rejected,E1,The API host and the support host no longer resolve
+S2,4,shipstation.com,all,,rejected,E3,The directory entry is the sample 'Polls' API and not the ShipStation API
+S2,5,viator.com,1 to 5,,rejected,E2,All five are reads (availability and prices). Judged from the directory text because the live page returned 403
+S2,6,qualpay.com,1,POST /emailReceipt/{pgId},kept (E07),,Current path is /pg/emailReceipt/{pgId}
+S2,7,codat.io:sync-for-commerce,1,POST /meta/companies/{companyId}/connections,kept (E08),,Same operation (create-connection) now at /companies/{companyId}/connections
+S3,1,mailscript.com,all,,rejected,E1,No host of the provider resolves
+S3,2,twitter.com:current,1,POST /2/users/{id}/muting,kept (E09),,
+S3,3,signl4.com,1,POST /teams/{teamId}/alertSettings,rejected,E2,Sets existing settings
+S3,3,signl4.com,2,POST /users/{userId}/image,rejected,E2,Sets the user's image
+S3,3,signl4.com,3,POST /events/paged,rejected,E2,A read
+S3,3,signl4.com,4,POST /teams/{teamId}/memberships/resendInviteMail,kept (E10),,
+S3,4,orthanc-server.com,all,,rejected,E3,Self-hosted software
+S3,5,winsms.co.za,1,POST /credits/transfer,kept (E11),,
+S3,6,clicksend.com,1,POST /sms/email-sms,kept (E12),,
+S4,1,opensuse.org:obs,1,POST /request/{id}?cmd=diff,rejected,E2,A read
+S4,1,opensuse.org:obs,2,POST /person/register,rejected,M2,Marked deprecated in the current documentation
+S4,1,opensuse.org:obs,3,POST /group/{group_title},rejected,E2,Changes an existing group
+S4,1,opensuse.org:obs,4,POST /request/{id},rejected,E2,Changes an existing request
+S4,1,opensuse.org:obs,5,POST /request,kept (E13),,
+S4,2,wiremock.org:admin,all,,rejected,E3,Self-hosted software
+S4,3,runscope.com,1,POST /buckets/{bucketKey}/environments,kept (E14),,The service is now BlazeMeter API Monitoring
+S4,4,gambitcomm.local:mimic,all,,rejected,E3,Self-hosted software
+S4,5,openapi-generator.tech,1,POST /api/gen/servers/{framework},kept (E15),,
+S4,6,gitea.io,all,,rejected,E3,Self-hosted software
+S4,7,api2pdf.com,1,POST /chrome/url,kept (E16),,Same operation (Convert URL to PDF) now at /chrome/pdf/url
+S5,1,illumidesk.com,all,,rejected,E1,The API host no longer resolves and the main site redirects to another product
+S5,2,handwrytten.com,1,POST /cards/createCustomCard,kept (E17),,
+S5,3,solarvps.com,all,,rejected,E1,The API host no longer resolves and the main site redirects to another company
+S5,4,symanto.net,all,,rejected,E1,The documentation host no longer resolves. The operations are also reads
+S5,5,gettyimages.com,1,POST /v3/downloads/videos/{id},kept (E18),,
+S5,6,stream-io-api.com,1,POST /users/{user_id}/event,kept (E19),,
+S5,7,osf.io,1,POST /nodes/,kept (E20),,

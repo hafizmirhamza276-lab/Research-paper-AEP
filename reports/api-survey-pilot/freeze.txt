@@ -1,0 +1,17 @@
+frozen before the draw
+2026-12-31T11:40:35Z
+f5a7aa28f6ce84ab12a35d38b0429a3fe0545fa139a93322d2b84204dcd52ee9  docs/45-api-survey-pilot-protocol.md
+e078e92535a8818b4503293304bc57223ba5e512d3342fbef8d7aa67a259c5f7  scripts/api_survey_sample.py
+
+after coding, before the author's codes
+2026-12-31T12:02:19Z
+4e196ea41d397b3bebc024b0043788ba7049f3d643deb126983412de87e39804  docs/45-api-survey-pilot-protocol.md
+202122cdd6f119d14c155fd5c4dcb9771d3bef37737725ab5d69183c67cfe0ef  scripts/api_survey_sample.py
+da6278c34489b43a7fe0b3de671e30cd72a823fca7e835dc0816fcfdbadfc613  scripts/api_survey_agreement.py
+6d796fe8dac5c1a95d73f0edbf821a3c6fdc81e4274e9ac9f65f9b9370cbd252  reports/api-survey-pilot/candidates.csv
+8acdda827834fe687bda874bc39285804bc22262964c30efec4c875009d2f0fb  reports/api-survey-pilot/selection-log.csv
+7fcecb3a4bdae6b56514330ac0b5fee9ed732845817e029851f7c7adde7eaafd  reports/api-survey-pilot/blind-sheet.csv
+be1c29a68308128432f792da84e3b83c1b02c3e1f826799676008fd2e338df7a  reports/api-survey-pilot/INSTRUCTIONS.md
+723bdf3f4e27b8c570a411c85de66f7946ebb9453567d930f206a1d520f7655b  reports/api-survey-pilot/sealed/coder-a-codes.csv
+d192ce7f6fca6a5d2f4941a4e31a3dbecdf04a770fb010a1013df6839957dbd7  reports/api-survey-pilot/sealed/coder-a-summary.md
+b140adf6e1e19c2eb32e37a4aaca15b46090e4f1ed7a59247e109f8f1f73cf2e  reports/api-survey-pilot/sealed/fetch-log.csv

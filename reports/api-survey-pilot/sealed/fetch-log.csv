@@ -1,0 +1,142 @@
+opened_utc,status,url,final_url,size_or_rule,sha256_of_saved_page
+2026-12-31T11:47:38Z,200,https://app.bigredcloud.com/api/swagger/docs/v1,,377919b text 363980,a6aacef8777eda0f4cc52c746ca5d28a386581a516774cc25ea9b6944b5642aa
+2026-12-31T11:47:43Z,200,https://www.bigredcloud.com/,https://bigredcloud.com/,802589b text 30181,a56f7f7df54d112ea35b9d8dd2988c45408bf7ff0485e21231d86ac4b908dacc
+2026-12-31T11:47:52Z,200,https://developers.pocketsmith.com/,,118045b text 728,3fa8c7c2c95205553a1811c7da64433c84a1433e37fa11fda9dcd468c5da6792
+2026-12-31T11:47:56Z,200,https://raw.githubusercontent.com/pocketsmith/api/master/openapi.json,,144377b text 144377,e1d927619274018672d6d1005c7c578fc705d552846d95efc0513838d30bb430
+2026-12-31T11:48:00Z,200,https://www.taxamo.com/,https://www.vertexinc.com/,306222b text 6432,34a7ac2a11ac4b4d139a38fed90d862f781eec3ddd8c18ef277519ec359475f5
+2026-12-31T11:48:04Z,ROBOTS,https://api.taxamo.com/swagger,,"*,curl,Claude-User,ClaudeBot",
+2026-12-31T11:48:08Z,ROBOTS,https://developers.taxamo.com/,,"*,curl,Claude-User,ClaudeBot",
+2026-12-31T11:48:11Z,200,https://api.sinao.app/v1/swagger.yaml,,637365b text 637028,e1c08af123b53cb011ef4d1efdb0b2bd802825bad5ef78eedd0ebfe4ca71ae55
+2026-12-31T11:48:15Z,200,https://docs.codat.io/,,71596b text 3871,018f01d2b8035231f1e333cd961e91a8e55a17a90734e295df347513e0f75c4c
+2026-12-31T11:48:18Z,404,https://docs.codat.io/llms.txt,,11807b text 411,
+2026-12-31T11:48:20Z,200,https://apidoc.apacta.com/,,5917b text 76,120928f27889bd36ab0c5e003bc456bb037761e1058bf60079451e108fb8b378
+2026-12-31T11:48:24Z,404,http://apidoc.apacta.com/swagger.yaml,https://apidoc.apacta.com/swagger.yaml,9379b text 422,
+2026-12-31T11:48:27Z,200,https://api.parcel.royalmail.com/,,10156b text 9,3a5f61796cdb68be564a5fce6a5dc53a277f19fafc019ba569824813c04836d4
+2026-12-31T11:48:31Z,200,https://api.parcel.royalmail.com/doc/v1/click-and-drop-api-v1.yaml,,63179b text 63153,a551268b26b6b981daa8caf2a1d007c0a9281df1e778064cf082173dd5aaabce
+2026-12-31T11:48:33Z,403,https://www.koomalooma.com/,,118b text 30,
+2026-12-31T11:48:37Z,000 curl: (6) Could not resolve host: support.koomalooma.com,http://support.koomalooma.com,http://support.koomalooma.com/,0b text 0,
+2026-12-31T11:48:40Z,000 curl: (6) Could not resolve host: api.koomalooma.com,https://api.koomalooma.com/oas,,0b text 0,
+2026-12-31T11:48:43Z,403,https://docs.viator.com/partner-api/merchant/,,243b text 243,
+2026-12-31T11:48:48Z,404,https://api.qualpay.com/pg/doc,,0b text 0,
+2026-12-31T11:48:52Z,200,https://www.qualpay.com/developer,https://developer.qualpay.com/,207511b text 2674,1241f708ce3aa1a5f9d0e4cad9875c49d51cad78b90b737dbb2a0eb52bac1463
+2026-12-31T11:48:56Z,200,https://uk.api.just-eat.io/docs/,,9924b text 43,c207f9380cf7ff32cfa35529e9c4e2ca5d537dd094a4aa9d9444432cbe2d9866
+2026-12-31T11:49:00Z,200,https://uk.api.just-eat.io/docs/openapi.json,,650334b text 650325,4b25c7d97a53c1cfcb96bebe51f023a940ba845232548377e3f3303985f32897
+2026-12-31T11:49:02Z,000 curl: (6) Could not resolve host: mailscript.com,https://mailscript.com/,,0b text 0,
+2026-12-31T11:49:05Z,000 curl: (6) Could not resolve host: docs.mailscript.com,https://docs.mailscript.com/,,0b text 0,
+2026-12-31T11:49:08Z,200,https://docs.x.com/llms.txt,,3568b text 3557,01363257fd1b8e3560458cb9fd79409e5fcc54dd6837e017c49b697a38143275
+2026-12-31T11:49:12Z,200,https://docs.x.com/x-api/users/mute-user,,415719b text 133100,21b5c3368590ef1c8f5a2a60c8869c2f3ab77d21312339134e7fdb5f8fd511df
+2026-12-31T11:49:14Z,200,https://connect.signl4.com/api/docs/v1/swagger.json,,497707b text 497694,56202e8edc7820cd4200fa601f4c4435fedea162587a7865b38b793f3c5b7603
+2026-12-31T11:49:18Z,200,https://docs.signl4.com/,,38183b text 4299,d7fa1f14906de2d76cd3b7995c515c8ea0466aa4f0f5bdde31d75160a21deb3b
+2026-12-31T11:49:22Z,403,https://www.winsms.co.za/api/restdocs/swagger.json,,7438b text 618,
+2026-12-31T11:49:25Z,403,http://support.winsms.co.za/,,7450b text 630,
+2026-12-31T11:49:28Z,200,https://developers.clicksend.com/,,79709b text 3153,b87d35dde07c32de94801745945bcf2a08ab3745de960abc3cbfb285f852b85f
+2026-12-31T11:49:32Z,200,https://developers.clicksend.com/docs/llms.txt,,9916b text 9884,cdbe75ec81f92ab25e102d1311a85c53cf0a2a348b2568ed192b7ee817bab869
+2026-12-31T11:49:34Z,ROBOTS,https://api.runscope.com/,,"*,curl,Claude-User,ClaudeBot",
+2026-12-31T11:49:37Z,200,https://www.runscope.com/docs,https://help.blazemeter.com/docs/guide/api-monitoring-create-your-first-api-monitoring-test.html,28641b text 3201,c5418040c7b9d99ea904575db5c461106d2e9a4cc0abeef8b411d228415b27ff
+2026-12-31T11:49:43Z,301 curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20) More details here: https:/,https://www.runscope.com/docs/api/environments,https://api.blazemeter.com/api-monitoring/#environments,0b text 0,
+2026-12-31T11:49:45Z,ROBOTS,https://docs.gitea.com/api/,,ClaudeBot,
+2026-12-31T11:49:48Z,000 curl: (35) TLS connect error: error:0A000438:SSL routines::tlsv1 alert internal error,https://www.illumidesk.com/,,0b text 0,
+2026-12-31T11:49:52Z,000 curl: (60) SSL certificate OpenSSL verify result: certificate has expired (10) More details here: https://curl.se/docs/s,https://docs.illumidesk.com/,,0b text 0,
+2026-12-31T11:49:57Z,200,https://www.handwrytten.com/api/,,19910b text 1659,c9e8c8743da28681dcfde21c1bc4021f6b32c748b578f7a8cb13dac929b4586a
+2026-12-31T11:50:00Z,200,https://www.solarvps.com/,https://hosting.com/en-gb/hosting/vps-hosting/unmanaged/linux/,283108b text 10081,1355d54db42d38b5d35cd293e841130c243854c4d3fd154527eef40e1e76754d
+2026-12-31T11:50:04Z,000 curl: (6) Could not resolve host: api.ss.solarvps.com,http://api.ss.solarvps.com/api-docs,,0b text 0,
+2026-12-31T11:50:06Z,000 curl: (6) Could not resolve host: developers.symanto.net,https://developers.symanto.net,https://developers.symanto.net/,0b text 0,
+2026-12-31T11:50:09Z,200,https://developers.gettyimages.com/,https://developer.gettyimages.com/,8450b text 1317,522578e62791c1285c551e3eb8f2680f8e814fbf6478c2ccc5842dca3ed6478c
+2026-12-31T11:50:14Z,200,https://api.gettyimages.com/swagger/v3/swagger.json,,524808b text 524804,74d674d347fbad0a1ce86c528c0269d0d76227b95852bcbcfa1816598676efa7
+2026-12-31T11:50:19Z,200,https://getstream.io/chat/docs/rest/,https://getstream.github.io/protocol/?urls.primaryName=Chat,870b text 14,bdb460c9ba06633e368db2470a6da1fcb675487887f944aad8806f293005a6ac
+2026-12-31T11:50:23Z,200,https://getstream.io/llms.txt,,14652b text 14652,06edf42a5d9aba4334d7f8232b4f038c1f6fe839c7348b6a71b462cb98b349f1
+2026-12-31T11:50:27Z,200,https://developer.osf.io/,,551b text 27,8fcdce0773fb855ff9a8cd1da929347522aed744a5b20516ba94829d0094494e
+2026-12-31T11:50:31Z,200,http://developer.osf.io/swagger.json,https://developer.osf.io/swagger.json,3096705b text 3096435,3c5164c707eb4cc64f0fe4b4e7826ac94fe80f3df2f0379626f8a8c94b8058db
+2026-12-31T11:50:33Z,301,https://developer.vonage.com/en/api/external-accounts,,39b text 1,
+2026-12-31T11:50:37Z,000 curl: (6) Could not resolve host: docs.logoraisr.com,https://docs.logoraisr.com/,,0b text 0,
+2026-12-31T11:50:40Z,000 curl: (6) Could not resolve host: docs.logoraisr.com,https://docs.logoraisr.com/swagger.json,,0b text 0,
+2026-12-31T11:51:14Z,404,https://www.api2pdf.com/documentation/,,43533b text 891,
+2026-12-31T11:51:19Z,200,https://www.api2pdf.com/,,64004b text 7058,e9400e4721404208ed5dce3053e76345d415518f785f4824329e242841de6c14
+2026-12-31T11:51:21Z,404,https://app.swaggerhub.com/apis-docs/api2pdf/api2pdf,,0b text 0,
+2026-12-31T11:51:25Z,200,https://raw.githubusercontent.com/OpenAPITools/openapi-generator/master/docs/online.md,,4590b text 4590,a9f400c6331d3d0539bf8113428cb25683426f9a61540e68232fe2f4afb5a5dc
+2026-12-31T11:51:27Z,200,https://api.openapi-generator.tech/api-docs,,7905b text 7905,b707e9c693bb9559154cef59dc039f66608d5d071710b4ab5673d1acd55f1711
+2026-12-31T11:51:31Z,000 curl: (7) Failed to connect to dweet.io port 443 after 201 ms: Could not connect to server,https://dweet.io/,,0b text 0,
+2026-12-31T11:51:33Z,200,https://nla.zapier.com/,https://mcp.zapier.com/login?redirectTo=%2Fmcp,117018b text 24,58c64e56e61abed7f85316f24e60905a689ea17a77d0d9f5c30cd0f1b2a7c34a
+2026-12-31T11:51:39Z,000 curl: (6) Could not resolve host: openapi.space,https://openapi.space/,,0b text 0,
+2026-12-31T11:51:42Z,200,https://api.opensuse.org/apidocs/,,734b text 14,bb9928afd0ea8c12e124c42fef58fb080f36770389684badb2a4dcf548624eeb
+2026-12-31T11:51:45Z,200,https://openbuildservice.org/help/,,28367b text 2417,82af26814209438fdd8bc8938ff15c19d35ce1f50fe265569f2bbe413de62244
+2026-12-31T11:51:50Z,200,https://help.blazemeter.com/llms.txt,,63931b text 63904,0ba5e011ef09279ab3962e7b82221d3f9a97c09c5d4b61f58d4b2a433cbf01e0
+2026-12-31T11:51:55Z,200,https://getstream.github.io/protocol/,,870b text 14,bdb460c9ba06633e368db2470a6da1fcb675487887f944aad8806f293005a6ac
+2026-12-31T11:51:58Z,200,https://getstream.io/chat/docs/rest/,https://getstream.github.io/protocol/?urls.primaryName=Chat,870b text 14,bdb460c9ba06633e368db2470a6da1fcb675487887f944aad8806f293005a6ac
+2026-12-31T11:52:00Z,200,https://developers.clicksend.com/docs/,,7465b text 3,dfd2aa4c1d615fb9b64a22c155ccf8158207e665542aa57c888df220e4c4f8a6
+2026-12-31T11:52:02Z,200,https://illumidesk.com/,https://illumichat.com/,221044b text 4725,7bde1b071a9fa54ecd07f9d014e7445bd3d873b0b1b5dbbe1df1dea94768f85a
+2026-12-31T11:52:08Z,404,https://raw.githubusercontent.com/3Blades/openapi/master/tbs_swagger.yml,,14b text 14,
+2026-12-31T11:52:26Z,404,https://clicksend-reunite.redocly.app/messaging/email-to-sms.md,,13b text 13,
+2026-12-31T11:52:30Z,200,https://developer.qualpay.com/llms.txt,,45130b text 44962,2788476df459518e7ae6f03fb9a24b33c7709e6bec73bbaa478aed07fc6f6ddb
+2026-12-31T11:52:34Z,200,https://docs.x.com/x-api/users/mute-user.md,,62326b text 62326,9f16f19297fc9b19cf98d07dbee159bda3b8d93745dd1c84dfc2b0a78d3b74cc
+2026-12-31T11:52:36Z,404,https://docs.x.com/x-api/users/get-muted-users.md,,538b text 538,
+2026-12-31T11:52:38Z,403,https://www.winsms.co.za/,,7438b text 618,
+2026-12-31T11:52:40Z,404,https://docs.signl4.com/integrations/signl4-api/signl4-api.html,,56b text 2,
+2026-12-31T11:52:52Z,200,https://apidoc.apacta.com/partner.yaml,,231860b text 231859,432b08e8534d0363e1ed98975a5c50de77fce53d54a243c2074b39621852a27e
+2026-12-31T11:52:54Z,200,https://getstream.github.io/protocol/dist/swagger-initializer.js,,1219b text 1219,f8bbf68ac055498d528907fdf363e2ed0c3fb724a2e399cd3628788991ba1eb9
+2026-12-31T11:52:56Z,200,https://www.handwrytten.com/openapi.json,,254056b text 253984,57af3569a9148c8966f61435ac5f2e7f011e67fd6ffa78391afb7bdc35d2c3ef
+2026-12-31T11:52:59Z,200,https://api.opensuse.org/apidocs/swagger-initializer.js,,585b text 585,497f37b6c6c165338928c88997c722f9dce31a8426ccc53857733ad248b7cf46
+2026-12-31T11:53:01Z,200,https://www.api2pdf.com/documentation/advanced-options-headless-chrome,,47308b text 3655,c94fe24cb70d8c3d28fd5095de6aec2c9ca717e0abb3cd115f4494ecbc069a07
+2026-12-31T11:53:03Z,200,https://help.blazemeter.com/apidocs/,,27199b text 2313,e271fc02c5aa8cb384480b203c2cb370198eb4853b6b80b81193364dd8d7c220
+2026-12-31T11:53:06Z,200,https://developers.clicksend.com/docs/messaging/email-to-sms,,1170289b text 11567,9b07cf11cce9b3b8b64e588f20cedeeb915691b4a635b31b75d27abb2397e4b4
+2026-12-31T11:53:08Z,200,https://developers.clicksend.com/docs/messaging/email-to-sms.md,,4306b text 4306,50bb480737276a451ed2ff810a3c0c1752f21de0a135b4c1fc34accd46630676
+2026-12-31T11:53:21Z,200,https://raw.githubusercontent.com/GetStream/protocol/main/openapi/chat-openapi.yaml,,1227799b text 1227796,4f7cdd1aa4605df9c4d817332aef804e1cda41bbdef223c9e1686a8520731124
+2026-12-31T11:53:23Z,200,https://api.opensuse.org/apidocs/OBS-v2.10.50.yaml,,1731495b text 1731495,9a429bfaef8b79108a55ff59790440ab451f507d947e171bad6f9c6b0cc170e3
+2026-12-31T11:53:26Z,200,https://developer.qualpay.com/reference/send-receipt.md,,15645b text 15645,a41e1bf042004ce88589f7114307ee81d9f3a42c9e3442d2c2d347d4a4b21620
+2026-12-31T11:53:28Z,200,https://developer.qualpay.com/reference/gettransactionbypgid.md,,16248b text 16248,c48d1ae796579e791b9391c980992f93d28e60746ed8cfb98c2698d7f5a3cb93
+2026-12-31T11:53:30Z,200,https://www.api2pdf.com/documentation,https://v2.api2pdf.com/swagger/index.html,714b text 14,0dad8f350030a959d8d52640e9439e91fe5f5069cc512dbd932ee6995237eef0
+2026-12-31T11:53:35Z,404,https://www.api2pdf.com/documentation/v2,,43529b text 891,
+2026-12-31T11:53:37Z,200,https://help.blazemeter.com/docs/guide/getting-started-blazemeter-for-runscope-users.html,,29076b text 3480,22c0bc5add72bbe3b4e13bfb42a9b2fd27d9669eae76be218d9dc25395a558b9
+2026-12-31T11:53:39Z,200,https://docs.x.com/x-api/users/get-muting.md,,112784b text 112784,e00e047b25372c7ce1b07941bb053d00923eef881ef5d75172253578cecf11a7
+2026-12-31T11:53:41Z,200,https://docs.x.com/x-api/fundamentals/response-codes-and-errors.md,,9841b text 9831,954c686c00820fd2b9c0b5df695ff254f914ff1abd2c89540c13ab68f567dbe9
+2026-12-31T11:54:07Z,200,https://v2.api2pdf.com/swagger/swagger-initializer.js,,539b text 539,a895034f24f12d7cd81ec47c98da4f15721d9d9a8d2405f22f21704821f81d02
+2026-12-31T11:54:12Z,200,https://v2.api2pdf.com/swagger/index.js,,3116b text 3116,858ef3fd9df3585088d5665df0b8184e38b8b5f66f69e0cf0e60b0dad8272727
+2026-12-31T11:54:15Z,404,https://v2.api2pdf.com/swagger/v1/swagger.json,,0b text 0,
+2026-12-31T11:54:17Z,200,https://v2.api2pdf.com/swagger/v2/swagger.json,,87693b text 87693,f30ab237fe2294584cd43d963c885b9244f8fdf8d208b593dec32bcbb4b78db4
+2026-12-31T11:54:35Z,404,https://www.bigredcloud.com/support/api/,https://bigredcloud.com/support/api/,332555b text 7227,
+2026-12-31T11:54:40Z,200,https://docs.codat.io/commerce-api,https://docs.codat.io/commerce-api/,19108b text 542,77e79f924a86b07acb81b4613f8060a6184fe9c0c8caa95656d21eab4110c0ef
+2026-12-31T11:54:43Z,200,https://docs.codat.io/sync-for-commerce-api,https://docs.codat.io/sync-for-commerce-api/,19162b text 551,7f29f0e65038519530d94850b3cffe5321bb1163463b2f5fbc52987ca8cf3993
+2026-12-31T11:54:45Z,200,https://raw.githubusercontent.com/codatio/oas/main/json/Codat-Sync-Commerce.json,,132657b text 132647,fca239017bcb29287e089a9a679b3896e92b375ec667d1b3ba39fe41c695329a
+2026-12-31T11:54:47Z,404,https://docs.codat.io/using-the-api/idempotency,,11807b text 411,
+2026-12-31T11:54:48Z,200,https://docs.codat.io/using-the-api/overview,https://docs.codat.io/using-the-api/overview/,40495b text 4529,51d0aca90ce4ca98ed47699685e9ad457bf8b37f94f2cd55c383073b9dbb45e1
+2026-12-31T11:54:50Z,200,https://docs.codat.io/using-the-api/errors,https://docs.codat.io/using-the-api/errors/,60251b text 8761,0d3cfad52f5f59c5ae1a8e2927c96d5d00868adef86c8af3b2d80a2605aa8448
+2026-12-31T11:54:53Z,200,https://docs.codat.io/sitemap.xml,,147703b text 147703,57f6e6360115aeffbd5c29183121b25451d0d1b1c40a2f2709abafda15c56f81
+2026-12-31T11:54:55Z,200,https://docs.x.com/x-api/llms.txt,,53800b text 53796,d0f73c51b6119c409d916459686df41ab4702b1d84c2b8cd0ac20db3994e8dcf
+2026-12-31T11:55:13Z,200,https://docs.x.com/x-api/users/mutes/integrate.md,,6249b text 6247,104e41e9519391c431acd61f2e36f50dfcea3b6e9c4e952001593bb74fc16bcc
+2026-12-31T11:55:15Z,200,https://docs.x.com/x-api/users/mutes/quickstart/manage-mutes-quickstart.md,,4591b text 4591,fef756bd87d740a4a7b4ff261250d3db91e8c11f658445c6c6480625cd84d679
+2026-12-31T11:55:17Z,200,https://docs.x.com/x-api/fundamentals/consistency.md,,4725b text 4721,d50e322b893a048a6a4439ee8abecfb08f038dd339bd432ba368d61baf0e01c1
+2026-12-31T11:55:19Z,200,https://developer.qualpay.com/docs/best-practices.md,,907b text 907,f9ddae053365cfb1f27a176faebc52a04f209db7c48eeb1e947c6d96181278f0
+2026-12-31T11:55:21Z,200,https://developer.qualpay.com/docs/api-conventions.md,,50992b text 50988,c34acccda730582e79af333db967fbf983062636197596ab5f3c84ce986ae870
+2026-12-31T11:55:23Z,200,https://docs.codat.io/using-the-api/write-data/idempotency,https://docs.codat.io/using-the-api/write-data/idempotency/,39135b text 4006,6ee576e50f6e5c9fe64803d55c584fcdcd50a8de7cb006c04c3dcc4cb12986b1
+2026-12-31T11:55:25Z,200,https://docs.codat.io/core-concepts/connections,https://docs.codat.io/core-concepts/connections/,138592b text 22074,336254691165d5c7af2c836565128835e595189d0aaf419c16008fa0e7a67b8b
+2026-12-31T11:55:27Z,200,https://docs.codat.io/using-the-api/optimizing-api-calls,https://docs.codat.io/using-the-api/optimizing-api-calls/,49128b text 7444,e30ccb7583aacd08abc02c3aa22da46fe86ecefdb779e2e25366d765ab254660
+2026-12-31T11:56:18Z,200,https://openbuildservice.org/help/manuals/obs-user-guide/,,84347b text 12161,bc7ce42d2476a7c60bd50e403e7a21030f3a95a0b311cce871844bcf4fda8926
+2026-12-31T11:56:21Z,200,https://getstream.io/chat/llms.txt,,12819b text 12819,a5a9c5962810cb71e5b608f97859932d758b6413c8ab29f480981d9635654d17
+2026-12-31T11:56:24Z,200,https://getstream.io/chat/docs/node/custom_events/,https://getstream.io/chat/docs/node/event-object/,224185b text 16619,cd56a40a32a3ebfc18ee341f5e8176a3a635c2c312b94655da3806f534e07c6a
+2026-12-31T11:56:27Z,200,https://getstream.io/chat/docs/node/rate_limits/,https://getstream.io/chat/docs/node/rate-limits/,184605b text 8646,6942a955e29016ec5ba4cb07f834ce27e4f654bac677751e881bad19cee13117
+2026-12-31T11:56:30Z,200,https://getstream.io/chat/docs/node/api_errors_response/,https://getstream.io/docs/platform/api-error-codes/,121965b text 14244,85cbfc5c285809d09fade037948700769b9b7cb34416dba133989fadeafc727d
+2026-12-31T11:56:33Z,404,https://clicksend-reunite.redocly.app/index.html.md,,13b text 13,
+2026-12-31T11:56:35Z,200,https://developers.clicksend.com/docs,,323585b text 8290,b727e4c3cec06fdd9cd90b12553770d973b1f21e16d501ff9dc6d0ef7120e497
+2026-12-31T11:56:37Z,200,https://developers.clicksend.com/docs/messaging/email-to-sms/other/add-allowed-email.md,,1435b text 1435,92791fc07e5f12a98b1639dd07cc2dedb77201fdb1746f42b4dd284def931cc4
+2026-12-31T11:56:39Z,200,https://developers.clicksend.com/docs/messaging/email-to-sms/other/view-allowed-emails.md,,1808b text 1804,d7659674e714e944c816dac0dafc79132c70c79d526a50180bf964182100921f
+2026-12-31T11:56:41Z,404,https://docs.signl4.com/integrations/signl4-api.html,,56b text 2,
+2026-12-31T11:56:43Z,000 curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20) More details here: https:/,https://api.blazemeter.com/api-monitoring/,,0b text 0,
+2026-12-31T11:57:01Z,200,https://docs.codat.io/using-the-api/rate-limits,https://docs.codat.io/using-the-api/rate-limits/,45057b text 5938,a093b15414b2dfff25ff75a9d05dc781eed7d7de533b30419715830d0ec1949d
+2026-12-31T11:57:03Z,200,https://www.handwrytten.com/api/list-cards,https://www.handwrytten.com/api/list-cards/,29005b text 2704,333908636958a28dabf4d613a88f3d8d3dac67f15cec3a48a6cd1507adfac5ab
+2026-12-31T11:58:14Z,200,https://app.bigredcloud.com/api/swagger,https://app.bigredcloud.com/Error.htm?aspxerrorpath=/api/swagger,411b text 82,c6482cfce0ad7552cdb58037d03896e890f0f56c111b8302ea09af5d0bb86588
+2026-12-31T11:58:17Z,200,https://developers.pocketsmith.com/reference,https://developers.pocketsmith.com/reference/get_me-1,196835b text 2550,055c20cf6f4854a9e68027de7e63efbcc9a71395788f70678a2205dd542884ca
+2026-12-31T11:58:20Z,200,https://api.sinao.app/,https://account.sinao.app/,2881b text 12,30899b5683a543928d923be75806db49149ef59c647fea9a8eb74759e891079e
+2026-12-31T11:58:24Z,404,https://api.sinao.app/v1,,45b text 45,
+2026-12-31T11:58:25Z,200,https://connect.signl4.com/api/docs/index.html,https://connect.signl4.com/api/docs/,776b text 28,bd61889f1043a80382ba3354e017c11816a35c78e96294ef8229ac2ff23c97a3
+2026-12-31T11:58:28Z,200,https://api.openapi-generator.tech/,http://api.openapi-generator.tech/index.html,377b text 3,1ea41d9d2595e57ee0de1097635edd2a81ad8eaf5f87b7c94646bea8ac1fb052
+2026-12-31T11:58:31Z,200,https://www.handwrytten.com/api/create-custom-card,https://www.handwrytten.com/api/create-custom-card/,27991b text 4828,6c97efa41c6996a8945be2ed0d92ab317497a7e8186ad74237d20fedbcbf37c1
+2026-12-31T11:58:34Z,404,https://www.handwrytten.com/api/custom-cards,,111789b text 9414,
+2026-12-31T11:58:37Z,200,https://api.gettyimages.com/swagger/index.html,,1573b text 14,a56d37f94b483a6638f200929d9b947c24ab2ba017225e45a3ecc996a357d6e2
+2026-12-31T11:58:39Z,200,https://developer.qualpay.com/reference/send-receipt,,345639b text 6439,4fb00a25739d10a089e72ec071ffccc6d8ea9400af82caa72e6e07013b3e983f
+2026-12-31T11:58:42Z,200,https://v2.api2pdf.com/swagger/index.html,,714b text 14,0dad8f350030a959d8d52640e9439e91fe5f5069cc512dbd932ee6995237eef0
+2026-12-31T11:58:45Z,200,https://docs.codat.io/sync-for-commerce-api/,,19162b text 551,7f29f0e65038519530d94850b3cffe5321bb1163463b2f5fbc52987ca8cf3993
+2026-12-31T11:58:52Z,200,https://app.bigredcloud.com/api/swagger/ui/index,https://app.bigredcloud.com/Error.htm?aspxerrorpath=/api/swagger/ui/index,411b text 82,c6482cfce0ad7552cdb58037d03896e890f0f56c111b8302ea09af5d0bb86588
+2026-12-31T11:58:54Z,404,https://developers.pocketsmith.com/reference/post_users-id-attachments,,72104b text 285,
+2026-12-31T11:58:57Z,200,https://developers.pocketsmith.com/reference/post_users-id-attachments-1,,210918b text 3087,1d8cfb2e5f21049317a496504b6cf52937c14dd289363336abc37661c819cc42
+2026-12-31T11:58:59Z,200,https://www.sinao.com/,,505855b text 3378,4a8c92719b17b64f6c41b48ac5aec90ae69d16bc5d878560f212ef1b26b5b52c
+2026-12-31T11:59:04Z,200,https://developers.clicksend.com/docs/messaging/email-to-sms/other/add-allowed-email,,1170641b text 11591,2a934aeed7d77513dc92ce7d10b5dda178783c809fa05900fc1e06c33bc802c0
