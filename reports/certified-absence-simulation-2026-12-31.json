@@ -1,0 +1,2896 @@
+{
+ "label": "SIMULATED. No system was run.",
+ "asks_s": [
+  20.0,
+  25.0,
+  30.0,
+  40.0,
+  60.0,
+  90.0,
+  120.0,
+  180.0,
+  300.0,
+  600.0
+ ],
+ "rates": {
+  "timeout": 0.15,
+  "error": 0.05,
+  "crash": 0.05,
+  "gap_s": 30.0
+ },
+ "seed": 113,
+ "cells": [
+  {
+   "simulated": true,
+   "regime": "prompt",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 231.7,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.232,
+     "mean_wait_s_per_unknown_call": 21.282,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.122,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.886,
+     "mean_wait_s_per_unknown_call": 202.599,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.21,
+     "extra_reads_per_call": 1.007,
+     "mean_wait_s_per_unknown_call": 22.889,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 27.245,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.22,
+     "extra_reads_per_call": 1.142,
+     "mean_wait_s_per_unknown_call": 60.226,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 146.243,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.22,
+     "extra_reads_per_call": 1.142,
+     "mean_wait_s_per_unknown_call": 60.226,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 146.243,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 52.44,
+     "extra_reads_per_call": 1.474,
+     "mean_wait_s_per_unknown_call": 152.782,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 441.228,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.886,
+     "mean_wait_s_per_unknown_call": 21.282,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.122,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.22,
+     "extra_reads_per_call": 1.654,
+     "mean_wait_s_per_unknown_call": 60.226,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 146.243,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.359,
+     "mean_wait_s_per_unknown_call": 13.617,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.049,
+     "mean_wait_s_per_unknown_call": 204.88,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.21,
+     "extra_reads_per_call": 1.134,
+     "mean_wait_s_per_unknown_call": 15.225,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.22,
+     "extra_reads_per_call": 1.252,
+     "mean_wait_s_per_unknown_call": 52.386,
+     "duplicated_per_1000_calls": 0.0
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "10 s late",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.6,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.304,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.168,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.898,
+     "mean_wait_s_per_unknown_call": 205.012,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.265,
+     "extra_reads_per_call": 1.007,
+     "mean_wait_s_per_unknown_call": 22.947,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 27.337,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.16,
+     "extra_reads_per_call": 1.143,
+     "mean_wait_s_per_unknown_call": 60.267,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 144.722,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.16,
+     "extra_reads_per_call": 1.143,
+     "mean_wait_s_per_unknown_call": 60.267,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 144.722,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 52.815,
+     "extra_reads_per_call": 1.477,
+     "mean_wait_s_per_unknown_call": 153.351,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 437.505,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.898,
+     "mean_wait_s_per_unknown_call": 21.304,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.168,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.16,
+     "extra_reads_per_call": 1.666,
+     "mean_wait_s_per_unknown_call": 60.267,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 144.722,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 62.79,
+     "extra_reads_per_call": 0.507,
+     "mean_wait_s_per_unknown_call": 23.113,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.271,
+     "mean_wait_s_per_unknown_call": 221.434,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.265,
+     "extra_reads_per_call": 1.344,
+     "mean_wait_s_per_unknown_call": 29.597,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.16,
+     "extra_reads_per_call": 1.448,
+     "mean_wait_s_per_unknown_call": 65.621,
+     "duplicated_per_1000_calls": 0.0
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "60 s late",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 234.8,
+   "false_absence_rate_acknowledged": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 160.7,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.235,
+     "mean_wait_s_per_unknown_call": 21.28,
+     "wrong_when_first_recorded_per_1000": 160.7,
+     "mean_wait_s_true_absence": 22.123,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.705,
+     "mean_wait_s_per_unknown_call": 250.95,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.375,
+     "extra_reads_per_call": 6.003,
+     "mean_wait_s_per_unknown_call": 91.753,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 95.555,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.79,
+     "extra_reads_per_call": 6.066,
+     "mean_wait_s_per_unknown_call": 125.384,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 202.121,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.79,
+     "extra_reads_per_call": 6.066,
+     "mean_wait_s_per_unknown_call": 125.384,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 202.121,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 53.48,
+     "extra_reads_per_call": 6.215,
+     "mean_wait_s_per_unknown_call": 206.507,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 459.174,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.705,
+     "mean_wait_s_per_unknown_call": 21.28,
+     "wrong_when_first_recorded_per_1000": 160.7,
+     "mean_wait_s_true_absence": 22.123,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.79,
+     "extra_reads_per_call": 6.296,
+     "mean_wait_s_per_unknown_call": 125.384,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 202.121,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 7.71,
+     "declared_unknown_per_1000_calls": 226.95,
+     "extra_reads_per_call": 0.754,
+     "mean_wait_s_per_unknown_call": 27.801,
+     "duplicated_per_1000_calls": 170.61
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 2.45,
+     "mean_wait_s_per_unknown_call": 289.057,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.375,
+     "extra_reads_per_call": 6.732,
+     "mean_wait_s_per_unknown_call": 121.514,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.79,
+     "extra_reads_per_call": 6.678,
+     "mean_wait_s_per_unknown_call": 148.882,
+     "duplicated_per_1000_calls": 0.0
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "stale 30%",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.8,
+   "false_absence_rate_acknowledged": [
+    0.30175,
+    0.09069,
+    0.02671,
+    0.00837,
+    0.00239,
+    0.00065,
+    0.00022,
+    4e-05,
+    1e-05,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.29831,
+    0.08952,
+    0.02697,
+    0.00841,
+    0.00281,
+    0.00085,
+    0.00028,
+    3e-05,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 0.07,
+     "median_acknowledged_calls": 341.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 0.86,
+     "median_acknowledged_calls": 341.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 47.17,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.296,
+     "wrong_when_first_recorded_per_1000": 47.17,
+     "mean_wait_s_true_absence": 22.125,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.972,
+     "mean_wait_s_per_unknown_call": 208.219,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 1.14,
+     "declared_unknown_per_1000_calls": 0.32,
+     "extra_reads_per_call": 1.646,
+     "mean_wait_s_per_unknown_call": 32.197,
+     "wrong_when_first_recorded_per_1000": 1.14,
+     "mean_wait_s_true_absence": 51.724,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.335,
+     "declared_unknown_per_1000_calls": 16.095,
+     "extra_reads_per_call": 1.8,
+     "mean_wait_s_per_unknown_call": 76.3,
+     "wrong_when_first_recorded_per_1000": 0.335,
+     "mean_wait_s_true_absence": 188.887,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.26,
+     "declared_unknown_per_1000_calls": 16.095,
+     "extra_reads_per_call": 1.816,
+     "mean_wait_s_per_unknown_call": 78.29,
+     "wrong_when_first_recorded_per_1000": 0.26,
+     "mean_wait_s_true_absence": 195.054,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.035,
+     "declared_unknown_per_1000_calls": 53.98,
+     "extra_reads_per_call": 1.98,
+     "mean_wait_s_per_unknown_call": 162.318,
+     "wrong_when_first_recorded_per_1000": 0.035,
+     "mean_wait_s_true_absence": 456.901,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.972,
+     "mean_wait_s_per_unknown_call": 21.296,
+     "wrong_when_first_recorded_per_1000": 47.17,
+     "mean_wait_s_true_absence": 22.125,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 16.095,
+     "extra_reads_per_call": 2.07,
+     "mean_wait_s_per_unknown_call": 78.29,
+     "wrong_when_first_recorded_per_1000": 0.26,
+     "mean_wait_s_true_absence": 195.054,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 5.6,
+     "declared_unknown_per_1000_calls": 31.775,
+     "extra_reads_per_call": 0.427,
+     "mean_wait_s_per_unknown_call": 16.8,
+     "duplicated_per_1000_calls": 18.555
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.172,
+     "mean_wait_s_per_unknown_call": 214.385,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.08,
+     "declared_unknown_per_1000_calls": 0.625,
+     "extra_reads_per_call": 1.822,
+     "mean_wait_s_per_unknown_call": 28.641,
+     "duplicated_per_1000_calls": 0.385
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.01,
+     "declared_unknown_per_1000_calls": 16.155,
+     "extra_reads_per_call": 1.97,
+     "mean_wait_s_per_unknown_call": 74.531,
+     "duplicated_per_1000_calls": 0.07
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "heavy tail",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.2,
+   "false_absence_rate_acknowledged": [
+    0.34582,
+    0.28725,
+    0.24615,
+    0.19344,
+    0.13789,
+    0.099,
+    0.07799,
+    0.0563,
+    0.03723,
+    0.02172
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.33213,
+    0.28045,
+    0.24401,
+    0.19344,
+    0.13888,
+    0.09986,
+    0.07828,
+    0.0566,
+    0.03781,
+    0.02098
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 52.315,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.232,
+     "mean_wait_s_per_unknown_call": 21.287,
+     "wrong_when_first_recorded_per_1000": 52.315,
+     "mean_wait_s_true_absence": 22.13,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 3.305,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.135,
+     "mean_wait_s_per_unknown_call": 233.762,
+     "wrong_when_first_recorded_per_1000": 3.305,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.22,
+     "declared_unknown_per_1000_calls": 73.79,
+     "extra_reads_per_call": 3.038,
+     "mean_wait_s_per_unknown_call": 232.035,
+     "wrong_when_first_recorded_per_1000": 0.22,
+     "mean_wait_s_true_absence": 594.98,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 78.03,
+     "extra_reads_per_call": 3.04,
+     "mean_wait_s_per_unknown_call": 233.762,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 78.03,
+     "extra_reads_per_call": 3.04,
+     "mean_wait_s_per_unknown_call": 233.762,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 78.03,
+     "extra_reads_per_call": 3.04,
+     "mean_wait_s_per_unknown_call": 233.762,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 3.305,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.135,
+     "mean_wait_s_per_unknown_call": 21.287,
+     "wrong_when_first_recorded_per_1000": 52.315,
+     "mean_wait_s_true_absence": 22.13,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 78.03,
+     "extra_reads_per_call": 3.04,
+     "mean_wait_s_per_unknown_call": 233.762,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 9.08,
+     "declared_unknown_per_1000_calls": 109.46,
+     "extra_reads_per_call": 0.577,
+     "mean_wait_s_per_unknown_call": 24.401,
+     "duplicated_per_1000_calls": 55.15
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 3.355,
+     "declared_unknown_per_1000_calls": 1.51,
+     "extra_reads_per_call": 1.635,
+     "mean_wait_s_per_unknown_call": 264.326,
+     "duplicated_per_1000_calls": 3.465
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.205,
+     "declared_unknown_per_1000_calls": 73.93,
+     "extra_reads_per_call": 3.238,
+     "mean_wait_s_per_unknown_call": 233.904,
+     "duplicated_per_1000_calls": 0.215
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 78.03,
+     "extra_reads_per_call": 3.222,
+     "mean_wait_s_per_unknown_call": 233.994,
+     "duplicated_per_1000_calls": 0.0
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "drift 5 to 60 s",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.2,
+   "false_absence_rate_acknowledged": [
+    0.49955,
+    0.49955,
+    0.49955,
+    0.49955,
+    0.49955,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.50047,
+    0.50047,
+    0.50047,
+    0.50047,
+    0.50047,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    }
+   },
+   "streams_with_a_wrong_certificate": null,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 79.555,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.232,
+     "mean_wait_s_per_unknown_call": 21.301,
+     "wrong_when_first_recorded_per_1000": 79.555,
+     "mean_wait_s_true_absence": 22.144,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.289,
+     "mean_wait_s_per_unknown_call": 227.163,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.86,
+     "declared_unknown_per_1000_calls": 0.25,
+     "extra_reads_per_call": 3.501,
+     "mean_wait_s_per_unknown_call": 57.09,
+     "wrong_when_first_recorded_per_1000": 0.86,
+     "mean_wait_s_true_absence": 61.383,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 79.555,
+     "declared_unknown_per_1000_calls": 15.265,
+     "extra_reads_per_call": 3.061,
+     "mean_wait_s_per_unknown_call": 60.473,
+     "wrong_when_first_recorded_per_1000": 79.555,
+     "mean_wait_s_true_absence": 146.387,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.205,
+     "declared_unknown_per_1000_calls": 15.265,
+     "extra_reads_per_call": 3.641,
+     "mean_wait_s_per_unknown_call": 94.824,
+     "wrong_when_first_recorded_per_1000": 0.205,
+     "mean_wait_s_true_absence": 180.448,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.045,
+     "declared_unknown_per_1000_calls": 52.54,
+     "extra_reads_per_call": 3.857,
+     "mean_wait_s_per_unknown_call": 180.175,
+     "wrong_when_first_recorded_per_1000": 0.045,
+     "mean_wait_s_true_absence": 451.005,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.289,
+     "mean_wait_s_per_unknown_call": 21.301,
+     "wrong_when_first_recorded_per_1000": 79.555,
+     "mean_wait_s_true_absence": 22.144,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.265,
+     "extra_reads_per_call": 3.974,
+     "mean_wait_s_per_unknown_call": 94.824,
+     "wrong_when_first_recorded_per_1000": 0.205,
+     "mean_wait_s_true_absence": 180.448,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 3.62,
+     "declared_unknown_per_1000_calls": 143.55,
+     "extra_reads_per_call": 0.625,
+     "mean_wait_s_per_unknown_call": 25.435,
+     "duplicated_per_1000_calls": 84.42
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.844,
+     "mean_wait_s_per_unknown_call": 254.67,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.93,
+     "declared_unknown_per_1000_calls": 0.25,
+     "extra_reads_per_call": 4.034,
+     "mean_wait_s_per_unknown_call": 75.557,
+     "duplicated_per_1000_calls": 0.92
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.215,
+     "declared_unknown_per_1000_calls": 15.265,
+     "extra_reads_per_call": 4.139,
+     "mean_wait_s_per_unknown_call": 111.811,
+     "duplicated_per_1000_calls": 0.215
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "timed-out 60 s late",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.9,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.87509,
+    0.87509,
+    0.87509,
+    0.87509,
+    0.87509,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 139.59,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.284,
+     "wrong_when_first_recorded_per_1000": 139.59,
+     "mean_wait_s_true_absence": 22.148,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.592,
+     "mean_wait_s_per_unknown_call": 245.252,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 137.965,
+     "declared_unknown_per_1000_calls": 0.2,
+     "extra_reads_per_call": 1.016,
+     "mean_wait_s_per_unknown_call": 23.371,
+     "wrong_when_first_recorded_per_1000": 137.965,
+     "mean_wait_s_true_absence": 27.181,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 108.46,
+     "declared_unknown_per_1000_calls": 15.275,
+     "extra_reads_per_call": 1.299,
+     "mean_wait_s_per_unknown_call": 69.558,
+     "wrong_when_first_recorded_per_1000": 108.46,
+     "mean_wait_s_true_absence": 145.678,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 108.46,
+     "declared_unknown_per_1000_calls": 15.275,
+     "extra_reads_per_call": 1.299,
+     "mean_wait_s_per_unknown_call": 69.558,
+     "wrong_when_first_recorded_per_1000": 108.46,
+     "mean_wait_s_true_absence": 145.678,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 2.9,
+     "declared_unknown_per_1000_calls": 52.715,
+     "extra_reads_per_call": 2.16,
+     "mean_wait_s_per_unknown_call": 193.819,
+     "wrong_when_first_recorded_per_1000": 2.9,
+     "mean_wait_s_true_absence": 439.328,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.592,
+     "mean_wait_s_per_unknown_call": 21.284,
+     "wrong_when_first_recorded_per_1000": 139.59,
+     "mean_wait_s_true_absence": 22.148,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 15.285,
+     "extra_reads_per_call": 2.359,
+     "mean_wait_s_per_unknown_call": 106.185,
+     "wrong_when_first_recorded_per_1000": 0.69,
+     "mean_wait_s_true_absence": 159.329,
+     "share_of_streams_where_check_blocked": 1.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 150.585,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.722,
+     "mean_wait_s_per_unknown_call": 27.337,
+     "duplicated_per_1000_calls": 149.5
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.954,
+     "mean_wait_s_per_unknown_call": 259.783,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 149.03,
+     "declared_unknown_per_1000_calls": 0.255,
+     "extra_reads_per_call": 1.5,
+     "mean_wait_s_per_unknown_call": 29.294,
+     "duplicated_per_1000_calls": 148.065
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 116.76,
+     "declared_unknown_per_1000_calls": 15.305,
+     "extra_reads_per_call": 1.718,
+     "mean_wait_s_per_unknown_call": 74.234,
+     "duplicated_per_1000_calls": 116.055
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "timed-out 1 h late",
+   "alpha": 0.01,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.6,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.87212,
+    0.87212,
+    0.87212,
+    0.87212,
+    0.87212,
+    0.87212,
+    0.87212,
+    0.87212,
+    0.87212,
+    0.87212
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 341.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 138.305,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.276,
+     "wrong_when_first_recorded_per_1000": 138.305,
+     "mean_wait_s_true_absence": 22.08,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 138.305,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 2.143,
+     "mean_wait_s_per_unknown_call": 549.946,
+     "wrong_when_first_recorded_per_1000": 138.305,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 137.775,
+     "declared_unknown_per_1000_calls": 0.815,
+     "extra_reads_per_call": 1.025,
+     "mean_wait_s_per_unknown_call": 27.157,
+     "wrong_when_first_recorded_per_1000": 137.775,
+     "mean_wait_s_true_absence": 28.211,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 108.535,
+     "declared_unknown_per_1000_calls": 45.26,
+     "extra_reads_per_call": 1.423,
+     "mean_wait_s_per_unknown_call": 137.401,
+     "wrong_when_first_recorded_per_1000": 108.535,
+     "mean_wait_s_true_absence": 146.819,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 108.535,
+     "declared_unknown_per_1000_calls": 45.26,
+     "extra_reads_per_call": 1.423,
+     "mean_wait_s_per_unknown_call": 137.401,
+     "wrong_when_first_recorded_per_1000": 108.535,
+     "mean_wait_s_true_absence": 146.819,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 2.72,
+     "declared_unknown_per_1000_calls": 189.385,
+     "extra_reads_per_call": 2.707,
+     "mean_wait_s_per_unknown_call": 493.869,
+     "wrong_when_first_recorded_per_1000": 2.72,
+     "mean_wait_s_true_absence": 444.634,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 138.305,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 2.143,
+     "mean_wait_s_per_unknown_call": 21.276,
+     "wrong_when_first_recorded_per_1000": 138.305,
+     "mean_wait_s_true_absence": 22.08,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 108.535,
+     "declared_unknown_per_1000_calls": 45.26,
+     "extra_reads_per_call": 2.911,
+     "mean_wait_s_per_unknown_call": 137.401,
+     "wrong_when_first_recorded_per_1000": 108.535,
+     "mean_wait_s_true_absence": 146.819,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 149.62,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.719,
+     "mean_wait_s_per_unknown_call": 27.262,
+     "duplicated_per_1000_calls": 148.675
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 149.04,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 3.067,
+     "mean_wait_s_per_unknown_call": 677.391,
+     "duplicated_per_1000_calls": 148.05
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 148.895,
+     "declared_unknown_per_1000_calls": 0.815,
+     "extra_reads_per_call": 1.512,
+     "mean_wait_s_per_unknown_call": 33.211,
+     "duplicated_per_1000_calls": 147.745
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 117.455,
+     "declared_unknown_per_1000_calls": 45.26,
+     "extra_reads_per_call": 1.846,
+     "mean_wait_s_per_unknown_call": 142.214,
+     "duplicated_per_1000_calls": 116.625
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "prompt",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 234.2,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.234,
+     "mean_wait_s_per_unknown_call": 21.291,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.157,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.9,
+     "mean_wait_s_per_unknown_call": 203.885,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.24,
+     "extra_reads_per_call": 1.007,
+     "mean_wait_s_per_unknown_call": 23.051,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 27.727,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.285,
+     "extra_reads_per_call": 1.027,
+     "mean_wait_s_per_unknown_call": 28.177,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 43.948,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.285,
+     "extra_reads_per_call": 1.027,
+     "mean_wait_s_per_unknown_call": 28.177,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 43.948,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 48.23,
+     "extra_reads_per_call": 1.436,
+     "mean_wait_s_per_unknown_call": 141.198,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 401.618,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.9,
+     "mean_wait_s_per_unknown_call": 21.291,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.157,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.285,
+     "extra_reads_per_call": 1.666,
+     "mean_wait_s_per_unknown_call": 28.177,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 43.948,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.363,
+     "mean_wait_s_per_unknown_call": 13.663,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.064,
+     "mean_wait_s_per_unknown_call": 205.888,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.24,
+     "extra_reads_per_call": 1.136,
+     "mean_wait_s_per_unknown_call": 15.403,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.285,
+     "extra_reads_per_call": 1.153,
+     "mean_wait_s_per_unknown_call": 20.51,
+     "duplicated_per_1000_calls": 0.0
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "10 s late",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.6,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.308,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.187,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.896,
+     "mean_wait_s_per_unknown_call": 204.394,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.25,
+     "extra_reads_per_call": 1.008,
+     "mean_wait_s_per_unknown_call": 23.181,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 28.1,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.625,
+     "extra_reads_per_call": 1.03,
+     "mean_wait_s_per_unknown_call": 29.155,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 46.951,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.625,
+     "extra_reads_per_call": 1.03,
+     "mean_wait_s_per_unknown_call": 29.155,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 46.951,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 47.75,
+     "extra_reads_per_call": 1.432,
+     "mean_wait_s_per_unknown_call": 140.801,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 399.302,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.896,
+     "mean_wait_s_per_unknown_call": 21.308,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 22.187,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.625,
+     "extra_reads_per_call": 1.663,
+     "mean_wait_s_per_unknown_call": 29.155,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 46.951,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 62.645,
+     "extra_reads_per_call": 0.507,
+     "mean_wait_s_per_unknown_call": 23.133,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.269,
+     "mean_wait_s_per_unknown_call": 221.002,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.25,
+     "extra_reads_per_call": 1.345,
+     "mean_wait_s_per_unknown_call": 29.839,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.625,
+     "extra_reads_per_call": 1.361,
+     "mean_wait_s_per_unknown_call": 35.584,
+     "duplicated_per_1000_calls": 0.0
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "60 s late",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.9,
+   "false_absence_rate_acknowledged": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 158.635,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.293,
+     "wrong_when_first_recorded_per_1000": 158.635,
+     "mean_wait_s_true_absence": 22.115,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.695,
+     "mean_wait_s_per_unknown_call": 252.639,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.39,
+     "extra_reads_per_call": 6.004,
+     "mean_wait_s_per_unknown_call": 91.954,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 96.127,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.695,
+     "extra_reads_per_call": 6.013,
+     "mean_wait_s_per_unknown_call": 96.898,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 111.629,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.695,
+     "extra_reads_per_call": 6.013,
+     "mean_wait_s_per_unknown_call": 96.898,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 111.629,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 49.01,
+     "extra_reads_per_call": 6.197,
+     "mean_wait_s_per_unknown_call": 197.66,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 427.599,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.695,
+     "mean_wait_s_per_unknown_call": 21.293,
+     "wrong_when_first_recorded_per_1000": 158.635,
+     "mean_wait_s_true_absence": 22.115,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.695,
+     "extra_reads_per_call": 6.297,
+     "mean_wait_s_per_unknown_call": 96.898,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 111.629,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 7.345,
+     "declared_unknown_per_1000_calls": 225.415,
+     "extra_reads_per_call": 0.747,
+     "mean_wait_s_per_unknown_call": 27.758,
+     "duplicated_per_1000_calls": 168.325
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 2.439,
+     "mean_wait_s_per_unknown_call": 291.368,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.39,
+     "extra_reads_per_call": 6.73,
+     "mean_wait_s_per_unknown_call": 121.948,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.695,
+     "extra_reads_per_call": 6.722,
+     "mean_wait_s_per_unknown_call": 125.948,
+     "duplicated_per_1000_calls": 0.0
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "stale 30%",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 234.3,
+   "false_absence_rate_acknowledged": [
+    0.29781,
+    0.09021,
+    0.02658,
+    0.0081,
+    0.00251,
+    0.0008,
+    0.00025,
+    8e-05,
+    1e-05,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.29845,
+    0.0903,
+    0.02559,
+    0.00819,
+    0.00278,
+    0.00084,
+    0.00022,
+    6e-05,
+    3e-05,
+    3e-05
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 0.01,
+     "median_acknowledged_calls": 67.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 0.98,
+     "median_acknowledged_calls": 423.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.01,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 47.76,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.234,
+     "mean_wait_s_per_unknown_call": 21.283,
+     "wrong_when_first_recorded_per_1000": 47.76,
+     "mean_wait_s_true_absence": 22.165,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.005,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.971,
+     "mean_wait_s_per_unknown_call": 206.086,
+     "wrong_when_first_recorded_per_1000": 0.005,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 4.11,
+     "declared_unknown_per_1000_calls": 0.405,
+     "extra_reads_per_call": 1.544,
+     "mean_wait_s_per_unknown_call": 27.012,
+     "wrong_when_first_recorded_per_1000": 4.11,
+     "mean_wait_s_true_absence": 36.411,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 3.21,
+     "declared_unknown_per_1000_calls": 2.81,
+     "extra_reads_per_call": 1.586,
+     "mean_wait_s_per_unknown_call": 34.268,
+     "wrong_when_first_recorded_per_1000": 3.21,
+     "mean_wait_s_true_absence": 59.077,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 2.955,
+     "declared_unknown_per_1000_calls": 2.81,
+     "extra_reads_per_call": 1.591,
+     "mean_wait_s_per_unknown_call": 34.441,
+     "wrong_when_first_recorded_per_1000": 2.955,
+     "mean_wait_s_true_absence": 59.591,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.355,
+     "declared_unknown_per_1000_calls": 48.465,
+     "extra_reads_per_call": 1.893,
+     "mean_wait_s_per_unknown_call": 144.054,
+     "wrong_when_first_recorded_per_1000": 0.355,
+     "mean_wait_s_true_absence": 404.469,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.005,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.971,
+     "mean_wait_s_per_unknown_call": 21.283,
+     "wrong_when_first_recorded_per_1000": 47.76,
+     "mean_wait_s_true_absence": 22.165,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.005,
+     "declared_unknown_per_1000_calls": 2.81,
+     "extra_reads_per_call": 2.063,
+     "mean_wait_s_per_unknown_call": 34.441,
+     "wrong_when_first_recorded_per_1000": 2.955,
+     "mean_wait_s_true_absence": 59.591,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 5.57,
+     "declared_unknown_per_1000_calls": 33.155,
+     "extra_reads_per_call": 0.429,
+     "mean_wait_s_per_unknown_call": 16.708,
+     "duplicated_per_1000_calls": 19.22
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.17,
+     "mean_wait_s_per_unknown_call": 211.81,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 0.545,
+     "declared_unknown_per_1000_calls": 1.505,
+     "extra_reads_per_call": 1.716,
+     "mean_wait_s_per_unknown_call": 23.213,
+     "duplicated_per_1000_calls": 1.64
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 0.345,
+     "declared_unknown_per_1000_calls": 3.735,
+     "extra_reads_per_call": 1.759,
+     "mean_wait_s_per_unknown_call": 30.563,
+     "duplicated_per_1000_calls": 1.27
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "heavy tail",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 233.3,
+   "false_absence_rate_acknowledged": [
+    0.34647,
+    0.28804,
+    0.24703,
+    0.19486,
+    0.13964,
+    0.10019,
+    0.07959,
+    0.05764,
+    0.0382,
+    0.02193
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.33259,
+    0.27975,
+    0.24265,
+    0.19244,
+    0.13984,
+    0.10096,
+    0.07965,
+    0.05772,
+    0.03992,
+    0.02193
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 0.0,
+     "median_acknowledged_calls": null
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 0.02,
+     "median_acknowledged_calls": 122.5
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 0.35,
+     "median_acknowledged_calls": 667.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 213.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.02,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 53.155,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.285,
+     "wrong_when_first_recorded_per_1000": 53.155,
+     "mean_wait_s_true_absence": 22.111,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 3.505,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.129,
+     "mean_wait_s_per_unknown_call": 230.751,
+     "wrong_when_first_recorded_per_1000": 3.505,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 6.82,
+     "declared_unknown_per_1000_calls": 0.765,
+     "extra_reads_per_call": 2.946,
+     "mean_wait_s_per_unknown_call": 126.23,
+     "wrong_when_first_recorded_per_1000": 6.82,
+     "mean_wait_s_true_absence": 295.728,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 3.44,
+     "declared_unknown_per_1000_calls": 14.395,
+     "extra_reads_per_call": 3.021,
+     "mean_wait_s_per_unknown_call": 207.53,
+     "wrong_when_first_recorded_per_1000": 3.44,
+     "mean_wait_s_true_absence": 531.687,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 3.18,
+     "declared_unknown_per_1000_calls": 14.96,
+     "extra_reads_per_call": 3.029,
+     "mean_wait_s_per_unknown_call": 217.954,
+     "wrong_when_first_recorded_per_1000": 3.18,
+     "mean_wait_s_true_absence": 562.744,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.43,
+     "declared_unknown_per_1000_calls": 55.815,
+     "extra_reads_per_call": 3.036,
+     "mean_wait_s_per_unknown_call": 226.645,
+     "wrong_when_first_recorded_per_1000": 0.43,
+     "mean_wait_s_true_absence": 587.357,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 3.505,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.129,
+     "mean_wait_s_per_unknown_call": 21.285,
+     "wrong_when_first_recorded_per_1000": 53.155,
+     "mean_wait_s_true_absence": 22.111,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 2.77,
+     "declared_unknown_per_1000_calls": 14.96,
+     "extra_reads_per_call": 3.039,
+     "mean_wait_s_per_unknown_call": 217.954,
+     "wrong_when_first_recorded_per_1000": 3.18,
+     "mean_wait_s_true_absence": 562.744,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 9.655,
+     "declared_unknown_per_1000_calls": 108.655,
+     "extra_reads_per_call": 0.579,
+     "mean_wait_s_per_unknown_call": 24.386,
+     "duplicated_per_1000_calls": 55.605
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 3.52,
+     "declared_unknown_per_1000_calls": 1.405,
+     "extra_reads_per_call": 1.624,
+     "mean_wait_s_per_unknown_call": 260.233,
+     "duplicated_per_1000_calls": 3.63
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 6.71,
+     "declared_unknown_per_1000_calls": 2.53,
+     "extra_reads_per_call": 3.447,
+     "mean_wait_s_per_unknown_call": 151.128,
+     "duplicated_per_1000_calls": 7.07
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 3.11,
+     "declared_unknown_per_1000_calls": 16.275,
+     "extra_reads_per_call": 3.468,
+     "mean_wait_s_per_unknown_call": 242.149,
+     "duplicated_per_1000_calls": 3.295
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "drift 5 to 60 s",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 233.2,
+   "false_absence_rate_acknowledged": [
+    0.50093,
+    0.50093,
+    0.50093,
+    0.50093,
+    0.50093,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.49699,
+    0.49699,
+    0.49699,
+    0.49699,
+    0.49699,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    }
+   },
+   "streams_with_a_wrong_certificate": null,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 78.965,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.284,
+     "wrong_when_first_recorded_per_1000": 78.965,
+     "mean_wait_s_true_absence": 22.108,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.296,
+     "mean_wait_s_per_unknown_call": 228.768,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 4.13,
+     "declared_unknown_per_1000_calls": 0.32,
+     "extra_reads_per_call": 3.477,
+     "mean_wait_s_per_unknown_call": 55.382,
+     "wrong_when_first_recorded_per_1000": 4.13,
+     "mean_wait_s_true_absence": 59.508,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 78.965,
+     "declared_unknown_per_1000_calls": 2.51,
+     "extra_reads_per_call": 2.949,
+     "mean_wait_s_per_unknown_call": 28.615,
+     "wrong_when_first_recorded_per_1000": 78.965,
+     "mean_wait_s_true_absence": 45.126,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 2.085,
+     "declared_unknown_per_1000_calls": 2.51,
+     "extra_reads_per_call": 3.513,
+     "mean_wait_s_per_unknown_call": 61.849,
+     "wrong_when_first_recorded_per_1000": 2.085,
+     "mean_wait_s_true_absence": 77.908,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 0.335,
+     "declared_unknown_per_1000_calls": 48.95,
+     "extra_reads_per_call": 3.82,
+     "mean_wait_s_per_unknown_call": 170.196,
+     "wrong_when_first_recorded_per_1000": 0.335,
+     "mean_wait_s_true_absence": 416.407,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.296,
+     "mean_wait_s_per_unknown_call": 21.284,
+     "wrong_when_first_recorded_per_1000": 78.965,
+     "mean_wait_s_true_absence": 22.108,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.51,
+     "extra_reads_per_call": 3.984,
+     "mean_wait_s_per_unknown_call": 61.849,
+     "wrong_when_first_recorded_per_1000": 2.085,
+     "mean_wait_s_true_absence": 77.908,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 3.99,
+     "declared_unknown_per_1000_calls": 143.595,
+     "extra_reads_per_call": 0.629,
+     "mean_wait_s_per_unknown_call": 25.482,
+     "duplicated_per_1000_calls": 83.93
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.855,
+     "mean_wait_s_per_unknown_call": 256.223,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 4.42,
+     "declared_unknown_per_1000_calls": 0.32,
+     "extra_reads_per_call": 4.032,
+     "mean_wait_s_per_unknown_call": 74.583,
+     "duplicated_per_1000_calls": 4.39
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 2.22,
+     "declared_unknown_per_1000_calls": 2.51,
+     "extra_reads_per_call": 4.054,
+     "mean_wait_s_per_unknown_call": 80.508,
+     "duplicated_per_1000_calls": 2.215
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "timed-out 60 s late",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 231.2,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.87483,
+    0.87483,
+    0.87483,
+    0.87483,
+    0.87483,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 139.225,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.231,
+     "mean_wait_s_per_unknown_call": 21.279,
+     "wrong_when_first_recorded_per_1000": 139.225,
+     "mean_wait_s_true_absence": 22.138,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.576,
+     "mean_wait_s_per_unknown_call": 243.454,
+     "wrong_when_first_recorded_per_1000": 0.0,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 137.415,
+     "declared_unknown_per_1000_calls": 0.24,
+     "extra_reads_per_call": 1.016,
+     "mean_wait_s_per_unknown_call": 23.395,
+     "wrong_when_first_recorded_per_1000": 137.415,
+     "mean_wait_s_true_absence": 27.132,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 133.38,
+     "declared_unknown_per_1000_calls": 2.405,
+     "extra_reads_per_call": 1.058,
+     "mean_wait_s_per_unknown_call": 30.382,
+     "wrong_when_first_recorded_per_1000": 133.38,
+     "mean_wait_s_true_absence": 45.649,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 133.38,
+     "declared_unknown_per_1000_calls": 2.405,
+     "extra_reads_per_call": 1.058,
+     "mean_wait_s_per_unknown_call": 30.382,
+     "wrong_when_first_recorded_per_1000": 133.38,
+     "mean_wait_s_true_absence": 45.649,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 3.565,
+     "declared_unknown_per_1000_calls": 47.3,
+     "extra_reads_per_call": 2.106,
+     "mean_wait_s_per_unknown_call": 181.499,
+     "wrong_when_first_recorded_per_1000": 3.565,
+     "mean_wait_s_true_absence": 404.403,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.576,
+     "mean_wait_s_per_unknown_call": 21.279,
+     "wrong_when_first_recorded_per_1000": 139.225,
+     "mean_wait_s_true_absence": 22.138,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 2.415,
+     "extra_reads_per_call": 2.345,
+     "mean_wait_s_per_unknown_call": 71.779,
+     "wrong_when_first_recorded_per_1000": 2.55,
+     "mean_wait_s_true_absence": 51.495,
+     "share_of_streams_where_check_blocked": 1.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 149.985,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.715,
+     "mean_wait_s_per_unknown_call": 27.284,
+     "duplicated_per_1000_calls": 149.065
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 0.0,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 1.936,
+     "mean_wait_s_per_unknown_call": 258.139,
+     "duplicated_per_1000_calls": 0.0
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 148.06,
+     "declared_unknown_per_1000_calls": 0.29,
+     "extra_reads_per_call": 1.497,
+     "mean_wait_s_per_unknown_call": 29.345,
+     "duplicated_per_1000_calls": 147.09
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 143.69,
+     "declared_unknown_per_1000_calls": 2.43,
+     "extra_reads_per_call": 1.531,
+     "mean_wait_s_per_unknown_call": 36.215,
+     "duplicated_per_1000_calls": 142.725
+    }
+   }
+  },
+  {
+   "simulated": true,
+   "regime": "timed-out 1 h late",
+   "alpha": 0.05,
+   "delta": 0.05,
+   "streams": 100,
+   "calls_per_stream": 2000,
+   "unknown_calls_per_1000": 232.9,
+   "false_absence_rate_acknowledged": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "false_absence_rate_unknown_applied": [
+    0.87551,
+    0.87551,
+    0.87551,
+    0.87551,
+    0.87551,
+    0.87551,
+    0.87551,
+    0.87551,
+    0.87551,
+    0.87551
+   ],
+   "warm_up": {
+    "20 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "25 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "30 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "40 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "60 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "90 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "120 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "180 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "300 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    },
+    "600 s": {
+     "certified_in_share_of_streams": 1.0,
+     "median_acknowledged_calls": 67.0
+    }
+   },
+   "streams_with_a_wrong_certificate": 0.0,
+   "systems": {
+    "AEP as it is": {
+     "silent_per_1000_calls": 139.595,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.233,
+     "mean_wait_s_per_unknown_call": 21.278,
+     "wrong_when_first_recorded_per_1000": 139.595,
+     "mean_wait_s_true_absence": 22.129,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP fixed wait 600 s": {
+     "silent_per_1000_calls": 139.595,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 2.151,
+     "mean_wait_s_per_unknown_call": 551.082,
+     "wrong_when_first_recorded_per_1000": 139.595,
+     "mean_wait_s_true_absence": 600.0,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP uncertified": {
+     "silent_per_1000_calls": 139.08,
+     "declared_unknown_per_1000_calls": 0.84,
+     "extra_reads_per_call": 1.024,
+     "mean_wait_s_per_unknown_call": 27.012,
+     "wrong_when_first_recorded_per_1000": 139.08,
+     "mean_wait_s_true_absence": 28.455,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified": {
+     "silent_per_1000_calls": 134.53,
+     "declared_unknown_per_1000_calls": 7.7,
+     "extra_reads_per_call": 1.086,
+     "mean_wait_s_per_unknown_call": 43.927,
+     "wrong_when_first_recorded_per_1000": 134.53,
+     "mean_wait_s_true_absence": 46.746,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window": {
+     "silent_per_1000_calls": 134.53,
+     "declared_unknown_per_1000_calls": 7.7,
+     "extra_reads_per_call": 1.086,
+     "mean_wait_s_per_unknown_call": 43.927,
+     "wrong_when_first_recorded_per_1000": 134.53,
+     "mean_wait_s_true_absence": 46.746,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified, crashes only": {
+     "silent_per_1000_calls": 3.535,
+     "declared_unknown_per_1000_calls": 184.4,
+     "extra_reads_per_call": 2.662,
+     "mean_wait_s_per_unknown_call": 480.884,
+     "wrong_when_first_recorded_per_1000": 3.535,
+     "mean_wait_s_true_absence": 404.942,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP as it is+late look": {
+     "silent_per_1000_calls": 139.595,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 2.151,
+     "mean_wait_s_per_unknown_call": 21.278,
+     "wrong_when_first_recorded_per_1000": 139.595,
+     "mean_wait_s_true_absence": 22.129,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "AEP certified+window+check": {
+     "silent_per_1000_calls": 134.53,
+     "declared_unknown_per_1000_calls": 7.7,
+     "extra_reads_per_call": 2.918,
+     "mean_wait_s_per_unknown_call": 43.927,
+     "wrong_when_first_recorded_per_1000": 134.53,
+     "mean_wait_s_true_absence": 46.746,
+     "share_of_streams_where_check_blocked": 0.0
+    },
+    "B4cr as it is": {
+     "silent_per_1000_calls": 150.505,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 0.72,
+     "mean_wait_s_per_unknown_call": 27.264,
+     "duplicated_per_1000_calls": 149.42
+    },
+    "B4cr fixed wait 600 s": {
+     "silent_per_1000_calls": 150.97,
+     "declared_unknown_per_1000_calls": 0.0,
+     "extra_reads_per_call": 3.087,
+     "mean_wait_s_per_unknown_call": 680.878,
+     "duplicated_per_1000_calls": 150.035
+    },
+    "B4cr uncertified": {
+     "silent_per_1000_calls": 150.04,
+     "declared_unknown_per_1000_calls": 0.84,
+     "extra_reads_per_call": 1.511,
+     "mean_wait_s_per_unknown_call": 32.981,
+     "duplicated_per_1000_calls": 148.97
+    },
+    "B4cr certified+window": {
+     "silent_per_1000_calls": 145.07,
+     "declared_unknown_per_1000_calls": 7.7,
+     "extra_reads_per_call": 1.562,
+     "mean_wait_s_per_unknown_call": 49.677,
+     "duplicated_per_1000_calls": 144.09
+    }
+   }
+  }
+ ],
+ "boundary": [
+  {
+   "simulated": true,
+   "true_rate": 0.012,
+   "alpha": 0.01,
+   "looks": 5000,
+   "streams": 1000,
+   "share_ever_trusted": {
+    "e-process": 0.019,
+    "empirical rate <= alpha, after 20": 0.934
+   }
+  },
+  {
+   "simulated": true,
+   "true_rate": 0.06,
+   "alpha": 0.05,
+   "looks": 5000,
+   "streams": 1000,
+   "share_ever_trusted": {
+    "e-process": 0.022,
+    "empirical rate <= alpha, after 20": 0.874
+   }
+  }
+ ]
+}
