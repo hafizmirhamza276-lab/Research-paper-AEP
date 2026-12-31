@@ -59,19 +59,19 @@ EVAL, APPENDIX = "paper/sections/06-evaluation.tex", "paper/appendix.tex"
 DEFECTS = {
     # Phase 94: the detection claim carries all four conditions, everywhere.
     "a-abstract-record": (
-        ABSTRACT, "if the record stays\nreadable, evidence", "if\nevidence",
+        ABSTRACT, "a record that stays readable, a read-back", "a read-back",
         "abstract: the detection claim omits a condition (a readable record)"),
     "a-abstract-fresh": (
-        ABSTRACT, "evidence is truthful and fresh", "evidence is truthful",
+        ABSTRACT, "a read-back that\nis truthful and fresh", "a read-back that\nis truthful",
         "abstract: the detection claim omits a condition (truthful and fresh"),
     "a-abstract-settled": (
-        ABSTRACT, "calls settle within a known bound, and the", "and the",
+        ABSTRACT, "calls that settle within a known bound, and a", "and a",
         "abstract: the detection claim omits a condition (bounded settlement"),
     "a-abstract-timeline": (
-        ABSTRACT, "keeps a single timeline", "is trusted",
+        ABSTRACT, "a single store\ntimeline", "a trusted store",
         "abstract: the detection claim omits a condition (a single store"),
     "a-c1": (
-        INTRO, "calls settle within a known bound,\n      and the store keeps a "
+        INTRO, "calls settle within a known bound, and the store keeps a "
         "single timeline", "and calls settle within a known bound",
         "contribution C1: the detection claim omits a condition"),
     "a-section": (
@@ -102,8 +102,8 @@ DEFECTS = {
         "'everywhere measured'"),
     "b-never-substitutes": (
         "paper/sections/08-threats.tex",
-        "We do \\emph{not} show that declaring is",
-        "It never substitutes a silent failure. Declaring is",
+        "Without an operator study, we do \\emph{not} show",
+        "It never substitutes a silent failure. We do \\emph{not} show",
         "never substitutes a silent failure"),
     "b-stale-read-loss-unnamed": (
         EVAL, r"there AEP-full lost \NegOnlyDisagreeUnsound{} effects",
@@ -179,7 +179,7 @@ DEFECTS = {
         APPENDIX, "the declared ambiguities of crashes before that barrier",
         "one crash point's declared ambiguities", "third barrier"),
     "any-protocol-abstract": (
-        ABSTRACT, "We characterize what recovery can conclude for four",
+        ABSTRACT, "We characterize what recovery can conclude for\nfour",
         "We characterize what any protocol can decide for four",
         "'any protocol' claim"),
     "tightness-unnamed-class": (
@@ -192,7 +192,7 @@ DEFECTS = {
         "Hence no sound rule concludes on", "without the evidence"),
     # Phase 90: the phase-89 overclaims, each put back into the current text.
     "p90-theorem-in-abstract": (
-        ABSTRACT, "We characterize what recovery can conclude for four",
+        ABSTRACT, "We characterize what recovery can conclude for\nfour",
         "We give a per-class characterization theorem for four", "not a theorem"),
     "p90-theorem-in-body": (
         PROTOCOL, "extends this to a per-class characterization",
@@ -296,8 +296,8 @@ DEFECTS = {
         "EXPECT: pass", "write-loss.cfg"),
     # Phase 92: the comparison table, and pointers to the appendix.
     "p92-only-aep": (
-        RELATED, "Two recent designs for agents also keep",
-        "Only AEP reports unknown, though two designs for agents keep",
+        RELATED, "evidence-guided recovery~\\cite{zhu2026evidence} also keep",
+        "evidence-guided recovery~\\cite{zhu2026evidence} help. Only AEP reports unknown. They keep",
         "only AEP has a property"),
     "p92-dash-unexplained": (
         RELATED,
@@ -324,7 +324,7 @@ DEFECTS = {
         "LogAct: 2 dashes; a row with two or more"),
     # Phase 93: who called the endpoint, and names only we know.
     "p93-abstract-scripted-gone": (
-        ABSTRACT, "with scripted callers, not learned agents; this", "this",
+        ABSTRACT, "with\nscripted callers, not learned agents; this", "; this",
         "abstract: does not say that the callers are scripted"),
     "p93-abstract-behavior-gone": (
         ABSTRACT, "not learned agents; this measures no agent behavior",
@@ -406,9 +406,9 @@ def test_the_scope_rules_follow_the_model_and_the_data(tree: Path) -> None:
     """The abstract needs its scope BECAUSE a configuration expects failure."""
     main = tree / ABSTRACT
     text = main.read_text(encoding="utf-8")
-    assert "the record stays\nreadable, evidence is" in text
-    main.write_text(text.replace("the record stays\nreadable, evidence", "evidence"),
-                    encoding="utf-8")
+    condition = "a record that stays readable, "
+    assert condition in text
+    main.write_text(text.replace(condition, ""), encoding="utf-8")
     assert any("(a readable record)" in p for p in problems(tree))
     cfg = tree / "formal" / "configs" / "b3-no-barrier-restart.cfg"
     cfg.write_text(cfg.read_text(encoding="utf-8").replace(

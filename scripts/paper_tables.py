@@ -328,6 +328,11 @@ def emit_outcomes_table(rows: list[dict[str, str]], out: Path) -> None:
     lines.append(r"\midrule")
     lines.append(r"\ReviewerOutcomeRows")
     lines.append(r"\fi")
+    # Phase 114: B4cr, from a third session. Same reason, same file.
+    lines.append(r"\ifdefined\CombOutcomeRow")
+    lines.append(r"\midrule")
+    lines.append(r"\CombOutcomeRow")
+    lines.append(r"\fi")
     lines.append(r"\bottomrule")
     lines.append(r"\end{tabular}")
     lines.append(r"\end{table*}")
@@ -407,11 +412,13 @@ def icml_outcomes_caption(
         r"one endpoint capability. "
         + pooling
         + r" crash points, for the reasons in \IcmlOutcomesPoolingRef{}. "
-        r"The rows below the rule are a later session over the four "
+        r"The rows below each rule are a later session over the four "
         r"crash points that all systems share, not pooled with the "
-        r"rest. AEP-full, its ablation B3, and B4c are the only systems that "
+        r"rest; \IcmlOutcomesCombinedRef{} gives AEP-full beside B4cr. "
+        r"AEP-full, its ablation B3, B4c and B4cr are the only systems that "
         r"declare ambiguity and the only ones whose silent columns are zero "
-        r"throughout. A third "
+        r"throughout. The read-back was prompt and truthful in every cell here. "
+        r"A third "
         r"silent outcome, success recorded for a call never applied, is "
         r"\FalseSuccessMatrix{} in every cell. The "
         r"bound on the zero counts is in "
@@ -5655,6 +5662,353 @@ def review_macros(
     return out
 
 
+# --- Phase 114: the combined baseline, the repeat of the matrix, every kill session --
+#
+# The combined baseline is registered in
+# reports/phase-report-112-combined-baseline-prediction-2026-12-30.md, whose Section 9
+# fixes the paper's wording for each reading. The other macros report collections that
+# existed and that the paper had left out, and withdraw a claim about the read-back key.
+
+COMBINED_BASELINE = ROOT / "reports" / "combined-baseline-analysis-2026-12-30.json"
+MATRIX_REPEAT = ROOT / "experiments" / "results" / "stage3-replication-2026-08-13"
+KEYING_SESSION = (ROOT / "experiments" / "results" / "ws5-2026-09-10" / "t2-keying"
+                  / "analysis" / "per-execution.csv")
+#: Every complete session of the plain-kill cell after the original one, by date.
+#: ``b2-paired-v2-s2-aborted-2026-08-28`` stopped after 13 runs and is not a session.
+#: The phase-13 roots use the controlled fault and are other cells.
+KILL_SESSIONS = (
+    ("13 August, repeat of the matrix", "stage3-replication-2026-08-13"),
+    ("21 August, first", "b2-2026-08-21"),
+    ("21 August, second", "b2-s1-2026-08-21"),
+    ("21 August, third", "b2-s2-2026-08-21"),
+    ("21 August, fourth", "b2-s3-2026-08-21"),
+    ("28 August, with an \\textsc{auth} arm", "b2-paired-s1-2026-08-28"),
+    ("28 August, interleaved, first", "b2-paired-v2-s1-2026-08-28"),
+    ("28 August, interleaved, second", "b2-paired-v2-s2-2026-08-28"),
+    ("28 August, interleaved, third", "b2-paired-v2-s3-2026-08-28"),
+    ("28 August, interleaved, fourth", "b2-paired-v2-s4-2026-08-28"),
+)
+#: t(0.975, 9), from a table, as for the four-session interval above.
+T_CRITICAL_NINE = 2.262
+B4CR = "B4CR_DURABLE_WORKFLOW_COMBINED"
+NO_LAST_LOOK = "B4CR without its last look"
+COMBINED_LABEL = {**REVIEWER_LABEL, B4CR: "B4cr: B4c and B4r together"}
+COMBINED_READINGS = {
+    "prompt": "COMBINED_MATCHES_AEP", "delay10": "NEITHER_FAILS",
+    "delay60": "AEP_FAILS_MORE", "stale30": "BOTH_FAIL"}
+#: condition: (macro stem, label in the table)
+FAULTS = {"delay10": ("Ten", "10\\,s late"), "delay60": ("Sixty", "60\\,s late"),
+          "stale30": ("Stale", "30\\% stale")}
+
+
+def combined_baseline_macros(path: Path = COMBINED_BASELINE) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for phase 112, under the four readings it had."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    conditions = report["conditions"]
+    src = path.name
+    tag = "phase 114; registered in phase-report-112-combined-baseline-prediction"
+    aep, b4c, b4r = REVIEWER_LABEL
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(
+                f"paper_tables.py: combined-baseline cross-check failed: {why}")
+
+    need({n: c["reading"] for n, c in conditions.items()} == COMBINED_READINGS
+         and all(c["complete"] for c in conditions.values())
+         and not report["disturbed_runs"],
+         "the prose is the registered text for these four readings of a complete, "
+         "undisturbed collection")
+    for cell in (cell for c in conditions.values() for part in ("crashed", "crash_free")
+                 for s in c[part].values() for cell in s.values()):
+        need(sum(cell["fates"].values()) == cell["executions"],
+             "the fates of a cell do not add up to its executions")
+        need(all(cell["fates"][f] == 0 for f in (
+            "false_success", "never_started", "failed_nothing_applied")),
+             "the prose and the table have no place for these fates")
+
+    prompt = conditions["prompt"]
+    crashed = prompt["crashed"]
+    n = crashed[aep]["ALL"]["executions"]
+    need(all(crashed[s]["ALL"]["executions"] == n for s in COMBINED_LABEL),
+         "the prose gives one number of crashed executions")
+    need(all(prompt["all"][s]["ALL"]["silent_failures"] == 0 for s in (aep, B4CR, b4c)),
+         "the prose says that AEP-full, B4cr and B4c had no silent failure here")
+    rule = report["rule_for_never_started"]
+    need(rule["executions"] == n
+         and rule["completed"] == crashed[aep]["ALL"]["fates"]["completed"],
+         "the re-run rule is counted over other executions than the table")
+
+    def macro(name: str, value: str, how: str) -> tuple[str, ...]:
+        return name, value, f"{src} | {how}", tag
+
+    def share(system: str, fate: str) -> str:
+        return tex_fixed(100 * crashed[system]["ALL"]["fates"][fate] / n, 1)
+
+    out = [
+        macro("CombN", tex_int(n), "prompt, crashed executions per system"),
+        macro("CombAmb", share(B4CR, "ambiguous"), "prompt, crashed, B4cr, percent"),
+        macro("CombAepAmb", share(aep, "ambiguous"), "prompt, crashed, AEP-full, percent"),
+        macro("CombDone", share(B4CR, "completed"), "prompt, crashed, B4cr, percent"),
+        macro("CombAepDone", share(aep, "completed"),
+              "prompt, crashed, AEP-full, percent"),
+        macro("CombUpper", tex_fixed(
+            100 * crashed[B4CR]["ALL"]["upper_bound_95_if_zero"], 1),
+              "prompt, crashed, one-sided 95% bound on zero silent failures, percent"),
+        macro("CombRerun", tex_int(rule["run_again"]), "rule_for_never_started.run_again"),
+        macro("CombAepOldRule", tex_fixed(
+            100 * rule["completed_under_the_old_rule"] / n, 1),
+              "rule_for_never_started.completed_under_the_old_rule, percent"),
+    ]
+    outcome = " & ".join([COMBINED_LABEL[B4CR], *(
+        rate(value(crashed[B4CR][c]), crashed[B4CR][c]["executions"])
+        for value in (lambda x: x["undetected_duplicates"],
+                      lambda x: x["lost_effects"],
+                      lambda x: x["fates"]["ambiguous"])
+        for c in RESPONSE_ORDER)]) + r"\\"
+    out.append(macro("CombOutcomeRow", outcome,
+                     "prompt, crashed, B4cr, Table 1's nine columns"))
+
+    # --- the read-back faults: crashed and crash-free together, as registered ----
+    sizes = set()
+    for name, (stem, _) in FAULTS.items():
+        cells = {s: v["ALL"] for s, v in conditions[name]["all"].items()}
+        sizes |= {c["executions"] for c in cells.values()}
+        mine, theirs = cells[aep], cells[B4CR]
+        need(mine["silent_failures"] == mine["lost_effects"]
+             == conditions[name]["all"][aep]["AUTHORITATIVE_READBACK"]["lost_effects"],
+             "the prose says that AEP-full's failures are effects recorded as not "
+             "applied, on AUTH")
+        need(theirs["lost_effects"] == 0 and mine["duplicated"] == 0,
+             "the prose says that B4cr's failures are duplicates and AEP-full has none")
+        need(all(conditions[name]["all"][s]["POSITIVE_ONLY_READBACK"]["silent_failures"]
+                 == 0 for s in (aep, B4CR)), "the prose says none failed on POS-ONLY")
+        met = conditions[name]["misled"]
+        for suffix, value, how in (
+            ("Aep", mine["silent_failures"], "AEP-full, silent failures"),
+            ("Comb", theirs["silent_failures"], "B4cr, silent failures"),
+            ("CombDup", theirs["duplicated"], "B4cr, more than one effect"),
+            ("CombDeclared", theirs["duplicated_and_declared"],
+             "B4cr, more than one effect and declared ambiguous"),
+            ("AepDup", mine["duplicated"], "AEP-full, more than one effect"),
+            ("NoLook", cells[NO_LAST_LOOK]["silent_failures"],
+             "B4cr's executions had it not looked again, silent failures"),
+            ("Bfourr", cells[b4r]["silent_failures"], "B4r, silent failures"),
+            ("AepMisled", (met[aep] or {"executions": 0})["executions"],
+             "AEP-full, executions given an answer that hid an applied call"),
+            ("CombMisled", (met[B4CR] or {"executions": 0})["executions"],
+             "B4cr, executions given an answer that hid an applied call"),
+        ):
+            out.append(macro(f"Fault{stem}{suffix}", tex_int(value),
+                             f"{name}, crashed and crash-free, {how}"))
+    need(len(sizes) == 1, "the prose gives one number of executions for every fault")
+    out.append(macro("FaultN", tex_int(sizes.pop()),
+                     "each fault, executions per system, crashed and crash-free"))
+    for name, macro_name in (("delay10", "FaultTenDelay"), ("delay60", "FaultSixtyDelay"),
+                             ("stale30", "FaultStaleShare")):
+        out.append(macro(macro_name, re.sub(r"\D", "", name),
+                         "the condition's own setting: seconds, or percent of answers"))
+    for name, part, macro_name in (("delay10", "crashed", "FaultCrashedN"),
+                                   ("delay10", "crash_free", "FaultFreeN")):
+        out.append(macro(macro_name, tex_int(
+            conditions[name][part][aep]["ALL"]["executions"]), f"{name}, {part}, per system"))
+
+    # --- everything, per class and condition --------------------------------------
+    def cells_of(cell: dict[str, Any]) -> list[str]:
+        size = cell["executions"]
+        declared = cell["duplicated_and_declared"]
+        return [tex_int(size), tex_int(cell["silent_failures"]),
+                tex_int(cell["duplicated"]) + (f" ({tex_int(declared)})" if declared else ""),
+                percent_with_interval(cell["fates"]["completed"], size),
+                percent_with_interval(cell["fates"]["ambiguous"], size)]
+
+    def rows(name: str) -> str:
+        condition = conditions[name]
+        systems = [s for s in COMBINED_LABEL if s in condition["all"]]
+        classes = [c for c in RESPONSE_ORDER if c in condition["all"][aep]]
+        return " ".join(
+            (r"\midrule " if c == classes[0] and s != systems[0] else "")
+            + " & ".join([COMBINED_LABEL[s] if c == classes[0] else "",
+                          "all" if c == "ALL" else RESPONSE_SHORT[c],
+                          *(x for part in ("crashed", "crash_free")
+                            for x in cells_of(condition[part][s][c]))]) + r" \\"
+            for s in systems for c in (*classes, "ALL"))
+
+    out.append(macro("CombPromptRows", rows("prompt"),
+                     "prompt, every system and class; crashed, then crash-free"))
+    out.append(macro("CombFaultRows", " ".join(
+        r"\midrule \multicolumn{12}{@{}l}{\emph{" + label + r"}} \\ \midrule "
+        + rows(name) for name, (_, label) in FAULTS.items()),
+                     "each fault, every system and class; crashed, then crash-free"))
+    return out
+
+
+def matrix_repeat_macros(
+    matrix_executions: Path = MATRIX_EXECUTIONS, repeat: Path = MATRIX_REPEAT,
+) -> list[tuple[str, ...]]:
+    """``(name, value, *provenance)`` for the full repeat of the matrix."""
+    source = repeat / "analysis" / "per-execution.csv"
+    first, second = read_rows(matrix_executions), read_rows(source)
+    correction = json.loads((repeat / "operator-declaration-e5-correction.json")
+                            .read_text(encoding="utf-8"))
+    suspended = {r["run_id"] for r in correction["affected_runs"]}
+    tag = "phase 114; a complete repeat that the paper had not reported"
+    src = _rel(source)
+
+    def need(ok: bool, why: str) -> None:
+        if not ok:
+            raise SystemExit(f"paper_tables.py: matrix-repeat cross-check failed: {why}")
+
+    def counts(rows: Iterable[dict[str, str]]) -> tuple[int, int, int, int]:
+        rows = list(rows)
+        return (sum(int(r["undetected_duplicate"]) for r in rows),
+                sum(int(r["lost_effect"]) for r in rows),
+                sum(r["outcome_class"] == "DECLARED_AMBIGUOUS" for r in rows),
+                sum(int(r["applied_effects"]) > 0 for r in rows))
+
+    def by_cell(rows: list[dict[str, str]]) -> dict[tuple[str, ...], list[dict[str, str]]]:
+        cells: dict[tuple[str, ...], list[dict[str, str]]] = defaultdict(list)
+        for r in rows:
+            cells[r["regime"], r["system"], r["crash_point"], r["response_class"]].append(r)
+        return cells
+
+    a, b = by_cell(first), by_cell(second)
+    need(a.keys() == b.keys() and all(len(a[k]) == len(b[k]) for k in a),
+         "the repeat has other cells than the matrix")
+    need({r["run_id"] for r in first} == {r["run_id"] for r in second},
+         "the prose says that the repeat has the matrix's seeds")
+    same = sum(counts(a[k]) == counts(b[k]) for k in a)
+
+    rows, pooled = [], {}
+    for system in SYSTEM_ORDER:
+        pair = [pooled_rows(r for r in data if r["system"] == system
+                            and r["regime"] == CRASHED_REGIME) for data in (first, second)]
+        pooled[system] = [counts(p) for p in pair]
+        rows.append(" & ".join([SYSTEM_LABEL[system], tex_int(len(pair[0])), *(
+            tex_int(pooled[system][which][metric])
+            for metric in range(4) for which in (0, 1))]) + r" \\")
+    for system in ("AEP_FULL", "B3_INTENT_NO_BARRIER"):
+        need(all(c[:2] == (0, 0) for c in pooled[system]) and pooled[system][0][2]
+             == pooled[system][1][2], f"the prose says that {system}'s silent counts are "
+             "zero and its ambiguous count is the same")
+    unapplied = [r for r in second if r["system"] == "B4_DURABLE_WORKFLOW"
+                 and int(r["applied_effects"]) == 0]
+    need(len(suspended) == 9 and all(r["run_id"] in suspended for r in unapplied)
+         and all("b4_durable_workflow" in x for x in suspended),
+         "the prose says that B4's executions without an effect are in the runs that "
+         "a suspension interrupted")
+    crashed_aep = [r for r in second if r["system"] == "AEP_FULL"
+                   and r["regime"] == CRASHED_REGIME]
+    return [
+        (name, value, f"{src} | {how}", tag) for name, value, how in (
+            ("RepeatRuns", tex_int(len({r["run_id"] for r in second})), "runs"),
+            ("RepeatExecutions", tex_int(len(second)), "executions, all regimes"),
+            ("RepeatCells", tex_int(len(b)), "cells"),
+            ("RepeatCellsSame", tex_int(same),
+             "cells with the matrix's counts of undetected duplicates, lost effects, "
+             "ambiguous executions and executions with an effect"),
+            ("RepeatAepN", tex_int(len(crashed_aep)), "AEP-full, crashed executions"),
+            ("RepeatAepAmb", tex_int(pooled["AEP_FULL"][1][2]),
+             "AEP-full, crashed, ambiguous; the matrix has the same number"),
+            ("RepeatSuspended", tex_int(len(suspended)),
+             "runs that a suspension of the computer interrupted "
+             "(operator-declaration-e5-correction.json)"),
+            ("RepeatBfourUnapplied", tex_int(len(unapplied)),
+             "B4 executions without an effect, all in those runs"),
+            ("RepeatRows", " ".join(rows), "crashed, Table 1's crash points; per count the "
+             "matrix and then the repeat"),
+        )]
+
+
+def kill_session_macros() -> list[tuple[str, ...]]:
+    """Every complete later session of the plain-kill cell, on NONE."""
+    tag = ("phase 114; the four-session macros in numbers.tex cover the sessions of "
+           "21 August only")
+    results = ROOT / "experiments" / "results"
+
+    def applied(directory: str) -> dict[str, tuple[int, int]]:
+        rows = [r for r in read_rows(results / directory / "analysis" / "per-execution.csv")
+                if r["regime"] == "redis-kill-preack"
+                and r["response_class"] == "NO_READBACK"]
+        return {s: (sum(int(r["applied_effects"]) > 0 for r in mine), len(mine))
+                for s in ("AEP_FULL", "B3_INTENT_NO_BARRIER")
+                for mine in [[r for r in rows if r["system"] == s]]}
+
+    sessions = [(label, applied(directory)) for label, directory in KILL_SESSIONS]
+    original = applied("matrix")
+    b3 = {s["B3_INTENT_NO_BARRIER"] for _, s in (*sessions, ("", original))}
+    if b3 != {(28, 30)} or any(s["AEP_FULL"][1] != 30 for _, s in sessions):
+        raise SystemExit("paper_tables.py: kill-session cross-check failed: the prose says "
+                         f"B3 applied 28 of 30 in every session; found {sorted(b3)}")
+    aep = [s["AEP_FULL"][0] for _, s in sessions]
+    prevented = [28 - k for k in aep]
+    mean = statistics.mean(prevented)
+    half = T_CRITICAL_NINE * statistics.stdev(prevented) / math.sqrt(len(prevented))
+    rows = " ".join(f"{label} & {s['AEP_FULL'][0]} & {s['B3_INTENT_NO_BARRIER'][0]} "
+                    + r"\\" for label, s in (("Original", original), *sessions))
+    src = "experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE"
+    return [(name, value, f"{src} | {how}", tag) for name, value, how in (
+        ("KillAllSessions", _COUNT_WORDS_TO_TEN[len(sessions)], "complete later sessions"),
+        ("KillAllAepMin", tex_int(min(aep)), "fewest AEP-full executions with an effect"),
+        ("KillAllAepMax", tex_int(max(aep)), "most AEP-full executions with an effect"),
+        ("KillAllMean", tex_fixed(mean, 1), f"mean of B3 minus AEP-full: {prevented}"),
+        ("KillAllLow", tex_fixed(mean - half, 1), "95% interval, session as the unit, "
+         f"t(9) = {T_CRITICAL_NINE}"),
+        ("KillAllHigh", tex_fixed(mean + half, 1), "upper end of the same interval"),
+        ("KillAllRows", rows, "executions with an effect, of 30 per system"),
+    )]
+
+
+_COUNT_WORDS_TO_TEN = {**_COUNT_WORDS, 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+
+
+def keying_macros(
+    matrix_executions: Path = MATRIX_EXECUTIONS, session: Path = KEYING_SESSION,
+) -> list[tuple[str, ...]]:
+    """Why the keying session does not show an effect of the read-back key.
+
+    Refuses unless, in both sessions, every ambiguous execution is a call that was never
+    applied: only then did neither key miss an applied call, which is what the text says.
+    """
+    tag = "phase 114; withdraws the claim that the key raised ambiguity"
+    data = {"Matrix": [r for r in read_rows(matrix_executions)
+                       if r["regime"] == CRASHED_REGIME], "Other": read_rows(session)}
+    out = []
+    for name, rows in data.items():
+        aep = [r for r in rows if r["system"] == "AEP_FULL"
+               and r["crash_point"] in CRASH_POINT_ORDER]
+        positive = [r for r in aep if r["response_class"] == "POSITIVE_ONLY_READBACK"]
+        for r in positive:
+            if ((int(r["applied_effects"]) > 0
+                 and r["outcome_class"] != "CONFIRMED_APPLIED")):
+                raise SystemExit("paper_tables.py: keying cross-check failed: an applied "
+                                 f"call was not confirmed in {r['run_id']}")
+        source = _rel(matrix_executions if name == "Matrix" else session)
+
+        def add(suffix: str, value: int, how: str) -> None:
+            out.append((f"Keying{name}{suffix}", tex_int(value),
+                        f"{source} | AEP_FULL, crashed regime, {how}", tag))
+
+        middle = [r for r in positive if r["crash_point"] == "mid_dispatch"]
+        rest = [r for r in positive if r["crash_point"] != "mid_dispatch"]
+        auth = [r for r in aep if r["crash_point"] == "mid_dispatch"
+                and r["response_class"] == "AUTHORITATIVE_READBACK"]
+        for suffix, chosen, where in (("Mid", middle, "POS-ONLY at mid_dispatch"),
+                                      ("Rest", rest, "POS-ONLY at the other points")):
+            add(f"{suffix}Amb", sum(r["outcome_class"] == "DECLARED_AMBIGUOUS"
+                                    for r in chosen), f"{where}, ambiguous")
+            add(f"{suffix}N", len(chosen), f"{where}, executions")
+        add("MidApplied", sum(int(r["applied_effects"]) > 0 for r in middle),
+            "POS-ONLY at mid_dispatch, applied")
+        add("AuthApplied", sum(int(r["applied_effects"]) > 0 for r in auth),
+            "AUTH at mid_dispatch, applied")
+        add("AuthN", len(auth), "AUTH at mid_dispatch, executions")
+        out.append((f"Keying{name}RestPct", tex_fixed(100 * sum(
+            r["outcome_class"] == "DECLARED_AMBIGUOUS" for r in rest) / len(rest), 1),
+            f"{source} | POS-ONLY at the other points, ambiguous, percent", tag))
+    return out
+
+
 def emit_n1_numbers(
     out: Path,
     analysis_path: Path = N1_ANALYSIS,
@@ -5678,6 +6032,7 @@ def emit_n1_numbers(
     reviewer_baselines: Path = REVIEWER_BASELINES,
     completion: Path = COMPLETION,
     n1_exposure: Path = N1_EXPOSURE,
+    combined_baseline: Path = COMBINED_BASELINE,
 ) -> None:
     """Write ``numbers-n1.tex``. See the block comments above ``N1_ROOT``
     and above ``MATRIX_PLAN_DUMP`` (phase 71, which appends to this file
@@ -5707,6 +6062,9 @@ def emit_n1_numbers(
         "%          reports/reviewer-baselines-analysis-2026-12-28.json,",
         "%          reports/completion-by-system-2026-12-28.json,",
         "%          reports/n1-exposure-count-2026-12-29.json (post hoc count),",
+        "%          reports/combined-baseline-analysis-2026-12-30.json,",
+        "%          the per-execution.csv of the repeat of the matrix, of every",
+        "%          plain-kill session and of the read-back keying session,",
         "%          and two latency-and-throughput.csv files, fifteen runs per arm",
         "% Each macro carries the file, filter and arithmetic behind it, and the",
         "% docs/41 item (or phase-69/phase-70 bullet) it answers.",
@@ -5729,7 +6087,13 @@ def emit_n1_numbers(
                         ) + reviewer_baseline_macros(
                             reviewer_baselines, completion
                         ) + review_macros(
-                            analysis_path, n1_exposure, matrix_executions):
+                            analysis_path, n1_exposure, matrix_executions
+                        ) + combined_baseline_macros(
+                            combined_baseline
+                        ) + matrix_repeat_macros(
+                            matrix_executions
+                        ) + kill_session_macros() + keying_macros(
+                            matrix_executions):
         lines.extend(f"% {line}" for line in provenance)
         lines.append(f"\\newcommand{{\\{name}}}{{{value}}}")
         lines.append("")
@@ -5865,6 +6229,9 @@ def main() -> int:
                         help="completion_by_system.py JSON")
     parser.add_argument("--n1-exposure", type=Path, default=N1_EXPOSURE,
                         help="count_n1_exposure.py JSON (post hoc count)")
+    parser.add_argument("--combined-baseline", type=Path,
+                        default=COMBINED_BASELINE,
+                        help="analyse_combined_baseline.py JSON")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     arguments.out.mkdir(parents=True, exist_ok=True)
@@ -5971,6 +6338,7 @@ def main() -> int:
         reviewer_baselines=arguments.reviewer_baselines,
         completion=arguments.completion,
         n1_exposure=arguments.n1_exposure,
+        combined_baseline=arguments.combined_baseline,
     )
     for name in sorted(p.name for p in arguments.out.glob("*.tex")):
         print(f"wrote {arguments.out / name}")

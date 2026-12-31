@@ -19,9 +19,10 @@ from scripts.paper_tables import FALSE_SUCCESS, false_success_macros
 
 ROOT = Path(__file__).resolve().parents[1]
 #: Phase 109. FALSE_SUCCESS lists the sessions that existed in phase 94, and frozen
-#: files are not rewritten. This one is the same count with the phase 107 session.
+#: files are not rewritten. This one is the same count with the sessions of phases 107
+#: and 112.
 #: The review supplement does not ship it; the marks below skip its two tests there.
-RECOUNT = ROOT / "reports" / "raw" / "phase109-false-success-2026-12-29.json"
+RECOUNT = ROOT / "reports" / "raw" / "phase114-false-success-2026-12-31.json"
 needs_runs = pytest.mark.skipif(
     not any(count.NEGATIVE_ONLY.glob("*/summary.json")),
     reason="the frozen run directories are absent")

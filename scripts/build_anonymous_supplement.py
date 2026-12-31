@@ -111,6 +111,21 @@ INCLUDE_PREFIXES: tuple[str, ...] = (
     "reports/completion-by-system-2026-12-28.json",
     # Phase 110: which N1 executions could have shown an unsound refutation.
     "reports/n1-exposure-count-2026-12-29.json",
+    # Phase 114: B4cr, the repeat of the matrix, every plain-kill session and the
+    # read-back keying session. paper_tables.py reads these files and no others there.
+    "reports/combined-baseline-analysis-2026-12-30.json",
+    "experiments/results/stage3-replication-2026-08-13/operator-declaration-e5-correction.json",
+    "experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv",
+    "experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv",
+    "experiments/results/b2-2026-08-21/analysis/per-execution.csv",
+    "experiments/results/b2-s1-2026-08-21/analysis/per-execution.csv",
+    "experiments/results/b2-s2-2026-08-21/analysis/per-execution.csv",
+    "experiments/results/b2-s3-2026-08-21/analysis/per-execution.csv",
+    "experiments/results/b2-paired-s1-2026-08-28/analysis/per-execution.csv",
+    "experiments/results/b2-paired-v2-s1-2026-08-28/analysis/per-execution.csv",
+    "experiments/results/b2-paired-v2-s2-2026-08-28/analysis/per-execution.csv",
+    "experiments/results/b2-paired-v2-s3-2026-08-28/analysis/per-execution.csv",
+    "experiments/results/b2-paired-v2-s4-2026-08-28/analysis/per-execution.csv",
     "experiments/results/ws5-2026-09-10/t1-p0-everysec/analysis/latency-and-throughput.csv",
     "experiments/results/fsync-always-2026-09-14/analysis/latency-and-throughput.csv",
     "reports/raw/phase11-archive-build.json",
@@ -548,7 +563,8 @@ uv run python scripts/paper_tables.py \\
     --always-loss reports/record-loss-v5-analysis-2026-12-28.json \\
     --reviewer-baselines reports/reviewer-baselines-analysis-2026-12-28.json \\
     --completion reports/completion-by-system-2026-12-28.json \\
-    --n1-exposure reports/n1-exposure-count-2026-12-29.json
+    --n1-exposure reports/n1-exposure-count-2026-12-29.json \\
+    --combined-baseline reports/combined-baseline-analysis-2026-12-30.json
 diff -q /tmp/regen/numbers-n1.tex paper/generated/numbers-n1.tex
 # → files identical
 ```

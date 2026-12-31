@@ -20,6 +20,8 @@ are:
   step was scheduled, not that the entry was applied. Limited to one attempt
   (\textbf{B4b}), it records a failure for an entry that exists. \textbf{B4c} is B4b
   recording ``unknown'' instead, and \textbf{B4r} is B4 reading back before it retries.
+  \textbf{B4cr} does both, and after a second call looks again: unless it then finds exactly
+  one effect, it records ``unknown''.
 \item \emph{AEP} (\textbf{AEP-full}) finds its intent, never re-sends, and asks what the
   endpoint can answer. A lookup that finds the entry confirms it. With no read-back,
   AEP declares the outcome ambiguous and stops. \textbf{B3} is AEP-full without its

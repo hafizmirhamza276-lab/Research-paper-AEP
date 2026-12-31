@@ -176,10 +176,10 @@ def test_abstract_mismatch_fails_on_modified_source(tmp_path: Path) -> None:
     # the abstract. The real tree is untouched.
     scratch_main = tmp_path / "main.tex"
     source = MAIN_TEX.read_text(encoding="utf-8")
-    opening = "\nAgents and automation call"
+    opening = "\nAgents call non-idempotent APIs"
     assert source.count(opening) == 1, "the abstract's opening words changed"
     scratch_main.write_text(
-        source.replace(opening, "\nTOTALLY DIFFERENT automation calls"),
+        source.replace(opening, "\nTOTALLY DIFFERENT callers use APIs"),
         encoding="utf-8",
     )
     out = tmp_path / "meta.txt"

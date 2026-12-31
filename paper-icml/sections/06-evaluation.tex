@@ -9,18 +9,14 @@ experiment on the fourth class.
 \subsection{Setup}
 \label{sec:eval-setup}
 
-\paragraph{Systems} The nine of \cref{tab:outcomes}, defined in \cref{sec:motivating}, are thin
-variants over one connector, one workload driver and one oracle. Seven ran in the
+\paragraph{Systems} The ten of \cref{tab:outcomes}, defined in \cref{sec:motivating}, share one connector, workload driver and oracle. Seven ran in the
 matrix. There only AEP-full
-and B3 query the endpoint. No baseline does, on any class, so its \textsc{auth}
-column compares AEP with no system that looks before it retries. B4c and
-B4r ran later (\cref{sec:eval-closer}).
+and B3 query the endpoint. No baseline does, on any class. B4c and B4r ran later (\cref{sec:eval-closer}), and B4cr
+after them (\cref{sec:eval-faulty}).
 
-\paragraph{Faults} In every cell the provider times out on \ProviderTimeoutPct{}\% of requests and
+\paragraph{Faults} The provider times out on \ProviderTimeoutPct{}\% of requests and
 returns a 5xx on \ProviderErrorPct{}\%, answering the rest after a constant
-delay. It never duplicates on its own
-(\ProviderDuplicatePct{}\%), so every duplicate comes from
-a caller that called twice. Workers are killed with real \texttt{SIGKILL}
+delay. It never duplicates on its own (\ProviderDuplicatePct{}\%). Workers are killed with real \texttt{SIGKILL}
 (\cref{app:eval-setup}).
 
 \paragraph{Oracle} A standalone mock provider records every \emph{actually
@@ -35,6 +31,7 @@ bootstrap intervals unless we say otherwise.
 % accounting and the zero-count bound live in the appendix of this version.
 \newcommand{\IcmlOutcomesPoolingRef}{\cref{app:eval-setup}}
 \newcommand{\IcmlOutcomesBoundRef}{\cref{app:eval-zeros}}
+\newcommand{\IcmlOutcomesCombinedRef}{\cref{app:eval-combined}}
 % The IEEE caption spells the possessive as \' (an acute accent on the
 % next letter, typeset as a stray accent); the ICML build reads the file with
 % \' locally meaning an apostrophe, so no branch of it can print one.
@@ -45,7 +42,8 @@ bootstrap intervals unless we say otherwise.
 \paragraph{AEP's two silent columns are empty across the matrix}
 Across \AepExecAuth{} crashed
 executions on each of three classes, AEP-full recorded no
-undetected duplicate and no lost effect (\cref{tab:outcomes}). The stale reads of RQ5 break S5,
+undetected duplicate and no lost effect (\cref{tab:outcomes}); a full repeat with the same
+seeds gave the same counts (\cref{app:eval-repeat}). The stale reads of RQ5 break S5,
 and there AEP-full lost \NegOnlyDisagreeUnsound{} effects
 over all stale-read runs (\cref{app:eval-n1-disagree}).
 
@@ -58,29 +56,26 @@ crashed executions} B0, B1 and B2 sit between \BaselineDupLow{} and
 % The execution-level Fisher value is descriptive and is in app:eval-stats.
 
 \paragraph{A durable log is not enough} B4 has a write-ahead record,
-acknowledged durable by the same \texttt{WAITAOF} barrier AEP uses. It still duplicates, at
-\BfourDupAuth{}, \BfourDupPosOnly{} and \BfourDupNoReadback{} on the three classes
-(\BfourExecAuth{} executions each), because it never queries the endpoint.
+acknowledged by AEP's own barrier. It still duplicates, at
+\BfourDupAuth{}, \BfourDupPosOnly{} and \BfourDupNoReadback{} on the three classes, because it never queries the endpoint.
 B4b, with one attempt, loses effects instead. \textbf{B4's rates are our model's, not the product's}; the production
 engine itself is in \cref{app:eval-b5}.
 
 \paragraph{The residual's floor is set by the endpoint} AEP's declared-ambiguity column is \AepAmbAuth{} on \textsc{auth},
 \AepAmbPosOnly{} on \textsc{pos-only} and \AepAmbNoReadback{} on
 \textsc{none}.
-The rate above that floor also depends on the protocol and on how the
-read-back is keyed (\cref{app:eval-residual}). Part of it is the protocol's own. Recovery
-does not read the dispatch authorization, which a worker crash at
-\path{after_intent_before_barrier} leaves unwritten. A recovery that kept and read it could
-refute these calls; AEP declares all \UnauthorizedAmb{} on \textsc{pos-only} and
-\textsc{none} ambiguous.
+The rate above that floor also depends on the protocol (\cref{app:eval-residual}): a
+recovery that kept and read the dispatch authorization could refute the
+\UnauthorizedAmb{} calls that AEP declares ambiguous after a crash at
+\path{after_intent_before_barrier} (\cref{supp:provable}).
 
 % Phase 108. The registered text for B4C_DETECTS_BUT_ASKS_MORE and
 % B4R_FAILS_ONLY_WITHOUT_AN_ANSWER, Section 9 of the phase 107 registration.
 \subsubsection{Two closer baselines, and completion}
 \label{sec:eval-closer}
 
-We registered B4c and B4r and ran them beside AEP-full in one later session,
-\ReviewerN{} crashed executions per system (\cref{tab:outcomes}, below the rule).
+One registered later session has \ReviewerN{} crashed executions of each and of AEP-full
+(\cref{tab:outcomes}, below the rule).
 
 \paragraph{Declining to decide is not what sets AEP apart} A durable workflow with one
 attempt that records a timeout as unknown (B4c) had no silent failure in \ReviewerN{}
@@ -88,11 +83,8 @@ crashed executions either. What it lacks is the resolution: on \textsc{auth} and
 \textsc{pos-only} it declared \BfourcAmbAnswered{}\% of executions ambiguous, AEP-full
 \AepAmbAnswered{}\%. On \textsc{none}, where the provider cannot answer, B4c declared
 \BfourcAmbNone{}\% and AEP-full \AepAmbNone{}\%.
-\textbf{This covers only the four crash points that every system shares.} At the other two an
-intent exists and no call was sent. There, in the matrix, AEP-full declared
-\UnsentAmbPosOnly{} of \UnsentN{} executions ambiguous on \textsc{pos-only},
-\UnsentAmbNone{} of \UnsentN{} on \textsc{none} and \UnsentAmbAuth{} on \textsc{auth}. Over all
-six its figure on \textsc{auth} and \textsc{pos-only} is \AepAmbAnsweredSix{}\%.
+\textbf{This covers only the four crash points that every system shares}; over all six,
+AEP-full's first figure is \AepAmbAnsweredSix{}\%.
 
 \paragraph{Looking first works where the endpoint can answer} A baseline that
 looks before it retries (B4r) had no silent failure on \textsc{auth} and
@@ -105,23 +97,51 @@ calls at once and answers truthfully. That favors B4r: on \textsc{pos-only} it s
 again when the provider cannot confirm the first call, which is safe only under that
 condition. AEP-full declares an ambiguity there.
 
-\paragraph{Completion} A system that sends nothing also has no silent failure, so we
-also count finished work: executions with exactly one effect, recorded as applied. In this
-session AEP-full completed \ReviewerAepDone{}\% of its crashed executions, B4c
-\ReviewerBfourcDone{}\% and B4r \ReviewerBfourrDone{}\%. We changed one rule before this
-session, after seeing completion in the earlier data: here, an AEP-full execution that crashed before its intent was run again (\ReviewerRerun{} of \ReviewerN{}). In the matrix,
-AEP-full and B3 executions that crashed before the intent were never run again; under the
-matrix's rule its figure would be \ReviewerAepOldRule{}\%. In the matrix, over the
-same crash points, AEP-full completed \EarlierDoneAep{}\% and
-the five baselines \EarlierDoneLow{}\% to \EarlierDoneHigh{}\% (by class, with intervals, in
-\cref{app:eval-completion}).
+\paragraph{Completion} AEP-full completed \ReviewerAepDone{}\% of these crashed executions,
+B4c \ReviewerBfourcDone{}\% and B4r \ReviewerBfourrDone{}\%. In the matrix, AEP-full and B3
+executions that crashed before the intent were never run again; under the matrix's rule its
+figure would be \ReviewerAepOldRule{}\% (\cref{app:eval-completion}).
+
+% Phase 114. Registered text for the readings of phase 112, Section 9: NEITHER_FAILS,
+% AEP_FAILS_MORE, BOTH_FAIL. The paragraph for the first is whole in app:eval-combined.
+\subsubsection{Both together, and a read-back that misleads}
+\label{sec:eval-faulty}
+
+With a prompt and truthful read-back, B4cr matched AEP-full
+(\cref{sec:introduction,app:eval-combined}). We then made the read-back mislead, on
+\textsc{auth} and \textsc{pos-only}; two thirds of the executions were crashed.
+
+When applied calls could be found only after \FaultTenDelay{}\,s, neither AEP-full nor B4cr failed
+silently in \FaultN{} executions each, so AEP-full shows no advantage; B4r did in
+\FaultTenBfourr{}.
+
+When applied calls could be found only after \FaultSixtyDelay{}\,s, AEP-full failed silently
+in \FaultSixtyAep{} of \FaultN{} executions and B4cr in \FaultSixtyComb{}. AEP-full's failures
+were effects that it recorded as not applied. B4cr applied an effect more than once in
+\FaultSixtyCombDup{} executions and declared \FaultSixtyCombDeclared{} of these; AEP-full did
+so in \FaultSixtyAepDup{}. Without its look after a second call, B4cr would have failed
+silently in \FaultSixtyNoLook{}. B4r failed silently in \FaultSixtyBfourr{}.
+\textbf{Both failed silently, AEP-full more often.}
+
+When \FaultStaleShare{}\% of the answers omitted the newest call, AEP-full failed silently in
+\FaultStaleAep{} of \FaultN{} executions and B4cr in \FaultStaleComb{}. AEP-full's failures
+were effects that it recorded as not applied. B4cr applied an effect more than once in
+\FaultStaleCombDup{} executions and declared \FaultStaleCombDeclared{} of these; AEP-full did
+so in \FaultStaleAepDup{}. Without its look after a second call, B4cr would have failed
+silently in \FaultStaleNoLook{}. B4r failed silently in \FaultStaleBfourr{}. Both failed
+silently, and we cannot say that either did so less often.
+
+The delays and the share of stale answers are ours and say nothing about real endpoints. That
+AEP-full never applies an effect twice, and that it believes a wrong ``not applied'', follows
+from its design. So does B4cr's declaring its duplicates at \FaultSixtyDelay{}\,s: its last
+look was built for this. B4cr is a variant of our own model of a durable workflow, not a tuned
+product. It was compared neither under a fault of the store nor in the time it takes.
 
 \subsection{RQ2: which mechanism produces which guarantee}
 \label{sec:eval-rq2}
 
-AEP-full has two mechanisms. The \emph{pre-dispatch record} is the intent, written before
-the call. The \emph{barrier} is the \texttt{WAITAOF} round trip that waits until the intent
-is on disk. B3 keeps the record and removes only the barrier.
+The \emph{pre-dispatch record} is the intent. The \emph{barrier} is the \texttt{WAITAOF}
+round trip that waits until the intent is on disk. B3 removes only the barrier.
 
 \subsubsection{Detection is the record's, under four conditions}
 \label{sec:eval-detection}
@@ -130,11 +150,7 @@ In the matrix, detection also holds without the barrier
 (\cref{tab:ablation}); B3 was not in the later session. Over \BthreeVsAepN{} crashed executions per arm, B3
 and AEP-full both record \BthreeVsAepDupCount{} undetected duplicates and
 \BthreeVsAepLostCount{} lost effects, and declare \BthreeAmbCount{} and
-\AepAmbCount{} ambiguities. The two ambiguity counts can be called equivalent only for this
-design and under a post hoc margin of $\pm\BthreeVsAepAmbMargin{}$ points
-(\cref{app:eval-margin}).
-Under these faults, then, detection comes from the
-pre-dispatch record and the transition table, not from waiting for \texttt{fsync}.
+\AepAmbCount{} ambiguities (\cref{app:eval-margin}).
 \textbf{The result holds under four conditions}: the record stays readable, the
 endpoint's evidence is truthful and fresh, calls settle within a known bound, and
 the store keeps a single timeline (\cref{app:eval-scope}).
@@ -147,20 +163,16 @@ the store keeps a single timeline (\cref{app:eval-scope}).
 % history of the collections is in app:eval-recordloss.
 No fault in the matrix destroys the record. When one does, our model predicts that
 detection without the barrier fails. We registered that prediction and then
-tested it, but not blind: a first collection, stopped by a fault in the test instrument, had
-already shown a lost effect in \RecordLossFirstBthreeLost{} of \RecordLossFirstBthreeN{} B3
-and \RecordLossFirstAepLost{} of \RecordLossFirstAepN{} AEP-full executions. Just before the intent is written, every write to the Redis disk starts to fail
+tested it, but not blind: a first, stopped collection had already shown lost effects under B3. Just before the intent is written, every write to the Redis disk starts to fail
 with an I/O error. Redis is then killed and restarted from what the disk holds. An
 execution counts only if its intent is gone. No worker is killed, and the endpoint has no
 read-back.
 
 Under this fault, AEP-full lost no effect in \RecordLossN{} executions and B3 lost
 \RecordLossBthreeLost{} of \RecordLossN{}.
-AEP-full kept detection by
-withholding: the acknowledgment failed and it sent no call. \textbf{It completed
+The acknowledgment failed, so AEP-full sent no call. \textbf{It completed
 none of the \RecordLossN{} calls, and the barrier did not save the record.} B3
-sent all \RecordLossN{}; the provider refused \RecordLossBthreeRefused{} with an
-injected server error, and each of the other calls had an effect, which was lost.
+sent them all.
 
 \paragraph{The barrier is one way to get such a record} Redis's \texttt{appendfsync
 always} is another. With it, B3 lost \AlwaysLossLost{} of \AlwaysLossN{} effects under
@@ -177,8 +189,7 @@ failed (\cref{app:eval-statuscheck}).
 
 This is one machine, one Redis version and a fault placed where it does the most
 harm, so \RecordLossBthreeLost{}/\RecordLossN{} is not a real-world rate. No
-delivery failed in either arm: the fault reached every execution. All sessions share one random seed, so B3's equal
-counts are one draw repeated, not independent agreement. AEP-full was not in the
+delivery failed in either arm. AEP-full was not in the
 \texttt{always} session. Two more collections stopped early and are not included
 (\cref{app:eval-recordloss,app:eval-always}).
 
@@ -188,26 +199,21 @@ counts are one draw repeated, not independent agreement. AEP-full was not in the
 We call an applied call \emph{unwanted} if, when it reached the provider, it could no
 longer be established that its intent record was on disk. The fault is a hard kill of Redis
 at \texttt{after\_intent\_before\_barrier}, just after the intent is written. At that
-moment AEP-full is waiting in \texttt{WAITAOF} and B3 is not. Over \ArmASessions{} sessions and the \ArmAClasses{} capability classes the matrix exercises,
+moment AEP-full is waiting in \texttt{WAITAOF} and B3 is not. Over \ArmASessions{} sessions and \ArmAClasses{} capability classes,
 AEP-full's unwanted-applied rate is \ArmAAepRate{} (\ArmAAepApplied{} of
 \ArmAAepN{} executions; one more run was void) and B3's is \ArmABthreeRate{}
-(\ArmABthreeApplied{}/\ArmABthreeN{}), on the same injected fault
-(\cref{app:eval-prevention}).
+(\ArmABthreeApplied{}/\ArmABthreeN{}) (\cref{app:eval-prevention}).
 
-\paragraph{The rate depends on how the kill lands} That injector freezes Redis before it kills it. Under a plain \texttt{docker kill} AEP-full's rate was \AepUnwantedRate{}
-(\AepKillApplied{} of \AepKillRuns{}) and B3's \BthreeUnwantedRate{}. In
-\ReplicationSessions{} more sessions AEP-full's count ranged from \ReplicationAepMin{} to
-\ReplicationAepMax{} of \AepKillRuns{}, and B3's was \ReplicationBthreeApplied{} each time
-(\cref{app:eval-uncontrolled}).
+\paragraph{The rate depends on how the kill lands} That injector freezes Redis before it kills it. Under a plain \texttt{docker kill} AEP-full's count was
+\AepKillApplied{} of \AepKillRuns{} and B3's \BthreeKillApplied{}. In
+\KillAllSessions{} later sessions AEP-full's ranged from \KillAllAepMin{} to
+\KillAllAepMax{}, and B3's was \BthreeKillApplied{} each time
+(\cref{supp:uncontrolled}).
 
 \paragraph{What was withheld, and what was not shown} \textbf{We do not claim that AEP-full prevents
-the unwanted effect.} Some unwanted calls remain and cannot be removed under this fault. Their rate fell below its
-pre-registered bound, a surprise and not a success (\cref{app:eval-prereg}).
-The kill did not destroy records either: in a probe, a killed Redis process lost
-\ProcessKillUnackLost{} unsynced writes, and a key written just before the kill survived in
-all \KillCanaryN{} runs of the plain-kill cell. There both systems declared every
-run ambiguous. So the barrier withheld calls whose records, as far as we
-measured, would have survived: a call withheld, not a harm shown to be avoided.
+the unwanted effect.} Some unwanted calls remain and cannot be removed under this fault. As far as we measured, the
+kill destroyed no records either (\cref{app:eval-durability}): a call withheld, not a harm
+shown to be avoided.
 
 \paragraph{Storage that hides its failures} Where the device discarded writes and
 reported success, \texttt{WAITAOF} returned success too and neither arm withheld,
@@ -218,19 +224,16 @@ which refuted our registered prediction (\cref{sec:eval-writeloss-cell}).
 
 \textbf{Under \texttt{everysec} the overhead is the barrier, and the rest is not separable from
 zero.} Over three runs per arm a median step costs \AepStepMedian{}\,ms under AEP-full against
-\BzeroStepMedian{}\,ms under B0, which only calls the provider (the
-\StepAepEverysec{}\,s above is a fifteen-run median).
-Almost all of that gap is the barrier: at fifteen runs per arm the
+\BzeroStepMedian{}\,ms under B0. Over fifteen runs per arm the
 two \texttt{WAITAOF} round trips cost \BarrierCostFifteen{}\,ms between them,
 95\% interval
 [\BarrierCostFifteenLow{}, \BarrierCostFifteenHigh{}]\,ms.
 % generated/numbers.tex | ws5-2026-09-10/t1-p0-everysec/analysis/
 % per-execution.csv, cluster bootstrap over runs, 10000 resamples, seed
 % 20260806: median AEP-full - median B3.
-\textbf{Another setting avoids that cost.} It is the wait for the next scheduled fsync: under
-\texttt{always} the barrier costs \BarrierCostAlwaysFortyFive{}\,ms
+Under \texttt{always} the barrier costs \BarrierCostAlwaysFortyFive{}\,ms
 [\BarrierCostAlwaysFortyFiveLow{}, \BarrierCostAlwaysFortyFiveHigh{}], not
-distinguishable from zero. But \texttt{always} has a price of its own, which our workload
+distinguishable from zero, but that setting has a price of its own, which our workload
 is too light to show (\cref{supp:deployment}).
 
 \subsection{RQ4: recovery}
@@ -250,12 +253,11 @@ it twice, with shared seeds: arm~C, the control, declares \textsc{no-readback} a
 \textsc{negative-only-readback}. We vary the \NegOnlyCrashPoints{} crash points, the
 probability $q$ that a read misses the most recent increment (zero and two positive
 levels), and the rate $\rho$ of a foreign writer (zero and one positive level).
-That is \NegOnlyCells{} cells, \NegOnlyRuns{} runs and \NegOnlyExecutions{}
-executions, all killed. The unit is the run. Hypotheses,
-refutation conditions and analysis were committed before the data
+That is \NegOnlyRuns{} runs and \NegOnlyExecutions{}
+executions, all killed. The hypotheses and the analysis were committed before the data
 (\cref{tab:n1-verdicts,supp:negonly}).
 
-\paragraph{H1: soundness, and why its duplicate count says nothing} With fresh
+\paragraph{H1: soundness} With fresh
 reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
 \NegOnlyHOneRuns{} runs. Only an applied call whose two reads were compared can show one:
 \NegOnlyHOneExposedExecutions{} executions in
@@ -263,22 +265,18 @@ reads, arm~N made \NegOnlyHOneUnsound{} unsound refutations over
 \NegOnlyHOneExposedBoundRun{} per run, our unit, and \NegOnlyHOneExposedBound{} per
 execution. With stale reads the count rises to
 \NegOnlyHThreeUnsoundLow{} at $q=\NegOnlyStaleLow{}$ and
-\NegOnlyHThreeUnsoundHigh{} at $q=\NegOnlyStaleHigh{}$ without the foreign writer (H3). Nothing retries after
-a refutation here, so an unsound one is a lost effect and
-\emph{would authorize a duplicate} on a caller that retries; H1's count of
-\NegOnlyHOneDup{} undetected duplicates is vacuous.
+\NegOnlyHThreeUnsoundHigh{} at $q=\NegOnlyStaleHigh{}$ without the foreign writer (H3). Nothing retries
+here, so each is a lost effect; it \emph{would authorize a duplicate} on a caller that retries.
 
 \paragraph{H2 and H2$'$: the benefit, and foreign writers}
 With fresh reads and no foreign writer, arm~C declared \NegOnlyHTwoAmbC{} of its executions
 ambiguous and arm~N \NegOnlyHTwoAmbN{}, a fall of
-\NegOnlyHTwoShare{} [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}]. By the oracle,
-\NegOnlyHTwoOracle{} of arm~C's executions were ambiguous without an effect, so no larger
-fall was possible. With the foreign writer the rates were \NegOnlyHTwoPrimeAmbC{} and
+\NegOnlyHTwoShare{} [\NegOnlyHTwoShareLow{}, \NegOnlyHTwoShareHigh{}]. With the foreign writer the rates were \NegOnlyHTwoPrimeAmbC{} and
 \NegOnlyHTwoPrimeAmbN{}, a fall of \NegOnlyHTwoPrimeShare{}
 [\NegOnlyHTwoPrimeShareLow{}, \NegOnlyHTwoPrimeShareHigh{}], below the
-pre-registered bound of \NegOnlyHTwoPrimeBound{}. H1 held at both rates:
-foreign writers cut the benefit, not the soundness (\cref{app:benefit-law}).
-These rates are over all executions, pooled equally over the crash points with
-every execution killed: design quantities, not the reduction a deployment would see.
+pre-registered bound of \NegOnlyHTwoPrimeBound{}. H1 held at both rates
+(\cref{app:benefit-law}).
+These are design quantities, not the reduction a deployment would see
+(\cref{tab:nonclaims}).
 
 

@@ -1,8 +1,8 @@
 \section{The AEP Protocol}
 \label{sec:protocol}
 
-\Cref{fig:protocol} follows one call; the full ordering is in
-\cref{app:protocol-ordering}.
+\Cref{fig:protocol} follows one call; the full ordering, and how the barrier is enforced, are in
+\cref{app:protocol-ordering,app:protocol-p2}.
 
 % Phase 92. Drawn by scripts/gen_icml_protocol_figure.py from the main path of
 % WriteAheadRunner.execute and the rows of tab:crashpoints;
@@ -50,9 +50,6 @@ This holds provided the recovery loop runs, survives its own pass, can
 eventually obtain the lease, and is not made eligible before the dispatch
 window closes.
 \end{property}
-
-What makes ``barrier before dispatch'' a checked precondition, the gap Redis leaves,
-and the reconciliation delay P2 needs are in \cref{app:protocol-p2}.
 
 \paragraph{Recovery classification} For an eligible intent, under a freshly
 acquired lease and after re-validating status and version, the mapping from

@@ -43,7 +43,7 @@ The \textsc{refuted} edge of \textsc{negative-only-readback} needs S0--S5
 
 A \textsc{negative-only-readback} endpoint cannot look a request up, but it
 exposes a \emph{monotone aggregate} that every applied call moves, such as a ledger's
-sequence number or a cumulative posting counter. Under the lease and before the intent is written,
+sequence number. Under the lease and before the intent is written,
 the runner reads the aggregate and records the baseline
 $\{\mathit{aggregate\_key}, a_0, d\}$ in the intent, so the durability barrier
 that authorizes dispatch also acknowledges the baseline; $d>0$ is the declared

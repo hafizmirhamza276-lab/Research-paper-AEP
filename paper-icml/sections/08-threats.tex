@@ -10,36 +10,28 @@
 % checked for use.
 
 \paragraph{One mock provider, one host} The endpoint is a purpose-built service, realistic in its
-reconciliation capability and
-in little else: no authentication, rate limits or partial writes, one
-mutation shape. It applies a call at once or not at all, which favors
-B4r (\cref{sec:eval-closer}). A real legacy endpoint may also \emph{misdeclare} its
+reconciliation capability and in little else. It applies a call at once or not at all. Where we
+made its answers late or stale, the amounts were ours (\cref{sec:eval-faulty}). A real legacy endpoint may also \emph{misdeclare} its
 capability, which the protocol cannot detect (\cref{app:threats}).
-
-\paragraph{The mock aggregate}
-The aggregate of \cref{sec:eval-n1} is per-resource,
-fresh unless the stale-read knob fires, and monotone by construction, so S0, S1
-and S5 hold unless broken on purpose. Whether any production API exposes one, and how
-soon it reflects an applied call (S4), is untested.
-
-\paragraph{No operator study} We do \emph{not} show that declaring is
-better in practice, or that an operator can act on a declaration.
-
+Whether any production API exposes an aggregate like that of \cref{sec:eval-n1}, and how
+soon it reflects an applied call (S4), is untested. Without an operator study, we do \emph{not} show
+that declaring is better in practice, or that an operator can act on a declaration.
 
 % Phase 106. The registered text for the outcome CANNOT_DO_TASKS, one to three
 % sentences, no claim. scripts/check_icml_consistency.py holds it to that.
-\paragraph{Agents} In a separate registered study on generated tickets, two models met
-a write with an unknown outcome, to test whether a gate that holds a matching write
-and asks the agent leads to fewer errors than telling it or blocking the write. One of the models failed these tickets even when nothing was
-unknown, so the study supports no claim about asking. The gate is not part of AEP
-(\cref{app:agent-study}).
+\paragraph{Agents} In a separate registered study, two models met
+a write with an unknown outcome (\cref{app:agent-study}). One of the models failed these tickets even when nothing was
+unknown, so the study supports no claim about asking.
 
 \paragraph{Where the protocol should not be used} If the endpoint accepts an idempotency key, or can be enrolled in a
 transaction, or the effect can be made idempotent, then a durable-execution
 engine gives a stronger guarantee at lower cost and AEP is the wrong
-tool. If it answers a look-up truthfully and applies calls at once, looking before a retry
-had no silent failure here either; against our failing Redis disk,
-\texttt{appendfsync always} did as well as the barrier. AEP is for the case where
-these cannot be relied on, and its value
-is a declared residual, not a better guarantee. An endpoint whose aggregate can decrease or whose reads can be
-stale should be declared \textsc{no-readback}.
+tool. If it answers a look-up truthfully and applies calls at once, a workflow that looks
+before a retry and declares the rest did as well here.
+% Phase 114: the registered replacement (phase 112, Section 9) for "AEP is for the case
+% where these cannot be relied on".
+AEP does not help where an endpoint is declared as authoritative and its read-back is late or
+stale. It then records applied calls as not applied, without a sign that anything is wrong.
+Such an endpoint must be declared with a settlement time that covers the delay, or as
+\textsc{no-readback}. What AEP offers is at most one effect per execution and a declared
+residual, not better detection.

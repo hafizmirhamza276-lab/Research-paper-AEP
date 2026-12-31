@@ -83,7 +83,7 @@ POINTERS: tuple[tuple[str, str, str], ...] = (
      r"\\NegOnlyDisagreeUnsound"),
     ("RQ1: what the rate above the floor depends on",
      r"the rate above that floor also depends.*?" + _REF,
-     r"depends on how the read-back is keyed"),
+     r"The rate depends on the protocol and on when the kill lands"),
     ("N1 design: why the stale-read knob is safe on a_0",
      r"\(" + _REF + r" explains why this is safe and inert",
      r"at \$\\rho=0\$ it is inert"),
@@ -354,11 +354,11 @@ def check_claims(src: Sources) -> None:
             bad("RQ1: the 'two silent columns' paragraph does not name the "
                 r"lost effects under stale reads (\NegOnlyDisagreeUnsound)")
 
-    # (c) The residual depends on protocol and keying as well as the endpoint.
+    # (c) The residual depends on the protocol as well as the endpoint.
     for name, text in src.files.items():
         if re.search(r"set by the endpoint, not the protocol", flat(text)):
             bad(f"{name}: 'set by the endpoint, not the protocol' contradicts "
-                "the read-back keying result")
+                "the ambiguities that reading the authorization would settle")
 
     # (e) An execution-level p-value is descriptive wherever it is quoted.
     for name, text in src.files.items():
@@ -432,7 +432,8 @@ def check_claims(src: Sources) -> None:
     # Phase 108: two baselines were added later, and one of them does ask.
     setup = flat(block(src, "sec:eval-setup") or "")
     if not re.search(r"There only AEP-full and B3 query the endpoint\. No "
-                     r"baseline does, on any class.*B4c and B4r ran later",
+                     r"baseline does, on any class.*B4c and B4r ran later "
+                     r"\(\\cref\{sec:eval-closer\}\), and B4cr after them",
                      setup):
         bad("sec:eval-setup: it does not say which systems query the endpoint")
 
@@ -1177,11 +1178,126 @@ def check_reviewer_baselines(src: Sources) -> None:
             bad(f"{where}: the record-loss claim is given without its alternative")
 
 
+#: Phase 114. The registered text for the readings of phase 112, from Section 9 of
+#: reports/phase-report-112-combined-baseline-prediction-2026-12-30.md. The generator
+#: refuses other readings, so the sentences and the numbers cannot part.
+COMBINED_PROMPT_TEXT = (
+    r"We then built a durable workflow with both \(B4cr\)\. With a prompt and truthful "
+    r"read-back it had no silent failure in \\CombN\{\} crashed executions either\. It "
+    r"declared \\CombAmb\{\}\\% of them ambiguous and AEP-full \\CombAepAmb\{\}\\%; it "
+    r"completed \\CombDone\{\}\\% and AEP-full \\CombAepDone\{\}\\%\. We found no "
+    r"advantage of AEP-full over it\.")
+_LATE = r"applied calls could be found only after \\Fault{}Delay\{{\}}\\,s"
+
+
+def _fault_text(stem: str, fault: str, failures: bool, reading: str) -> str:
+    """One fault's registered paragraph. Without a failure of AEP-full, the sentence on
+    what its failures were has nothing to describe and is left out."""
+    def m(suffix: str) -> str:
+        return rf"\\Fault{stem}{suffix}\{{\}}"
+    were = (r"AEP-full's failures were effects that it recorded as not applied\. "
+            if failures else "")
+    return (rf"When {fault}, AEP-full failed silently in {m('Aep')} of \\FaultN\{{\}} "
+            rf"executions and B4cr in {m('Comb')}\. {were}B4cr applied an effect more than "
+            rf"once in {m('CombDup')} executions and declared {m('CombDeclared')} of these; "
+            rf"AEP-full did so in {m('AepDup')}\. Without its look after a second call, B4cr "
+            rf"would have failed silently in {m('NoLook')}\. B4r failed silently in "
+            rf"{m('Bfourr')}\. (?:\\textbf\{{)?{reading}")
+
+
+COMBINED_FAULT_TEXT = (
+    _fault_text("Ten", _LATE.format("Ten"), False,
+                r"Neither AEP-full nor B4cr failed silently here, so AEP-full shows no "
+                r"advantage\."),
+    _fault_text("Sixty", _LATE.format("Sixty"), True,
+                r"Both failed silently, AEP-full more often\."),
+    _fault_text("Stale", r"\\FaultStaleShare\{\}\\% of the answers omitted the newest call",
+                True, r"Both failed silently, and we cannot say that either did so less "
+                r"often\."),
+)
+_NOT_REAL = (r"The delays and the share of stale answers are ours and say nothing about "
+             r"real endpoints\.")
+_NOT_TUNED = (r"B4cr is a variant of our own model of a durable workflow, not a tuned "
+              r"product\. It was compared neither under a fault of the store nor in the "
+              r"time it takes\.")
+#: (label of the block, text)
+COMBINED_TEXT = (
+    ("app:eval-combined", COMBINED_FAULT_TEXT[0]),
+    *(("sec:eval-faulty", text) for text in COMBINED_FAULT_TEXT[1:]),
+    ("sec:eval-faulty", r"neither AEP-full nor B4cr failed silently in \\FaultN\{\} "
+                        r"executions each, so AEP-full shows no advantage"),
+    ("sec:eval-faulty", _NOT_REAL + r" That AEP-full never applies an effect twice, and "
+                        r"that it believes a wrong ``not applied'', follows from its "
+                        r"design\."),
+    ("sec:eval-faulty", _NOT_TUNED),
+    ("app:eval-b4readback", COMBINED_PROMPT_TEXT),
+    ("app:eval-combined", _NOT_REAL),
+    ("app:eval-combined", _NOT_TUNED),
+    ("app:eval-combined", r"\\CombPromptRows"),
+    ("app:eval-combined", r"\\CombFaultRows"),
+    ("app:eval-combined", r"We name no system as the better one in completion"),
+    ("tab:outcomes", r"\\CombOutcomeRow"),
+    ("tab:trilemma", r"B4cr B4c and B4r together & no & no & \\textbf\{yes\}"),
+    ("sec:threats", r"AEP does not help where an endpoint is declared as authoritative and "
+                    r"its read-back is late or stale\. It then records applied calls as not "
+                    r"applied, without a sign that anything is wrong\. Such an endpoint must "
+                    r"be declared with a settlement time that covers the delay, or as "
+                    r"\\textsc\{no-readback\}\."),
+    # The full repeat of the matrix, and every plain-kill session.
+    ("app:eval-repeat", r"\\RepeatRows"),
+    ("app:eval-repeat", r"it is not an independent sample"),
+    ("supp:uncontrolled", r"\\KillAllRows"),
+    ("sec:eval-prevention", r"\\KillAllAepMin\{\} to \\KillAllAepMax"),
+)
+#: Claims that phase 112 or the check of the data in phase 114 made untrue.
+WITHDRAWN_114 = (
+    (r"did not build a workflow", "B4cr was built and run"),
+    (r"did not test a workflow that has both", "B4cr was built and run"),
+    (r"AEP is for the case where", "AEP-full fails silently where a read-back is late or "
+     "stale"),
+    (r"depends on how the read-back is keyed|how the read-back is keyed",
+     "the key is confounded with the session; every ambiguous call was unapplied"),
+    (r"nearly twice the margin", "the keying session shows no effect of the key"),
+    (r"impossibility result(?<!no new impossibility result)",
+     "the paper claims no new one"),
+)
+
+
+def check_combined_baseline(src: Sources) -> None:
+    """Phase 114: the registered text of phase 112 stands where it was promised, and what
+    it and the data made untrue is gone."""
+    bad = src.problems.append
+    abstract = flat(src.files["abstract"])
+    intro = flat(src.files["sections/01-introduction.tex"])
+    c1 = re.search(r"\\item\[\\textbf\{C1\}\].*?\\item\[\\textbf\{C2\}\]", intro)
+    specific = re.search(r"\\paragraph\{What is specific to AEP.*?(?=\\paragraph)", intro)
+    for where, text in (("abstract", abstract), ("contribution C1", c1 and c1.group(0)),
+                        ("introduction, what is specific to AEP",
+                         specific and specific.group(0))):
+        if not re.search(COMBINED_PROMPT_TEXT, text or ""):
+            bad(f"{where}: the registered text on B4cr is missing")
+    for where, text in (("abstract", abstract), ("contribution C1", c1 and c1.group(0))):
+        if not re.search(r"a read-back that is truthful and fresh", text or ""):
+            bad(f"{where}: detection is stated without 'a read-back that is truthful and "
+                "fresh'")
+        if not re.search(r"never applies an effect twice", text or "") \
+                or not re.search(r"cannot notice when a read-back misled it", text or ""):
+            bad(f"{where}: what AEP gives is stated without its price")
+    for label, need in COMBINED_TEXT:
+        if not re.search(need, flat(block(src, label) or "")):
+            bad(f"{label}: the text of phase 112 or 114 is missing: /{need[:70]}/")
+    for name, text in src.files.items():
+        for pattern, why in WITHDRAWN_114:
+            if m := re.search(pattern, flat(text), re.I):
+                bad(f"{name}: {m.group(0)!r}, but {why}")
+
+
 CHECKS = (
     ("scoped claims", check_claims),
     ("the record-loss result carries its registered text", check_record_loss),
     ("the status check carries its registered text", check_status_check),
     ("the later baselines carry their registered text", check_reviewer_baselines),
+    ("the combined baseline carries its registered text", check_combined_baseline),
     ("tightness claims as wide as Proposition 2", check_tightness),
     ("per-class characterization names every capability the enum declares",
      check_theorem_class_list),

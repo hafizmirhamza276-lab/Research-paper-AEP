@@ -21,6 +21,20 @@ environmental BLOCKER this phase hit.
 | Archive size | 44 101 bytes |
 | Archive layout | one top-level directory `icml2027/` plus `__MACOSX/` and `.DS_Store` cruft |
 
+**Replaced in phase 114.** ICML changed the archive at the same URL after our download.
+
+| Field | Value |
+|---|---|
+| URL | `https://media.icml.cc/Conferences/ICML2027/styles/icml2027.zip` |
+| Retrieved | 2026-12-31, by `curl`; the server's `Last-Modified` is 18 December 2026 |
+| Archive SHA-256 | `c0e73471172b87e63511fb402efa7aa705fe485942c206648d670304a63d8f31` |
+| Archive size | 228 094 bytes |
+| `icml2027.sty` | version 2 of 2026-12-02, SHA-256 `ae6767d55ac414ed7dcfa51d6c2cd14e4a29ca19f02e9d300e60549639905844` |
+
+Only `icml2027.sty` differs from the first archive: its header, its date and the proceedings
+notice (44th conference, Rio de Janeiro, where the first said 43rd, Seoul). Layout is
+unchanged. Check the URL for a newer version just before submitting.
+
 The archive URL is case-sensitive: `/styles/` is lowercase on the
 server. The uppercase `/Styles/` path returns 404. Both forms were
 tried before the lowercase one was found inside the
@@ -37,7 +51,7 @@ third set is macOS resource-fork noise.
 
 | File | SHA-256 | Source inside the archive |
 |---|---|---|
-| `paper-icml/icml2027.sty` | `3a61b88dc041e0f1db75cd8ff0a8e5396979cfb88cbde684333eb1a0ae585e30` | `icml2027/icml2027.sty` |
+| `paper-icml/icml2027.sty` | `ae6767d55ac414ed7dcfa51d6c2cd14e4a29ca19f02e9d300e60549639905844` (since phase 114; before, `3a61b88dc041e0f1db75cd8ff0a8e5396979cfb88cbde684333eb1a0ae585e30`) | `icml2027/icml2027.sty` |
 | `paper-icml/icml2027.bst` | `0ec3d5eb9b02efb7e0b44a32f3775882f42a743d0bdc618f34e6936309b98764` | `icml2027/icml2027.bst` |
 | `paper-icml/fancyhdr.sty` | `9130c52f91087abc6d223164ffa587e207e3257fcbcd069ef09ecb5391043f14` | `icml2027/fancyhdr.sty` |
 | `paper-icml/algorithm.sty` | `93fd0eb31c112eb405833db8f1d7f5d238c7e691b1c05680d7276e68f36d564a` | `icml2027/algorithm.sty` |
@@ -1628,3 +1642,18 @@ of page 8, with no space left: an added line fails the page gate.
 - **URLs** may break at a hyphen.
 - **New input.** `reports/n1-exposure-count-2026-12-29.json`, written by
   `scripts/count_n1_exposure.py` from the raw N1 runs. `paper_tables.py --n1-exposure` reads it.
+
+## 33 Phase 114 (corrections)
+
+- **New input.** `reports/combined-baseline-analysis-2026-12-30.json`
+  (`paper_tables.py --combined-baseline`), recounted from the raw ledgers by
+  `scripts/recount_combined_baseline.py`. The raw runs are not tracked.
+- **Read directly by the generator:** the `per-execution.csv` of the repeat of the matrix, of
+  every plain-kill session (`KILL_SESSIONS`) and of the read-back keying session. A new complete
+  session of that cell must be added to `KILL_SESSIONS`.
+- **`check_icml_consistency.py`** holds the registered text of phase 112 and refuses the claims
+  that phase 114 withdrew. Table 1 takes B4cr's row from `\CombOutcomeRow`, which only the ICML tree defines.
+- `tests/test_count_false_success.py` now recounts against
+  `reports/raw/phase114-false-success-2026-12-31.json`, which adds the B4cr session. It has no false
+  success, and no macro changes.
+- The main text ends 0.04 pages before the limit in both builds.

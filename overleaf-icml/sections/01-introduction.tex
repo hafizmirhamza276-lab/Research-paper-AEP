@@ -5,8 +5,7 @@ Learned agents and ML-driven automation act on the world through tool calls:
 they send a message, post a ledger entry, open an order. Some APIs behind those
 tools are \emph{non-idempotent} and accept no idempotency key. They differ in what they
 can say afterwards: some can confirm a call and rule it out, some only one of the two, some
-neither. We have no data on how common they are; large payment APIs,
-for example, do accept keys~\cite{stripe-idempotency,adyen-idempotency}. When the caller crashes around the call or the call times
+neither. We have no data on how common they are; large payment APIs do accept keys~\cite{stripe-idempotency,adyen-idempotency}. When the caller crashes around the call or the call times
 out, a blind retry can duplicate a real effect, and not retrying can leave one that no
 record accounts for. Studies of
 tool-calling agents measure this harm: duplicates depend mostly on the tool's contract
@@ -32,10 +31,9 @@ if the request was not applied, the records claim an effect that does not exist,
 a \textbf{false success}. Or it declines, records durably that it cannot decide,
 and stops: a \textbf{\declamb{}}.
 The \emph{trilemma} is the choice among duplicate, loss and declaration: no system
-of \cref{tab:outcomes} recorded a false success (\cref{app:eval-false-success}).
+of \cref{tab:outcomes} recorded a false success.
 Without server support no protocol can always learn the outcome, the
-coordinated-attack problem~\cite{halpern1990knowledge}. We argue for asking first
-and declaring what is left.
+coordinated-attack problem~\cite{halpern1990knowledge}.
 
 \subsection{What AEP does}
 \label{sec:aep-does}
@@ -52,16 +50,23 @@ further automated action on that execution), and \emph{fail-closed liveness}
 % Phase 93: each item is one result, with the section that lets a reader check
 % it. C1 is the central one. Numbers are macros only.
 \begin{enumerate}
-\item[\textbf{C1}] \textbf{Central result: detection and prevention come from
-      different mechanisms.} \emph{Detection} means no undetected duplicate and no
-      lost effect. It comes from the record written before the call and from the rule
-      that nothing re-enters dispatch. In the crash matrix, AEP with its durability
-      barrier and AEP without it each recorded \BthreeVsAepDupCount{} undetected
-      duplicates and \BthreeVsAepLostCount{} lost effects in \BthreeVsAepN{} crashed
-      executions. Detection holds under four conditions: the record stays readable, the
-      endpoint's evidence is truthful and fresh, calls settle within a known bound,
-      and the store keeps a single timeline. Over all runs with stale reads, which
-      break the second condition, AEP lost \NegOnlyDisagreeUnsound{} effects.
+\item[\textbf{C1}] \textbf{Central result: what never re-sending buys, and what it
+      costs.} AEP sends one call per execution, so it never applies an effect twice. The
+      price is that it cannot notice when a read-back misled it. A workflow that re-sends
+      and looks again can. Both follow from the designs; we measure them, and
+      claim no new impossibility result. We then built a durable workflow with both (B4cr).
+      With a prompt and truthful read-back it had no silent failure in \CombN{} crashed
+      executions either. It declared \CombAmb{}\% of them ambiguous and AEP-full
+      \CombAepAmb{}\%; it completed \CombDone{}\% and AEP-full \CombAepDone{}\%. We found no
+      advantage of AEP-full over it. With read-backs \FaultSixtyDelay{}\,s late, AEP-full
+      failed silently in \FaultSixtyAep{} of \FaultN{} executions and B4cr in
+      \FaultSixtyComb{} (\cref{sec:eval-faulty}).
+
+      \emph{Detection and prevention come from different mechanisms.} Detection means no
+      undetected duplicate and no lost effect. It comes from the record written before the
+      call and the rule that nothing re-enters dispatch, not from the barrier, under four
+      conditions: the record stays readable, the endpoint gives a read-back that is truthful
+      and fresh, calls settle within a known bound, and the store keeps a single timeline.
       \textbf{Under a fault that destroys the
       record, detection needs a record that is on disk before the call}: in
       \RecordLossN{} registered executions per arm, AEP lost \RecordLossAepLost{}
@@ -69,11 +74,8 @@ further automated action on that execution), and \emph{fail-closed liveness}
       barrier did not save the record. AEP sent no call, and so completed none.
       Redis's \texttt{appendfsync always} is another way
       to get such a record, and was cheaper here (\cref{sec:eval-recordloss}).
-      \emph{Prevention} means not sending a call whose record may not be on disk. It
-      comes from the barrier and is partial. When the store is killed before the
-      barrier returns, the call is still applied at a rate of \ArmAAepRate{} with the
-      barrier and \ArmABthreeRate{} without it. Under a less controlled kill the rate
-      with it is \AepUnwantedRate{} (\cref{sec:eval-prevention}).
+      Prevention means not sending a call whose record may not be on disk. It
+      comes from the barrier and is partial (\cref{sec:eval-prevention}).
 
 \item[\textbf{C2}] \textbf{What an opaque monotone aggregate can prove.} For the
       \textsc{negative-only-readback} class, an aggregate that rose by less than
@@ -96,11 +98,10 @@ further automated action on that execution), and \emph{fail-closed liveness}
       mock endpoint over \NegOnlyRuns{} runs. With fresh reads the rule made
       \NegOnlyHOneUnsound{} unsound refutations in \NegOnlyHOneRuns{} runs, of which
       \NegOnlyHOneExposedRuns{} could have shown one. It lowered the rate of declared
-      ambiguity from \NegOnlyHTwoAmbC{} to \NegOnlyHTwoAmbN{} of executions, and from
-      \NegOnlyHTwoPrimeAmbC{} to \NegOnlyHTwoPrimeAmbN{} with foreign writers. With stale reads it made
-      \NegOnlyHThreeUnsoundLow{} and \NegOnlyHThreeUnsoundHigh{} unsound refutations at the two
-      levels tested without foreign writers. Each \emph{would authorize a duplicate} on a caller that
-      retries; none was measured (\cref{sec:eval-n1}). C1's crash matrix was
+      ambiguity from \NegOnlyHTwoAmbC{} to \NegOnlyHTwoAmbN{} of executions, and by less
+      with foreign writers. With stale reads it made
+      unsound refutations, each of which \emph{would authorize a duplicate} on a caller that
+      retries (\cref{sec:eval-n1}). C1's crash matrix was
       not pre-registered.
 
 \ifagentstudy
@@ -113,13 +114,15 @@ further automated action on that execution), and \emph{fail-closed liveness}
 \fi
 \end{enumerate}
 
-\paragraph{What is specific to AEP, and what is not} Recording an unknown outcome is
-not specific to AEP, and neither is looking before a retry. We ran a durable workflow with
-each (\cref{sec:eval-closer}). The first had no silent failure, but declared far more
-ambiguity where the endpoint can confirm a call. The second failed silently only where the
-endpoint cannot answer. AEP combines the two, with a rule per endpoint
-class for what an answer may prove. We did not build a workflow with both and claim no
-advantage over one.
+\paragraph{What is specific to AEP, and what is not} Neither recording an unknown outcome nor looking before a retry is
+specific to AEP. We ran a durable workflow with each (\cref{sec:eval-closer}).
+% Phase 114: the registered text for COMBINED_MATCHES_AEP (phase 112, Section 9). It
+% replaces "We did not build a workflow with both and claim no advantage over one."
+We then built a durable workflow with both (B4cr). With a prompt and truthful read-back it
+had no silent failure in \CombN{} crashed executions either. It declared \CombAmb{}\% of them
+ambiguous and AEP-full \CombAepAmb{}\%; it completed \CombDone{}\% and AEP-full
+\CombAepDone{}\%. We found no advantage of AEP-full over it. What is left to AEP is one call
+per execution, and a rule per endpoint class for what an answer may prove.
 
 \paragraph{Scope and limits} The evaluation is on mock endpoints; no production
 deployment, and no real-world duplicate-frequency claim, is made. All non-claims are in \cref{tab:nonclaims}.

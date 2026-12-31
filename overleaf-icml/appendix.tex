@@ -57,7 +57,8 @@ picture.
 \begin{figure}[h]
 \centering
 \includegraphics[width=\columnwidth]{figures/icml-fig-trade-by-system.pdf}
-\caption{The trade, for the seven systems of the matrix. Crashed regime only, pooled over crash points
+\caption{The trade, for the seven systems of the matrix; B4c, B4r and B4cr ran later and are
+not in it. The read-back is prompt and truthful. Crashed regime only, pooled over crash points
 and endpoint capabilities weighted by executions. AEP-full, B3 and B4b have no
 left bar; only AEP-full and its ablation B3 have a right
 bar at all. Interval is Wilson on the pooled counts. The cluster-aware
@@ -199,7 +200,7 @@ basis on which to recommend it either way.
 \Cref{app:eval-uncontrolled} states the direction of this result and points here for the
 table of the original session and for the analysis over the later ones. No part of the paper's
 argument depends on this section: the controlled fault carries the result. The original
-session came first. \ReplicationSessions{} later sessions repeat it and agree with it in
+session came first. The \KillAllSessions{} later sessions agree with it in
 direction, at a magnitude the uncontrolled injector sets.
 
 \begin{table}[h]
@@ -222,19 +223,39 @@ B3 (no barrier) & \BthreeKillRuns{} & \BthreeKillApplied{} & \BthreeUnwantedRate
 \end{tabular}
 \end{table}
 
-\paragraph{The magnitude moves across sessions} The cell was re-collected
-\ReplicationSessions{} further times under an identical recorded configuration (same
-cell identity hash, same per-run seed, same pinned Redis image) for
-\ReplicationRuns{} executions per arm. AEP-full's unwanted-applied count ranged
-\ReplicationAepMin{}--\ReplicationAepMax{} out of \AepKillRuns{}; B3 recorded
-\ReplicationBthreeApplied{}/\AepKillRuns{} in every one, a range of
-\ReplicationBthreeRange{}. Taking the session rather than the execution as the
-unit, the difference averaged \ReplicationPreventedMean{} effects, 95\% interval
-[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}], and the
-\UnwantedPrevented{} of the table above falls inside it.
+\begin{table}[h]
+\centering
+\caption{Every complete session of the plain-kill cell on \textsc{no-readback}: executions
+whose call was applied, of \AepKillRuns{} per system. The four interleaved sessions alternate
+the systems run by run; the others ran one system after the other.}
+\label{supptab:killsessions}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Session & AEP-full & B3 \\
+\midrule
+\KillAllRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The magnitude moves across sessions} The cell was collected
+\KillAllSessions{} further times under an identical recorded configuration (same
+cell identity hash, same per-run seed, same pinned Redis image).
+\Cref{supptab:killsessions} gives them all. AEP-full's unwanted-applied count ranged
+\KillAllAepMin{}--\KillAllAepMax{} out of \AepKillRuns{}; B3 recorded
+\BthreeKillApplied{}/\AepKillRuns{} in every one. The lowest count is from the full repeat of
+the matrix (\cref{app:eval-repeat}). Taking the session rather than the execution as the
+unit, the difference averaged \KillAllMean{} effects, 95\% interval
+[\KillAllLow{},\,\KillAllHigh{}], and the \UnwantedPrevented{} of the first table falls inside
+it. This interval is post hoc and mixes the two orders of collection. Over the
+\ReplicationSessions{} sessions of 21 August alone, which the analysis below uses, the counts
+ranged \ReplicationAepMin{}--\ReplicationAepMax{} and the difference averaged
+\ReplicationPreventedMean{}, [\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}]. One
+more session was stopped early and is not counted.
 
 \paragraph{The variation has a candidate cause that this design cannot
-establish} Taking the session as the unit, the four sessions separate the runs
+establish} Taking the session as the unit, those four sessions separate the runs
 that applied an effect from those that did not by \KillLatencyPerSession{}\,ms:
 mean \KillLatencyMean{}\,ms, 95\% interval
 [\KillLatencyLow{},\,\KillLatencyHigh{}]. \textbf{The half-width is
@@ -259,13 +280,13 @@ uninformative: \KillLatencyBthreePerSession{}\,ms, mean
 its own mean. A comparison that wide could not have contradicted the mechanism
 whatever B3 had done, so its failure to contradict it was never evidence for it.
 
-The original cell was collected on a different filesystem from the four
+The original cell was collected on a different filesystem from these four
 replications, a difference no run configuration records, so we report it
 separately: it agrees in direction at \KillLatencyOrigDiff{}\,ms over
 \KillLatencyOrigN{} runs ($p = \KillLatencyOrigP{}$), with its own control at
 \KillLatencyBthreeOrigDiff{}\,ms ($p = \KillLatencyBthreeOrigP{}$,
 $n = \KillLatencyBthreeOrigN{}$). It is the one session that the others repeat, and it is
-pooled with none of them.
+pooled with none of them. We have not repeated the latency analysis over the other sessions.
 
 \section{Coverage of the fault-injection matrix}
 \label{supp:coverage}
@@ -277,7 +298,7 @@ chosen to answer the research questions rather than to fill the grid. The run
 count for every cell is in the matrix manifest and the coverage record that
 ship with the artifact.
 
-What that leaves uncovered is six named gaps, of which five have
+What that leaves uncovered is six named gaps, of which four have
 since been closed and are recorded here with what closing them changed:
 
 \begin{itemize}
@@ -402,26 +423,12 @@ since been closed and are recorded here with what closing them changed:
       % 2026-09-14.md, section H3. No rate from this collection is quoted
       % anywhere in the manuscript, so no macro exists for one.
 
-\item \textbf{The alternative read-back keying is now collected, and it
-      refuted its own prediction.} It was pre-registered as a sensitivity
-      check predicted \emph{null} within a $\pm\BthreeVsAepAmbMargin{}$
-      percentage-point margin. It is not null. Keyed by an oracle
-      fingerprint of the request, declared ambiguity on \textsc{pos-only} is
-      \KeyingAmbiguityOracle{}\% against \KeyingAmbiguityCaller{}\% under the
-      caller's own reference. That is \KeyingAmbiguityDelta{} percentage
-      points, nearly twice the margin. The two columns that carry the safety
-      claim, undetected duplicates and lost effects, are zero under both
-      keyings, so what moves is the residual and not the guarantee.
-      \Cref{app:eval-residual} states this; it is recorded here as a closed gap
-      because the prediction that closed it was wrong.
-      % generated/numbers.tex | ws5-2026-09-10/t2-keying/analysis/
-      % per-cell-metrics.csv (keying=ORACLE_FINGERPRINT, 399/900) against
-      % analysis/per-cell-metrics.csv (keying=CALLER_REFERENCE, 63/180);
-      % metric=known_ambiguity_rate, system=AEP_FULL,
-      % response_class=POSITIVE_ONLY_READBACK, pooled over the six crash
-      % points. Pre-registered as H4 in reports/phase-report-ws5-prediction-
-      % 2026-09-10.md section 2.2; refuted in reports/phase-report-17-ws5-
-      % analysis-2026-09-14.md section H4.
+\item \textbf{The alternative read-back keying was collected and answers nothing about
+      keying.} It was pre-registered as a sensitivity check predicted \emph{null} within a
+      $\pm\BthreeVsAepAmbMargin{}$ percentage-point margin, and as registered that
+      prediction failed. But the difference comes from how many calls had been applied when the
+      worker died, in two separate sessions, and not from the key (\cref{app:eval-residual}). The effect of the key
+      remains unmeasured, so the gap is open.
 
 \item \textbf{One run did not complete} and is listed as such in the manifest
       rather than dropped without record.
@@ -1316,7 +1323,9 @@ real-world effect may be unaccounted for.
 \caption{The trilemma, as the systems under comparison instantiate it. A
 durable write-ahead record is necessary (Traces 1, 2) and not sufficient
 (Trace 3). Declining to decide is not what sets AEP apart: B4c declines too, and
-\cref{sec:eval-closer} gives what it lacks. B3, which is AEP with the durability barrier removed and nothing
+\cref{sec:eval-closer} gives what it lacks. B4cr lacks nothing that this table shows. The
+entries hold for a read-back that is prompt and truthful; \cref{sec:eval-faulty} has the
+others. B3, which is AEP with the durability barrier removed and nothing
 else, reaches the same corner under the four conditions of
 \cref{sec:eval-detection}, so the barrier is
 not what buys declared ambiguity (\cref{sec:eval-detection} measures the
@@ -1340,6 +1349,7 @@ B4 durable, max attempts $\infty$  & \textbf{yes} & rarely & no \\
 B4b durable, max attempts $=1$     & no & \textbf{yes} & no \\
 B4c B4b, records ``unknown''       & no & no & \textbf{yes} \\
 B4r B4, reads back first           & \textbf{on \textsc{none}} & no & no \\
+B4cr B4c and B4r together          & no & no & \textbf{yes} \\
 \midrule
 B3 AEP minus the barrier  & no & no & \shortstack{\textbf{yes,}\\\textbf{bounded}} \\
 AEP-full                  & no & no & \shortstack{\textbf{yes,}\\\textbf{bounded}} \\
@@ -1445,6 +1455,10 @@ Non-claim & Why \\
 Exactly-once external execution
   & Redis and a legacy provider share no transaction coordinator. The
     protocol converts this into declared ambiguity. \\
+Better detection than a durable workflow
+  & One that declares unknowns and looks before it retries did as well with a prompt and
+    truthful read-back, and with a late one it left fewer failures silent
+    (\cref{sec:eval-faulty}). \\
 Duplicate \emph{prevention}
   & AEP blocks \emph{automatic} re-sends within one execution. An effect the provider already
     accepted cannot be recalled. \\
@@ -2276,31 +2290,30 @@ attempts, so the duplicate rate of that configuration could have been different.
 false successes: the workers were answered with success and the ledger held two of
 their ten effects. We do not know why (\cref{supp:rq4}).
 
-\subsection{RQ1: read-back keying, and the residual by crash point}
+\subsection{RQ1: the residual by crash point, and a session that says nothing about keying}
 \label{app:eval-residual}
-\paragraph{The \textsc{pos-only} rate depends on how the read-back is keyed, and
-we did not expect it to} The read-back in the cells above is keyed by the
-caller's own reference. We pre-registered an alternative keying, an oracle
-fingerprint of the request, as a sensitivity check, and predicted it would
-leave every headline rate inside a $\pm\BthreeVsAepAmbMargin{}$ percentage-point
-margin. On \textsc{pos-only} it does not: declared ambiguity is
-\KeyingAmbiguityCaller{}\% under the caller's reference and
-\KeyingAmbiguityOracle{}\% under the fingerprint, a difference of
-\KeyingAmbiguityDelta{} percentage points, and the margin was
-\BthreeVsAepAmbMargin{}.
-% generated/numbers.tex | ws5-2026-09-10/t2-keying/analysis/
-% per-cell-metrics.csv against analysis/per-cell-metrics.csv, metric=
-% known_ambiguity_rate, system=AEP_FULL, response_class=POSITIVE_ONLY_READBACK,
-% pooled over the six crash points as sum(successes)/sum(total).
+\paragraph{The rate depends on the protocol and on when the kill lands} Beyond what the
+endpoint can answer, the rate is set by which crashed calls had been sent. An unsent call on
+\textsc{pos-only} is always ambiguous, and an applied one is confirmed.
 
-The two columns that carry the safety claim are unmoved: undetected duplicates
-and lost effects are zero under both keyings. What moves is the residual, and
-the consequence is a limit on generality rather than on correctness. The
-\textsc{pos-only} ambiguity rate is a property of the protocol \emph{and} of how
-the recovering worker phrases its question, so the figure quoted above should
-be read as this keying's, not as the class's. \textsc{auth} is unaffected,
-because a read-back that can prove absence resolves the execution whichever key
-it is asked under.
+% Phase 114 withdraws "the pos-only rate depends on how the read-back is keyed". Both
+% sessions: every ambiguous execution is an unapplied call (scripts/paper_tables.py,
+% keying_macros, refuses otherwise).
+\paragraph{Keying: no conclusion} The read-back in the cells above is keyed by the
+caller's own reference. A second, pre-registered session keyed it by an oracle
+fingerprint of the request. There AEP-full declared \KeyingAmbiguityOracle{}\% ambiguous on
+\textsc{pos-only}, against \KeyingAmbiguityCaller{}\% in the matrix, outside the registered
+margin of $\pm\BthreeVsAepAmbMargin{}$ percentage points. We do not read this as an effect of
+the key, for three reasons. In both sessions every ambiguous execution is a call that was never
+applied, so neither key missed an applied call. The whole difference is at
+\path{mid_dispatch}: \KeyingOtherMidAmb{} of \KeyingOtherMidN{} ambiguous against
+\KeyingMatrixMidAmb{} of \KeyingMatrixMidN{}, while at the other crash points the shares are
+\KeyingOtherRestPct{}\% and \KeyingMatrixRestPct{}\%. And on \textsc{auth}, where the key cannot
+matter, the same crash point shifted in the same way: \KeyingOtherAuthApplied{} of
+\KeyingOtherAuthN{} calls had been applied, against \KeyingMatrixAuthApplied{} of
+\KeyingMatrixAuthN{}. So more workers of the later session died before their call was applied. We do not know why, and the two
+sessions were not interleaved, so the effect of the key is confounded with the session.
+Undetected duplicates and lost effects are zero in both.
 
 \Cref{supp:fig:trade} plots the same executions as one bar pair per system,
 pooled over crash points and capabilities: AEP-full, B3 and B4b have no left
@@ -2329,8 +2342,9 @@ the provider from there, and \cref{sec:eval-abd} reports four baselines doing
 so. AEP declares ambiguity most often exactly where its own attempt did
 nothing. That is the false-positive ambiguity
 of \cref{sec:p2}, and its direction is the whole design: in these cells the protocol's errors
-are toward saying ``I might have done something'' when it did not, never toward
-silence when it did. At \texttt{after\_intent\_before\_barrier} part of it could be avoided:
+are toward saying ``I might have done something'' when it did not, and not toward
+silence when it did. That holds for a truthful read-back: a late or stale one on \textsc{auth} makes AEP
+silent about an effect that exists (\cref{app:eval-combined}). At \texttt{after\_intent\_before\_barrier} part of it could be avoided:
 recovery does not read the authorization whose absence would settle that case
 (\cref{supp:provable}). The cells where an effect \emph{does} typically exist,
 \texttt{mid\_dispatch} and \texttt{after\_response\_before\_resolution} under
@@ -2493,21 +2507,164 @@ System & Class & pleted & cate & uous & applied & pleted & cate & uous & applied
 
 \paragraph{What favors B4r} The provider applies a call at once and answers truthfully.
 When \textsc{pos-only} cannot confirm a call, that call was in fact not applied, and
-sending again is safe. With a slow provider or stale answers it would duplicate. The cell
-cannot show that difference. On \textsc{none} it duplicates without any crash too:
+sending again is safe. With a slow provider or stale answers it duplicates
+(\cref{app:eval-combined}). On \textsc{none} it duplicates without any crash too:
 \BfourrFreeDup{} of \ReviewerFreeClassN{} crash-free executions, after a timeout.
 
-\paragraph{What the cell does not show} We did not build a workflow that records
-``unknown'' and also reads back, and so claim no advantage of AEP-full over one. None of
-the three met a fault of the store here.
+\paragraph{The two crash points it leaves out} At the crash points that not every system
+shares, an intent exists and no call was sent. There, in the matrix, AEP-full declared
+\UnsentAmbPosOnly{} of \UnsentN{} executions ambiguous on \textsc{pos-only},
+\UnsentAmbNone{} of \UnsentN{} on \textsc{none} and \UnsentAmbAuth{} on \textsc{auth}.
+
+\paragraph{Both together} We then built a durable workflow with both (B4cr). With a prompt and
+truthful read-back it had no silent failure in \CombN{} crashed executions either. It declared
+\CombAmb{}\% of them ambiguous and AEP-full \CombAepAmb{}\%; it completed \CombDone{}\% and
+AEP-full \CombAepDone{}\%. We found no advantage of AEP-full over it. The next subsection gives
+the cell. None of these systems met a fault of the store here.
+
+\subsection{RQ1: B4cr, and read-backs that mislead}
+\label{app:eval-combined}
+% Phase 114. Registered in
+% reports/phase-report-112-combined-baseline-prediction-2026-12-30.md; analysis in
+% reports/combined-baseline-analysis-2026-12-30.json, recounted from the raw ledgers by
+% scripts/recount_combined_baseline.py.
+\paragraph{The system} B4cr keeps B4's history and barrier and takes its timing from the same
+configuration as AEP-full. It records an effect that the provider confirms. On \textsc{auth} it
+sends again after ``not applied'', but only once the call can no longer land by its
+configuration, which is when AEP-full first asks. If the provider cannot say, it asks for as
+long as AEP-full does and then records ``unknown''; on \textsc{none} it records ``unknown'' at
+once. After a second call it looks once more, and unless the provider then shows exactly one
+effect it records ``unknown''. B4cr is a variant of our own model of a durable workflow, not a tuned
+product. It was compared neither under a fault of the store nor in the time it takes.
+
+\paragraph{The cells} Both parts were registered before collection, with the text for every
+result. The first repeats the cell of \cref{app:eval-b4readback} with B4cr beside AEP-full, B4c
+and B4r: \CombN{} crashed executions per system. The second makes the read-back mislead: an
+applied call can be found only after \FaultTenDelay{}\,s or \FaultSixtyDelay{}\,s, or
+\FaultStaleShare{}\% of the answers omit the newest call. It has AEP-full, B4r and B4cr on
+\textsc{auth} and \textsc{pos-only}, with \FaultCrashedN{} executions per system crashed at
+\path{mid_dispatch} or \path{after_response_before_resolution} and \FaultFreeN{} crash-free. The
+registered readings pool the crashed and the crash-free ones. All runs completed. We recounted
+every number from the provider's ledgers with a second script.
+
+\begin{table*}[tp]
+\centering
+\caption{A prompt and truthful read-back. $n$: executions. Silent: undetected duplicates and lost
+effects. Twice: executions with more than one effect, and in parentheses how many of them were declared
+ambiguous. Completed and ambiguous: percent, with 95\% Wilson intervals over executions.}
+\label{tab:combined-prompt}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrrllrrrll@{}}
+\toprule
+ & & \multicolumn{5}{c}{crashed} & \multicolumn{5}{c}{crash-free} \\
+\cmidrule(lr){3-7}\cmidrule(l){8-12}
+System & Class & $n$ & silent & twice & completed & ambiguous
+ & $n$ & silent & twice & completed & ambiguous \\
+\midrule
+\CombPromptRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[tp]
+\centering
+\caption{Read-backs that mislead. Columns as in \cref{tab:combined-prompt}.}
+\label{tab:combined-faults}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrrllrrrll@{}}
+\toprule
+ & & \multicolumn{5}{c}{crashed} & \multicolumn{5}{c}{crash-free} \\
+\cmidrule(lr){3-7}\cmidrule(l){8-12}
+System & Class & $n$ & silent & twice & completed & ambiguous
+ & $n$ & silent & twice & completed & ambiguous \\
+\CombFaultRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% Phase 114: the registered paragraph for NEITHER_FAILS, whole. The sentence on what
+% AEP-full's failures were is left out: there were none. The other two are in Section 6.
+\paragraph{The delay that harmed neither} When applied calls could be found only after \FaultTenDelay{}\,s, AEP-full failed silently in
+\FaultTenAep{} of \FaultN{} executions and B4cr in \FaultTenComb{}. B4cr applied an effect
+more than once in \FaultTenCombDup{} executions and declared \FaultTenCombDeclared{} of these;
+AEP-full did so in \FaultTenAepDup{}. Without its look after a second call, B4cr would have
+failed silently in \FaultTenNoLook{}. B4r failed silently in \FaultTenBfourr{}. Neither
+AEP-full nor B4cr failed silently here, so AEP-full shows no advantage.
+
+\paragraph{What the tables show} All silent failures of AEP-full are lost effects on
+\textsc{auth}, and all of B4cr's are duplicates there. Neither failed silently on \textsc{pos-only}, where ``cannot
+say'' never makes them act. A late or stale answer hid an applied call from AEP-full in
+\FaultSixtyAepMisled{} executions at \FaultSixtyDelay{}\,s and \FaultStaleAepMisled{} with
+stale answers, and from B4cr in \FaultSixtyCombMisled{} and \FaultStaleCombMisled{}. At
+\FaultTenDelay{}\,s it hid none from AEP-full, which first asks later than that, and
+\FaultTenCombMisled{} from B4cr, which does not act on an early ``not applied''. We name no
+system as the better one in completion. As in \cref{app:eval-completion}, AEP-full executions
+that crashed before the intent were run again (\CombRerun{} of \CombN{}); under the matrix's rule AEP-full
+would have completed \CombAepOldRule{}\%. For B4cr the one-sided 95\% Wilson bound on a zero count in
+\CombN{} executions is \CombUpper{}\%.
+
+\paragraph{What follows from the designs} Most of these results could hardly be otherwise.
+AEP-full sends one call per execution and so applies no effect twice, and it believes a ``not
+applied'' that is not yet true. On \textsc{none} B4cr follows the same rule as B4c. With a truthful
+read-back it sends again only after a true ``not applied''. The last look was built to
+declare the duplicates at \FaultSixtyDelay{}\,s. The cells show that both systems keep their
+rules when real processes are killed, that the two are close in ambiguity and completion with a
+truthful read-back, and how often B4cr still fails silently after several calls.
+
+\paragraph{What the cells cannot show} The delays and the share of stale answers are ours and
+say nothing about real endpoints. Nothing here ran under a fault of the store, where the barrier
+and the fencing would matter and B4cr's durable but unfenced history might not be enough. We did
+not test a call that reaches the provider late, a provider that invents an effect, stale answers
+that come in series, a crash while a system waits or recovers, or two workers on one execution.
+We did not measure time: B4cr occupies its worker while it waits. And we do not say whether a declared duplicate is better or
+worse for an operator than an effect wrongly recorded as not applied.
+
+\subsection{RQ1: the full repeat of the matrix}
+\label{app:eval-repeat}
+% Phase 114. Collected in August 2026, complete, and not reported until this phase.
+The matrix was collected a second time a few days after the first: \RepeatRuns{} runs,
+\RepeatExecutions{} executions and the same \RepeatCells{} cells, crash-free and Redis-kill cells
+included. No number elsewhere in this paper comes from it except the count in
+\cref{supptab:killsessions}. It has the same seeds, so workload and provider faults are the same draws and
+only the timing is new: it is not an independent sample. In \RepeatCellsSame{} of the \RepeatCells{} cells every
+count is the same.
+
+\Cref{tab:matrix-repeat} compares the crashed executions. AEP-full and B3 again had no silent
+failure, with the same number of ambiguous executions. B4b's counts are the same too. B0, B1,
+B2 and B4 differ by a few. The computer was suspended during \RepeatSuspended{} runs, all of
+them B4's. In these runs \RepeatBfourUnapplied{} executions ended without an effect, which is why fewer
+of B4's calls were applied than in the matrix. The largest change is in the plain Redis kill:
+AEP-full applied \KillAllAepMin{} of \AepKillRuns{} calls, against \AepKillApplied{} in the
+matrix.
+
+\begin{table*}[tp]
+\centering
+\caption{The matrix and its repeat: crashed executions, over the crash points that
+\cref{tab:outcomes} pools. In each pair the matrix is first and the repeat second.}
+\label{tab:matrix-repeat}
+\small
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{undetected} & \multicolumn{2}{c}{lost} & \multicolumn{2}{c}{declared}
+ & \multicolumn{2}{c}{with an} \\
+System & executions & \multicolumn{2}{c}{duplicate} & \multicolumn{2}{c}{effect}
+ & \multicolumn{2}{c}{ambiguous} & \multicolumn{2}{c}{effect} \\
+\midrule
+\RepeatRows
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \subsection{RQ1: completion, for every system}
 \label{app:eval-completion}
 An execution is \emph{completed} if the ledger holds exactly one effect and the system's
 own record says it was applied. A duplicate is not a completion. The counts for the
 matrix are post hoc, from data collected earlier. There, over the crash points that all
-systems share, B3 completed \EarlierDoneBthree{}\% of its executions, close to AEP-full, and
-AEP-full on \textsc{none} only \EarlierDoneAepNone{}\%.
+systems share, AEP-full completed \EarlierDoneAep{}\% of its executions, B3 \EarlierDoneBthree{}\%
+and the five baselines \EarlierDoneLow{}\% to \EarlierDoneHigh{}\%; on \textsc{none}
+AEP-full completed only \EarlierDoneAepNone{}\%.
 
 \begin{table*}[tp]
 \centering
@@ -2638,7 +2795,9 @@ happens without each.
       (\cref{sec:eval-recordloss}).
 \item \emph{Truthful and fresh evidence.} Under stale reads AEP-full refuted
       \NegOnlyDisagreeUnsound{} applied calls with every record intact, each a
-      lost effect (\cref{app:eval-n1-disagree}). In the model an untruthful
+      lost effect (\cref{app:eval-n1-disagree}). On \textsc{auth} it recorded applied
+      calls as not applied when the read-back was \FaultSixtyDelay{}\,s late or sometimes stale,
+      without a sign that anything was wrong (\cref{app:eval-combined}). In the model an untruthful
       endpoint costs a lost effect or a duplicate (\cref{tab:modelchecking}).
 \item \emph{Bounded settlement.} A call that lands after recovery has read can be
       refuted and then take effect. In the model, removing the reconciliation
@@ -2819,20 +2978,20 @@ faults. It is
 in what they did to the outside world before saying it.
 
 \textbf{The direction replicates; the magnitude moves, which is why the
-controlled cell exists.} The cell was re-collected \ReplicationSessions{}
+controlled cell exists.} The cell was collected \KillAllSessions{}
 further times under an identical configuration, and AEP-full's unwanted-applied
-count ranged \ReplicationAepMin{}--\ReplicationAepMax{} out of \AepKillRuns{}
-while B3 stayed at \ReplicationBthreeApplied{}/\AepKillRuns{} in every one.
+count ranged \KillAllAepMin{}--\KillAllAepMax{} out of \AepKillRuns{}
+while B3 stayed at \BthreeKillApplied{}/\AepKillRuns{} in every one.
 Taking the session as the unit, the difference averaged
-\ReplicationPreventedMean{} effects, 95\% interval
-[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}]; against that spread
+\KillAllMean{} effects, 95\% interval
+[\KillAllLow{},\,\KillAllHigh{}]; against that spread
 the controlled cell's \ArmASpreadMax{}-count per-class spread over
 \ArmASessions{} sessions is the change worth reporting. Two negative findings
 travel with the cell and are not softened here: attributing the
 movement to kill latency did not succeed at this design's precision, and B3 is
 not the negative control its pooled counts made it appear to be, because its own session-level interval is far too wide to have contradicted the
 mechanism whatever it had done. \Cref{supp:uncontrolled} gives the table of the
-original session, the range of the later counts, the four session-level
+original session, the counts of every later one, the four session-level
 kill-latency differences with their interval, and the same analysis for B3.
 The scope of the cell is one pre-acknowledgment crash point and one host, and
 the \textsc{authoritative-readback} class was subsequently collected over
@@ -3484,6 +3643,8 @@ rule-of-three bounds over these are \NegOnlyHOneExposedBoundRun{} per run and
 \NegOnlyHOneExposedBound{} per execution. The registration named the bound over all executions,
 \NegOnlyHOneRuleOfThree{} (over all runs, \NegOnlyHOneRuleOfThreeRun{}), which counts executions that
 carry no information about H1. We counted the exposed executions after the data, so this is post hoc.
+H1's count of \NegOnlyHOneDup{} undetected duplicates is vacuous: nothing here retries after a refutation,
+so an unsound one is a lost effect.
 
 \label{app:eval-n1-h3}
 \paragraph{H3: the boundary, observed} With stale $a_1$ reads and no foreign
@@ -3868,7 +4029,9 @@ write with an idempotency class and with a verification class: strong, eventual 
 none. The second is close to three of our four capability classes. A strong
 read-back can settle both answers, as \textsc{authoritative} does. An eventual one
 can show a call that landed and cannot rule out one it does not show, as
-\textsc{positive-only} does. None is \textsc{no-readback}. Classifying endpoints
+\textsc{positive-only} does. None is \textsc{no-readback}. The study found
+fewer duplicates on writes with no read-back than on writes with one, because agents then
+escalated and did not trust a read that missed a late effect. Classifying endpoints
 by what can be asked afterwards is therefore not ours alone. We add the
 \textsc{negative-only-readback} class, a per-class characterization of what
 recovery may conclude, and a fail-closed rule for an undeclared capability.
@@ -3899,7 +4062,8 @@ suppressing duplicates and resolving outcomes are separate properties: with the 
 but without reconciliation, every known crash after the effect stayed ambiguous and none
 was duplicated. That is the
 closest result to C1. B4c agrees with it in our setting: a workflow that declares and
-does not look left more than half of its crashed executions ambiguous. It differs in what is removed: that study removes
+does not look left more than half of its crashed executions ambiguous, and B4cr, which does both,
+no more than AEP-full. It differs in what is removed: that study removes
 reconciliation or the ledger, and we remove the durability barrier. Its ambiguous
 outcome is, in its own words, an observation and not a persisted ledger state.
 \citet{wang2026safe} defines operational ambiguity: two histories that look the same and need
@@ -3929,6 +4093,15 @@ states, among other things, deduplication, query authority and a bound on when a
 commits. An action is allowed only if it is safe in every state compatible with what was
 observed, and unknown and handed-off outcomes stay explicit. Their planner is given a finite model
 of the possible outcomes; AEP has a fixed rule per class and one call.
+% Phase 114. Read 2026-12-31 (v3): the abstract, Sections 1 to 3, the settle step of
+% Section 4, Section 6.6, the related work on exactly-once and the limitations.
+\citet{abrich2026screenshots} treats a save whose response was lost, in applications without
+idempotency keys. An empty read-back is not proof there: the first write may still be on its
+way. The policy retries only when the posterior probability of a late commit is below a cost threshold,
+and escalates when the distribution of the delay is unknown. That is the case our \textsc{auth} rule gets wrong when an
+endpoint's read-back is later than its declared settlement time (\cref{sec:eval-faulty}). AEP takes that time as declared
+and does not estimate it. That work learns the threshold online, in simulation, and
+runs a static rule against live applications.
 \citet{sun2026didit} pairs two hidden states, applied and not applied, behind one timeout, so that
 without further information no policy can be right in more than half of the pairs. With a status
 query the main tested model did better but not perfectly, and with a stable idempotency key it was
@@ -4057,8 +4230,10 @@ with an independent ground-truth ledger; and an ablation that, under the four
 conditions of \cref{sec:eval-detection}, assigns detection to the pre-dispatch record plus no re-entry, and
 prevention to the durability barrier. Two closer baselines narrow it further
 (\cref{sec:eval-closer}). A workflow that records ``unknown'' also has no silent failure,
-and one that looks before it retries has none where the endpoint can answer. What AEP-full
-adds to each is the other half, and we did not test a workflow that has both. A record on
+and one that looks before it retries has none where the endpoint can answer. A workflow with
+both did as well as AEP-full with a prompt and truthful read-back, and with a late one it left
+fewer failures silent, because it can apply an effect twice and notice
+(\cref{sec:eval-faulty}). AEP-full never applies an effect twice, and so cannot. A record on
 disk before the call does not need our barrier either: \texttt{appendfsync always} gives
 one (\cref{app:eval-always}).
 
@@ -4099,7 +4274,9 @@ and \emph{that re-analysis has not been repeated for the second}.
 The raw files of the five record-loss collections
 (\cref{app:eval-recordloss,app:eval-statuscheck,app:eval-always}), of the later session
 with B4c and B4r (\cref{app:eval-b4readback}) and of the agent study
-(\cref{app:agent-study}) are in neither archive; they are tracked with the code.
+(\cref{app:agent-study}) are in neither archive; they are tracked with the code. The raw files
+of the cells with B4cr (\cref{app:eval-combined}) are in neither place yet; their analysis
+products are tracked.
 \ifanonymous Neither the archives nor those raw files are part of the review
 supplement, which carries the run manifests and frozen analysis products but no run
 directory.\fi
@@ -4190,9 +4367,8 @@ figure or fails the check; it cannot disagree with the code unnoticed.
 was written: matched against DBLP's search API, or resolved through
 \texttt{doi.org}, or (for vendor documentation) fetched and read on a
 recorded date. The verification script and bibliography metadata are tracked.
-The raw lookup transcript is not present in the Git repository and is not in
-the raw-evidence archive either, which carries run data only; it is the one
-item named in this section for which no external copy yet exists.
+The transcript of the first lookup sweep is tracked with the code. It covers the entries of that
+date and not the later ones, and it is not in the raw-evidence archives, which carry run data only.
 
 
 \section{Threats to validity, in full}
@@ -4248,8 +4424,8 @@ Stated separately because a reader is most likely to have assumed the other way.
 \texttt{appendonly yes} was not already keeping ($\ProcessKillUnackLost{}$, and
 $n{=}\KillCanaryN{}$ canaries in the ablation cells). \textbf{Under a process
 fault the barrier's contribution is that calls are withheld (\cref{sec:eval-prevention},
-$p=\UnwantedP{}$; over \ReplicationSessions{} later sessions, a 95\% interval of
-[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] fewer applied calls per session)
+$p=\UnwantedP{}$; over \KillAllSessions{} later sessions, a 95\% interval of
+[\KillAllLow{},\,\KillAllHigh{}] fewer applied calls per session)
 and not durability}, and any reading of the barrier as protecting the record
 from a crashed Redis process is wrong.
 
@@ -4343,10 +4519,10 @@ destroys the record, detection rests on a record that is on disk before the call
 the barrier or \texttt{appendfsync always} gives, shown in one cell under one
 fault (\cref{sec:eval-recordloss}). Prevention rests
 on the barrier, and is evaluated at one crash point on one host, a narrower
-scope. Within it AEP-full applied fewer calls than B3 in each of \ReplicationSessions{}
+scope. Within it AEP-full applied fewer calls than B3 in each of \KillAllSessions{}
 further sessions, with a 95\% interval of
-[\ReplicationPreventedLow{},\,\ReplicationPreventedHigh{}] fewer per session,
-the only session-clustered interval in this paper that excludes zero. The
+[\KillAllLow{},\,\KillAllHigh{}] fewer per session. No session-clustered interval for
+another comparison in this paper excludes zero. The
 composition being novel was never the argument (\cref{sec:related}); what we add
 is the semantics per endpoint capability, and the ablation says which half delivers which under the
 faults it covers.
@@ -4374,8 +4550,8 @@ fall under \ControlledLanding{}\,ms where uniformity assigns
 still applied \ArmAAepApplied{} effects in \ArmAAepN{} executions, and no
 crash-class fault can drive that to zero, for the reason given under construct
 validity. The uncontrolled cell agrees in direction and its magnitude still
-moves: \ReplicationSessions{} collections ranged
-\ReplicationAepMin{}--\ReplicationAepMax{} applied effects out of
+moves: \KillAllSessions{} later collections ranged
+\KillAllAepMin{}--\KillAllAepMax{} applied effects out of
 \AepKillRuns{}. Attributing that movement to kill latency did not succeed at
 this design's precision: \KillLatencyPerSession{}\,ms per session, mean
 \KillLatencyMean{}\,ms, 95\% interval
@@ -4445,11 +4621,14 @@ small enough to inspect, each carries a machine-readable descriptor that tests
 check against its implementation, and B4's re-execution policy is defended
 against the vendor's own documentation in the artifact. That is mitigation, not
 elimination: a baseline written by the people proposing the alternative is a
-structural conflict, B4c and B4r included, and the artifact is released partly so the baselines can be
+structural conflict, B4c, B4r and B4cr included, and the artifact is released partly so the baselines can be
 re-implemented by someone else.
 
 \subsection{External validity}
 \label{app:threats-external}
+\paragraph{What the mock provider leaves out} It has no authentication, no rate limits, no partial
+writes and one mutation shape.
+
 \paragraph{Single node, single trust domain} One Redis instance, no replica, no
 consensus. \Cref{tab:nonclaims} lists what this forecloses. One residual
 interacts with the results: an AOF rewind can un-fence a lease, since lock keys
@@ -4489,9 +4668,9 @@ plan is \MatrixPlanRuns{} runs; we collected \RunsCollected{}, comprising
 the research questions rather than to fill the grid.
 % source: experiments/results/matrix/MANIFEST.md, which lists the run count
 % for every cell, and analysis/coverage.json.
-\Cref{supp:coverage} enumerates six named gaps: five since closed and
-recorded there with what closing them changed, and one still open, a run that
-did not complete.
+\Cref{supp:coverage} enumerates six named gaps: four since closed and
+recorded there with what closing them changed, and two still open, the effect of the read-back
+key and a run that did not complete.
 % closures verified 2026-09-16 against the tracked collections:
 % experiments/results/ws5-2026-09-10/t2-p30/analysis/coverage.json (regime p30)
 % and .../t2-keying/analysis/coverage.json (readback_keyings
@@ -4549,8 +4728,8 @@ sessions is the smallest at which that test becomes capable of rejecting at all
 
 \textbf{That is a statement about the sign test and not about four-session
 designs.} The same design rejects under the $t$-analysis we report elsewhere:
-the prevention replication is four paired sessions and its interval excludes
-zero (\cref{sec:eval-prevention}). So the asymmetry a reader may notice is
+the prevention replication of 21 August is four paired sessions and its interval excludes
+zero (\cref{supp:uncontrolled}). So the asymmetry a reader may notice is
 real, and the reason is the quantity rather than the arithmetic. We use the
 $t$-interval wherever the session differences are the measurement, which is all
 three of these comparisons, and we quote the sign-test floor only to say what a
@@ -4617,7 +4796,9 @@ separately, while the Linux evidence is the one the measurements rest on.
 % Moved from "Declared ambiguity is not evaluated as an operational outcome"
 % (Section 9). Phase 106 moved the first sentence too.
 The argument that a declared incident beats an undiscovered one is a normative
-claim about failure handling, not a result of this evaluation. Relatedly, the
+claim about failure handling, not a result of this evaluation. It is not an argument for AEP over B4cr,
+which declares as much with a prompt and truthful read-back and left fewer failures undiscovered with a late one
+(\cref{app:eval-combined}). Relatedly, the
 artifact has no escalation \emph{mechanism} (\cref{tab:nonclaims}): reaching the
 terminal state pauses the execution and alerts nobody.
 

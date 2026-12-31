@@ -19,6 +19,9 @@
 %          reports/reviewer-baselines-analysis-2026-12-28.json,
 %          reports/completion-by-system-2026-12-28.json,
 %          reports/n1-exposure-count-2026-12-29.json (post hoc count),
+%          reports/combined-baseline-analysis-2026-12-30.json,
+%          the per-execution.csv of the repeat of the matrix, of every
+%          plain-kill session and of the read-back keying session,
 %          and two latency-and-throughput.csv files, fifteen runs per arm
 % Each macro carries the file, filter and arithmetic behind it, and the
 % docs/41 item (or phase-69/phase-70 bullet) it answers.
@@ -882,3 +885,307 @@
 % experiments/results/matrix/analysis/per-execution.csv | one-sided exact 95% upper bound on 0 of the run clusters, percent
 % phase 110, external review
 \newcommand{\AblationZeroExactRun}{5.40}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, crashed executions per system
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombN}{360}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, crashed, B4cr, percent
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombAmb}{21.9}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, crashed, AEP-full, percent
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombAepAmb}{21.9}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, crashed, B4cr, percent
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombDone}{78.1}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, crashed, AEP-full, percent
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombAepDone}{75.3}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, crashed, one-sided 95% bound on zero silent failures, percent
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombUpper}{0.7}
+
+% combined-baseline-analysis-2026-12-30.json | rule_for_never_started.run_again
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombRerun}{90}
+
+% combined-baseline-analysis-2026-12-30.json | rule_for_never_started.completed_under_the_old_rule, percent
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombAepOldRule}{52.8}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, crashed, B4cr, Table 1's nine columns
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombOutcomeRow}{B4cr: B4c and B4r together & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0417 & 0.6167\\}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, AEP-full, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenAep}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, B4cr, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenComb}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, B4cr, more than one effect
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenCombDup}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, B4cr, more than one effect and declared ambiguous
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenCombDeclared}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, AEP-full, more than one effect
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenAepDup}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, B4cr's executions had it not looked again, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenNoLook}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, B4r, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenBfourr}{13}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, AEP-full, executions given an answer that hid an applied call
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenAepMisled}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed and crash-free, B4cr, executions given an answer that hid an applied call
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenCombMisled}{6}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, AEP-full, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyAep}{64}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, B4cr, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyComb}{1}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, B4cr, more than one effect
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyCombDup}{60}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, B4cr, more than one effect and declared ambiguous
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyCombDeclared}{59}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, AEP-full, more than one effect
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyAepDup}{0}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, B4cr's executions had it not looked again, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyNoLook}{60}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, B4r, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyBfourr}{119}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, AEP-full, executions given an answer that hid an applied call
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyAepMisled}{122}
+
+% combined-baseline-analysis-2026-12-30.json | delay60, crashed and crash-free, B4cr, executions given an answer that hid an applied call
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyCombMisled}{125}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, AEP-full, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleAep}{14}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, B4cr, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleComb}{4}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, B4cr, more than one effect
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleCombDup}{15}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, B4cr, more than one effect and declared ambiguous
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleCombDeclared}{11}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, AEP-full, more than one effect
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleAepDup}{0}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, B4cr's executions had it not looked again, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleNoLook}{15}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, B4r, silent failures
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleBfourr}{33}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, AEP-full, executions given an answer that hid an applied call
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleAepMisled}{36}
+
+% combined-baseline-analysis-2026-12-30.json | stale30, crashed and crash-free, B4cr, executions given an answer that hid an applied call
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleCombMisled}{37}
+
+% combined-baseline-analysis-2026-12-30.json | each fault, executions per system, crashed and crash-free
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultN}{180}
+
+% combined-baseline-analysis-2026-12-30.json | the condition's own setting: seconds, or percent of answers
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultTenDelay}{10}
+
+% combined-baseline-analysis-2026-12-30.json | the condition's own setting: seconds, or percent of answers
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultSixtyDelay}{60}
+
+% combined-baseline-analysis-2026-12-30.json | the condition's own setting: seconds, or percent of answers
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultStaleShare}{30}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crashed, per system
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultCrashedN}{120}
+
+% combined-baseline-analysis-2026-12-30.json | delay10, crash_free, per system
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\FaultFreeN}{60}
+
+% combined-baseline-analysis-2026-12-30.json | prompt, every system and class; crashed, then crash-free
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombPromptRows}{\textbf{AEP-full} & \textsc{auth} & 120 & 0 & 0 & 91.7 [85.3, 95.4] & 0.0 [0.0, 3.1] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 120 & 0 & 0 & 93.3 [87.4, 96.6] & 6.7 [3.4, 12.6] & 30 & 0 & 0 & 96.7 [83.3, 99.4] & 3.3 [0.6, 16.7] \\  & \textsc{none} & 120 & 0 & 0 & 40.8 [32.5, 49.8] & 59.2 [50.2, 67.5] & 30 & 0 & 0 & 86.7 [70.3, 94.7] & 13.3 [5.3, 29.7] \\  & all & 360 & 0 & 0 & 75.3 [70.6, 79.5] & 21.9 [18.0, 26.5] & 90 & 0 & 0 & 94.4 [87.6, 97.6] & 5.6 [2.4, 12.4] \\ \midrule B4c: B4b, records ``unknown'' & \textsc{auth} & 120 & 0 & 0 & 41.7 [33.2, 50.6] & 58.3 [49.4, 66.8] & 30 & 0 & 0 & 66.7 [48.8, 80.8] & 33.3 [19.2, 51.2] \\  & \textsc{pos-only} & 120 & 0 & 0 & 41.7 [33.2, 50.6] & 58.3 [49.4, 66.8] & 30 & 0 & 0 & 90.0 [74.4, 96.5] & 10.0 [3.5, 25.6] \\  & \textsc{none} & 120 & 0 & 0 & 40.0 [31.7, 48.9] & 60.0 [51.1, 68.3] & 30 & 0 & 0 & 83.3 [66.4, 92.7] & 16.7 [7.3, 33.6] \\  & all & 360 & 0 & 0 & 41.1 [36.1, 46.3] & 58.9 [53.7, 63.9] & 90 & 0 & 0 & 80.0 [70.6, 87.0] & 20.0 [13.0, 29.4] \\ \midrule B4r: B4, reads back first & \textsc{auth} & 120 & 0 & 0 & 100.0 [96.9, 100.0] & 0.0 [0.0, 3.1] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 120 & 0 & 0 & 100.0 [96.9, 100.0] & 0.0 [0.0, 3.1] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & \textsc{none} & 120 & 67 & 67 & 44.2 [35.6, 53.1] & 0.0 [0.0, 3.1] & 30 & 5 & 5 & 83.3 [66.4, 92.7] & 0.0 [0.0, 11.4] \\  & all & 360 & 67 & 67 & 81.4 [77.0, 85.1] & 0.0 [0.0, 1.1] & 90 & 5 & 5 & 94.4 [87.6, 97.6] & 0.0 [0.0, 4.1] \\ \midrule B4cr: B4c and B4r together & \textsc{auth} & 120 & 0 & 0 & 100.0 [96.9, 100.0] & 0.0 [0.0, 3.1] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 120 & 0 & 0 & 95.8 [90.6, 98.2] & 4.2 [1.8, 9.4] & 30 & 0 & 0 & 96.7 [83.3, 99.4] & 3.3 [0.6, 16.7] \\  & \textsc{none} & 120 & 0 & 0 & 38.3 [30.1, 47.3] & 61.7 [52.7, 69.9] & 30 & 0 & 0 & 80.0 [62.7, 90.5] & 20.0 [9.5, 37.3] \\  & all & 360 & 0 & 0 & 78.1 [73.5, 82.0] & 21.9 [18.0, 26.5] & 90 & 0 & 0 & 92.2 [84.8, 96.2] & 7.8 [3.8, 15.2] \\}
+
+% combined-baseline-analysis-2026-12-30.json | each fault, every system and class; crashed, then crash-free
+% phase 114; registered in phase-report-112-combined-baseline-prediction
+\newcommand{\CombFaultRows}{\midrule \multicolumn{12}{@{}l}{\emph{10\,s late}} \\ \midrule \textbf{AEP-full} & \textsc{auth} & 60 & 0 & 0 & 96.7 [88.6, 99.1] & 0.0 [0.0, 6.0] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 0 & 0 & 100.0 [94.0, 100.0] & 0.0 [0.0, 6.0] & 30 & 0 & 0 & 90.0 [74.4, 96.5] & 10.0 [3.5, 25.6] \\  & all & 120 & 0 & 0 & 98.3 [94.1, 99.5] & 0.0 [0.0, 3.1] & 60 & 0 & 0 & 95.0 [86.3, 98.3] & 5.0 [1.7, 13.7] \\ \midrule B4r: B4, reads back first & \textsc{auth} & 60 & 0 & 0 & 100.0 [94.0, 100.0] & 0.0 [0.0, 6.0] & 30 & 7 & 7 & 76.7 [59.1, 88.2] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 0 & 0 & 100.0 [94.0, 100.0] & 0.0 [0.0, 6.0] & 30 & 6 & 6 & 80.0 [62.7, 90.5] & 0.0 [0.0, 11.4] \\  & all & 120 & 0 & 0 & 100.0 [96.9, 100.0] & 0.0 [0.0, 3.1] & 60 & 13 & 13 & 78.3 [66.4, 86.9] & 0.0 [0.0, 6.0] \\ \midrule B4cr: B4c and B4r together & \textsc{auth} & 60 & 0 & 0 & 98.3 [91.1, 99.7] & 1.7 [0.3, 8.9] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 0 & 0 & 93.3 [84.1, 97.4] & 6.7 [2.6, 15.9] & 30 & 0 & 0 & 83.3 [66.4, 92.7] & 16.7 [7.3, 33.6] \\  & all & 120 & 0 & 0 & 95.8 [90.6, 98.2] & 4.2 [1.8, 9.4] & 60 & 0 & 0 & 91.7 [81.9, 96.4] & 8.3 [3.6, 18.1] \\ \midrule \multicolumn{12}{@{}l}{\emph{60\,s late}} \\ \midrule \textbf{AEP-full} & \textsc{auth} & 60 & 58 & 0 & 0.0 [0.0, 6.0] & 0.0 [0.0, 6.0] & 30 & 6 & 0 & 76.7 [59.1, 88.2] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 0 & 0 & 86.7 [75.8, 93.1] & 13.3 [6.9, 24.2] & 30 & 0 & 0 & 90.0 [74.4, 96.5] & 10.0 [3.5, 25.6] \\  & all & 120 & 58 & 0 & 43.3 [34.8, 52.3] & 6.7 [3.4, 12.6] & 60 & 6 & 0 & 83.3 [72.0, 90.7] & 5.0 [1.7, 13.7] \\ \midrule B4r: B4, reads back first & \textsc{auth} & 60 & 56 & 56 & 6.7 [2.6, 15.9] & 0.0 [0.0, 6.0] & 30 & 4 & 4 & 86.7 [70.3, 94.7] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 56 & 56 & 6.7 [2.6, 15.9] & 0.0 [0.0, 6.0] & 30 & 3 & 3 & 90.0 [74.4, 96.5] & 0.0 [0.0, 11.4] \\  & all & 120 & 112 & 112 & 6.7 [3.4, 12.6] & 0.0 [0.0, 3.1] & 60 & 7 & 7 & 88.3 [77.8, 94.2] & 0.0 [0.0, 6.0] \\ \midrule B4cr: B4c and B4r together & \textsc{auth} & 60 & 1 & 58 (57) & 0.0 [0.0, 6.0] & 98.3 [91.1, 99.7] & 30 & 0 & 2 (2) & 86.7 [70.3, 94.7] & 13.3 [5.3, 29.7] \\  & \textsc{pos-only} & 60 & 0 & 0 & 88.3 [77.8, 94.2] & 11.7 [5.8, 22.2] & 30 & 0 & 0 & 93.3 [78.7, 98.2] & 6.7 [1.8, 21.3] \\  & all & 120 & 1 & 58 (57) & 44.2 [35.6, 53.1] & 55.0 [46.1, 63.6] & 60 & 0 & 2 (2) & 90.0 [79.9, 95.3] & 10.0 [4.7, 20.1] \\ \midrule \multicolumn{12}{@{}l}{\emph{30\% stale}} \\ \midrule \textbf{AEP-full} & \textsc{auth} & 60 & 13 & 0 & 76.7 [64.6, 85.6] & 0.0 [0.0, 6.0] & 30 & 1 & 0 & 93.3 [78.7, 98.2] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 0 & 0 & 93.3 [84.1, 97.4] & 6.7 [2.6, 15.9] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & all & 120 & 13 & 0 & 85.0 [77.5, 90.3] & 3.3 [1.3, 8.3] & 60 & 1 & 0 & 96.7 [88.6, 99.1] & 0.0 [0.0, 6.0] \\ \midrule B4r: B4, reads back first & \textsc{auth} & 60 & 13 & 13 & 78.3 [66.4, 86.9] & 0.0 [0.0, 6.0] & 30 & 1 & 1 & 96.7 [83.3, 99.4] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 16 & 16 & 73.3 [61.0, 82.9] & 0.0 [0.0, 6.0] & 30 & 3 & 3 & 90.0 [74.4, 96.5] & 0.0 [0.0, 11.4] \\  & all & 120 & 29 & 29 & 75.8 [67.4, 82.6] & 0.0 [0.0, 3.1] & 60 & 4 & 4 & 93.3 [84.1, 97.4] & 0.0 [0.0, 6.0] \\ \midrule B4cr: B4c and B4r together & \textsc{auth} & 60 & 4 & 15 (11) & 71.7 [59.2, 81.5] & 21.7 [13.1, 33.6] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & \textsc{pos-only} & 60 & 0 & 0 & 91.7 [81.9, 96.4] & 8.3 [3.6, 18.1] & 30 & 0 & 0 & 100.0 [88.6, 100.0] & 0.0 [0.0, 11.4] \\  & all & 120 & 4 & 15 (11) & 81.7 [73.8, 87.6] & 15.0 [9.7, 22.5] & 60 & 0 & 0 & 100.0 [94.0, 100.0] & 0.0 [0.0, 6.0] \\}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | runs
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatRuns}{432}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | executions, all regimes
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatExecutions}{3\,780}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | cells
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatCells}{126}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | cells with the matrix's counts of undetected duplicates, lost effects, ambiguous executions and executions with an effect
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatCellsSame}{102}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | AEP-full, crashed executions
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatAepN}{540}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | AEP-full, crashed, ambiguous; the matrix has the same number
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatAepAmb}{193}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | runs that a suspension of the computer interrupted (operator-declaration-e5-correction.json)
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatSuspended}{9}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | B4 executions without an effect, all in those runs
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatBfourUnapplied}{15}
+
+% experiments/results/stage3-replication-2026-08-13/analysis/per-execution.csv | crashed, Table 1's crash points; per count the matrix and then the repeat
+% phase 114; a complete repeat that the paper had not reported
+\newcommand{\RepeatRows}{B0 naive retry & 360 & 275 & 273 & 5 & 3 & 0 & 0 & 360 & 360 \\ B1 lease-only & 360 & 280 & 282 & 2 & 2 & 0 & 0 & 360 & 360 \\ B2 CAS-only & 360 & 274 & 275 & 2 & 1 & 0 & 0 & 360 & 360 \\ B4 durable, $\infty$ attempts & 450 & 215 & 211 & 4 & 5 & 0 & 0 & 450 & 435 \\ B4b durable, 1 attempt & 450 & 0 & 0 & 200 & 200 & 0 & 0 & 343 & 343 \\ B3 intent, no barrier & 540 & 0 & 0 & 0 & 0 & 195 & 195 & 260 & 260 \\ \textbf{AEP-full} & 540 & 0 & 0 & 0 & 0 & 193 & 193 & 258 & 258 \\}
+
+% experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE | complete later sessions
+% phase 114; the four-session macros in numbers.tex cover the sessions of 21 August only
+\newcommand{\KillAllSessions}{ten}
+
+% experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE | fewest AEP-full executions with an effect
+% phase 114; the four-session macros in numbers.tex cover the sessions of 21 August only
+\newcommand{\KillAllAepMin}{0}
+
+% experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE | most AEP-full executions with an effect
+% phase 114; the four-session macros in numbers.tex cover the sessions of 21 August only
+\newcommand{\KillAllAepMax}{20}
+
+% experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE | mean of B3 minus AEP-full: [28, 8, 16, 24, 21, 15, 10, 10, 18, 16]
+% phase 114; the four-session macros in numbers.tex cover the sessions of 21 August only
+\newcommand{\KillAllMean}{16.6}
+
+% experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE | 95% interval, session as the unit, t(9) = 2.262
+% phase 114; the four-session macros in numbers.tex cover the sessions of 21 August only
+\newcommand{\KillAllLow}{12.0}
+
+% experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE | upper end of the same interval
+% phase 114; the four-session macros in numbers.tex cover the sessions of 21 August only
+\newcommand{\KillAllHigh}{21.2}
+
+% experiments/results/*/analysis/per-execution.csv, redis-kill-preack, NONE | executions with an effect, of 30 per system
+% phase 114; the four-session macros in numbers.tex cover the sessions of 21 August only
+\newcommand{\KillAllRows}{Original & 10 & 28 \\ 13 August, repeat of the matrix & 0 & 28 \\ 21 August, first & 20 & 28 \\ 21 August, second & 12 & 28 \\ 21 August, third & 4 & 28 \\ 21 August, fourth & 7 & 28 \\ 28 August, with an \textsc{auth} arm & 13 & 28 \\ 28 August, interleaved, first & 18 & 28 \\ 28 August, interleaved, second & 18 & 28 \\ 28 August, interleaved, third & 10 & 28 \\ 28 August, interleaved, fourth & 12 & 28 \\}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at mid_dispatch, ambiguous
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixMidAmb}{0}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at mid_dispatch, executions
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixMidN}{30}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at the other points, ambiguous
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixRestAmb}{63}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at the other points, executions
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixRestN}{150}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at mid_dispatch, applied
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixMidApplied}{30}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed regime, AUTH at mid_dispatch, applied
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixAuthApplied}{29}
+
+% experiments/results/matrix/analysis/per-execution.csv | AEP_FULL, crashed regime, AUTH at mid_dispatch, executions
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixAuthN}{30}
+
+% experiments/results/matrix/analysis/per-execution.csv | POS-ONLY at the other points, ambiguous, percent
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingMatrixRestPct}{42.0}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at mid_dispatch, ambiguous
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherMidAmb}{89}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at mid_dispatch, executions
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherMidN}{150}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at the other points, ambiguous
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherRestAmb}{310}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at the other points, executions
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherRestN}{750}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | AEP_FULL, crashed regime, POS-ONLY at mid_dispatch, applied
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherMidApplied}{59}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | AEP_FULL, crashed regime, AUTH at mid_dispatch, applied
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherAuthApplied}{68}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | AEP_FULL, crashed regime, AUTH at mid_dispatch, executions
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherAuthN}{150}
+
+% experiments/results/ws5-2026-09-10/t2-keying/analysis/per-execution.csv | POS-ONLY at the other points, ambiguous, percent
+% phase 114; withdraws the claim that the key raised ambiguity
+\newcommand{\KeyingOtherRestPct}{41.3}

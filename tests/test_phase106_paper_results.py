@@ -145,8 +145,8 @@ DEFECTS = {
         THREATS, SENTENCE, "study favors telling over",
         "in 0 places of the main text"),
     "agents: a fourth sentence": (
-        THREATS, "The gate is not part of AEP",
-        "Telling did well. The gate is not part of AEP",
+        THREATS, "supports no claim about asking.",
+        "supports no claim about asking. Telling did well. So did blocking.",
         "more than three sentences"),
     "agents: in the abstract": (
         "main.tex", "That is one machine,",

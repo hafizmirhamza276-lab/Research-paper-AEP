@@ -112,25 +112,25 @@ write-ahead logging, and an fsync barrier. Declaring an outcome unknown is
 established practice in databases: CockroachDB and FoundationDB return an error
 for a commit of unknown
 result~\cite{cockroach-ambiguous,foundationdb-unknown}, and XA has a code for
-a branch that may have completed heuristically~\cite{xopen1991xa}. We carry it to
+it~\cite{xopen1991xa}. We carry it to
 external calls (\cref{tab:comparison,app:related}).
 
-Two recent designs for agents also keep an unknown outcome explicit and do not re-send blindly:
-Agent libOS~\cite{zhang2026libos} and evidence-guided recovery, which plans over declared
-provider capabilities~\cite{zhu2026evidence}.
+Agent libOS~\cite{zhang2026libos} and evidence-guided recovery~\cite{zhu2026evidence} also keep
+an unknown outcome explicit and do not re-send blindly.
 
 Our endpoint classes overlap with \citet{li2026exactlyonce}, who labels each
 write by how it can be verified and
-shows that verification alone needs a bound on in-flight time, our S4. The same study found
-fewer duplicates on writes with no read-back than on writes with one, because agents then
-escalated and did not trust a read that missed a late effect~\cite{li2026exactlyonce}.
+shows that verification alone needs a bound on in-flight time, our S4.
 \citet{wang2026safe} proves a general limit: if two histories look the same and need
 incompatible next steps, no policy that sees only the observation is safe on both.
 Proposition~2 is a limit of this kind for one class.
 Refuting a call from state saved before it is not new either: XRP
-Ledger clients do so, with a saved ledger index and a lookup by hash~\cite{xrpl-reliable}. We claim only the
+Ledger clients do so~\cite{xrpl-reliable}. We claim only the
 case of an opaque aggregate that foreign writers also move, with the proof of what it cannot
-show, and the barrier ablation scored against a ledger of external effects.
+show, and the barrier ablation.
+\citet{abrich2026screenshots} retries after an empty read-back only if a late commit is unlikely
+enough, and escalates if the delay is unknown. AEP trusts a declared settlement time instead;
+\cref{sec:eval-faulty} shows the cost when it is wrong.
 The closest result to C1 is \citet{xu2026idempotency}, for tool-calling agents: suppressing duplicates and
 resolving outcomes are separate properties, and without a look at the target every
 known crash after the effect stayed ambiguous.
